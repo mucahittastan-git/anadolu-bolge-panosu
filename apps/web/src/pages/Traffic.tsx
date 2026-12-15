@@ -87,7 +87,9 @@ export function TrafficPage() {
                   <button onClick={() => setOpen(c)} className="group block w-full overflow-hidden rounded-xl border border-line text-left hover:border-brand">
                     <div className="relative aspect-video bg-plum-50">
                       <CameraSnapshot cam={c} className="h-full w-full" />
-                      <span className="absolute right-1.5 top-1.5 rounded bg-black/60 px-1.5 py-0.5 text-[10px] font-medium text-white">{c.kind === 'turistik' ? 'Turistik' : 'Trafik'}</span>
+                      {c.kind === 'turistik'
+                        ? <span className="absolute right-1.5 top-1.5 rounded bg-red-600 px-1.5 py-0.5 text-[10px] font-semibold text-white">CANLI</span>
+                        : <span className="absolute right-1.5 top-1.5 rounded bg-black/60 px-1.5 py-0.5 text-[10px] font-medium text-white">Trafik · görüntü</span>}
                     </div>
                     <div className="truncate px-2 py-1.5 text-[13px] font-medium group-hover:text-brand">{c.name}</div>
                   </button>

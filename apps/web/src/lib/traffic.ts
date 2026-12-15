@@ -165,7 +165,14 @@ const TOURIST: Omit<Camera, 'districtId'>[] = [
   { id: 't-salacak', name: 'Salacak', lat: 41.0228, lon: 29.0083, video: 'https://kamerayayin.ibb.istanbul/turistikcam/salacak.stream/playlist.m3u8', kind: 'turistik' },
   { id: 't-buyukcamlica', name: 'Büyük Çamlıca', lat: 41.0272, lon: 29.0686, video: 'https://kamerayayin.ibb.istanbul/turistikcam/buyukcamlica.stream/playlist.m3u8', kind: 'turistik' },
   { id: 't-anadoluhisari', name: 'Anadolu Hisarı', lat: 41.0823, lon: 29.0669, video: 'https://kamerayayin.ibb.istanbul/turistikcam/anadoluhisari.stream/playlist.m3u8', kind: 'turistik' },
+  { id: 't-dragos', name: 'Dragos sahili', lat: 40.9035, lon: 29.1525, video: 'https://kamerayayin.ibb.istanbul/turistikcam/dragos.stream/playlist.m3u8', kind: 'turistik' },
 ];
+/** Kıyıdaki turistik kameralar ilçe sınırının dışına (denize) düşerse bağlı oldukları ilçe */
+const TOURIST_DISTRICT: Record<string, string> = { 't-kizkulesi': 'Üsküdar', 't-salacak': 'Üsküdar', 't-anadoluhisari': 'Beykoz', 't-dragos': 'Kartal', 't-buyukcamlica': 'Üsküdar' };
+
+/** Trafik kamerasının anlık kareleri (İBB her kamera için 3 kare yayımlıyor) */
+export const cameraFrames = (c: Camera) => (c.image ? [0, 1, 2].map((i) => c.image!.replace(/pno=\d/, `pno=${i}`)) : []);
+export const UYM_MAP = 'https://uym.ibb.gov.tr/yharita6/';
 
 const titleCase = (s: string) => s.toLocaleLowerCase('tr-TR').replace(/(^|[\s.(/-])(\p{L})/gu, (_, p: string, c: string) => p + c.toLocaleUpperCase('tr-TR'));
 
@@ -181,7 +188,8 @@ export async function fetchCameras(fc: FeatureCollection<Geometry, { id: number 
     traffic.push({ id: 'k' + c.ID, name: titleCase(c.Name.trim().replace(/^\d+\s+/, '')), lat, lon, districtId, video: c.VideoURL_SSL || c.VideoURL || '', image: c.Images?.[0], kind: 'trafik' });
   }
   const have = new Set(traffic.map((c) => c.name.toLocaleLowerCase('tr-TR')));
-  const tourist = TOURIST.map((t) => ({ ...t, districtId: districtAt(list, t.lon, t.lat) }))
+  const byName = new Map(fc.features.map((f) => [String((f.properties as { name?: string })?.name), Number(f.properties?.id ?? f.id)]));
+  const tourist = TOURIST.map((t) => ({ ...t, districtId: districtAt(list, t.lon, t.lat) ?? byName.get(TOURIST_DISTRICT[t.id] ?? '') ?? null }))
     .filter((t) => t.districtId != null && !have.has(t.name.toLocaleLowerCase('tr-TR')));
   return [...tourist, ...traffic.sort((a, b) => a.name.localeCompare(b.name, 'tr'))];
 }
