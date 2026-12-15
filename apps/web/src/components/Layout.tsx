@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { NavLink, Outlet, useMatches } from 'react-router';
 import clsx from 'clsx';
 import {
-  Activity, Download, LogOut, Users as UsersIcon, GitCompareArrows, Kanban, LayoutDashboard, Map, MapPin, Milestone, Route, Truck, Undo2, Building2,
+  Activity, Download, LogOut, Users as UsersIcon, GitCompareArrows, Kanban, LayoutDashboard, Map, MapPin, Milestone, Route, Truck, Undo2, Building2, TrafficCone,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { SHIFTS, SHIFT_LABEL } from '@tms/shared';
@@ -22,6 +22,7 @@ const NAV = [
     { to: '/pano', label: 'Dağıtım panosu', icon: Kanban },
     { to: '/tasimacilar', label: 'Taşımacılar', icon: Truck, count: 'carriers' },
     { to: '/harita', label: 'Harita', icon: Map },
+    { to: '/trafik', label: 'Canlı trafik', icon: TrafficCone },
     { to: '/etkinlik', label: 'Etkinlik', icon: Activity },
     { to: '/kullanicilar', label: 'Kullanıcılar', icon: UsersIcon, admin: true },
   ] },

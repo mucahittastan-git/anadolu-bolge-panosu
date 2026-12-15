@@ -3,13 +3,16 @@ import * as maplibregl from 'maplibre-gl';
 import type { ExpressionSpecification, GeoJSONSource, LngLatBoundsLike } from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import clsx from 'clsx';
-import { Crosshair, Search, X } from 'lucide-react';
+import { Camera as CameraIcon, Crosshair, Search, X } from 'lucide-react';
+import { Link } from 'react-router';
 import { SHIFTS, SHIFT_LABEL, trLower, type Shift } from '@tms/shared';
 import { useGeo, useModel, type Model } from '../api/hooks';
 import { useUi } from '../store/ui';
 import { fmt } from '../lib/format';
 import { Avatar, ClearFilters, Dot, Loading, ShiftIcon } from '../components/ui';
 import { NeighborhoodDrawer } from '../components/NeighborhoodDrawer';
+import { useCameras, useDistrictTraffic } from '../api/traffic';
+import { statusOf } from '../lib/traffic';
 
 maplibregl.setWorkerUrl(workerUrl);
 
@@ -261,6 +264,7 @@ function DistrictCard({ districtId, nbId, models, focus, onClose, onFocus, onOpe
         <button className="btn-ghost size-8 justify-center p-0" onClick={onClose} aria-label="Kapat"><X size={16} /></button>
       </header>
       <div className="space-y-4 overflow-auto p-4">
+        <TrafficLine districtId={d.id} />
         {nb && (
           <div className="rounded-xl bg-canvas p-3">
             <div className="flex items-baseline gap-2"><b className="mr-auto">{nb.name}</b><button className="text-xs text-plum underline" onClick={() => onOpenNb(nb.id)}>ayrıntı</button></div>
@@ -293,6 +297,27 @@ function DistrictCard({ districtId, nbId, models, focus, onClose, onFocus, onOpe
         <p className="text-xs text-mute">Bir çalışana tıklayınca mahalleleri haritada vurgulanır.</p>
       </div>
     </aside>
+  );
+}
+
+function TrafficLine({ districtId }: { districtId: number }) {
+  const tr = useDistrictTraffic();
+  const cams = useCameras();
+  const t = tr.data?.byDistrict.get(districtId);
+  const n = cams.data?.filter((c) => c.districtId === districtId).length;
+  const st = t ? statusOf(t.pct) : null;
+  return (
+    <Link to={`/trafik?ilce=${districtId}`} className="flex items-center gap-3 rounded-xl border border-line p-3 hover:border-brand">
+      <div className="mr-auto">
+        <div className="text-xs text-mute">Anlık trafik</div>
+        <div className="flex items-baseline gap-2">
+          <b className="font-display text-xl" style={st ? { color: st.color } : undefined}>{t ? `%${t.pct}` : tr.error ? 'veri yok' : '…'}</b>
+          {st && <span className="text-sm" style={{ color: st.color }}>{st.label}</span>}
+          {t && <span className="text-xs text-mute">ort. {t.speed} km/s</span>}
+        </div>
+      </div>
+      <span className="inline-flex items-center gap-1 text-sm font-medium text-brand"><CameraIcon size={15} />{n ?? '…'} kamera</span>
+    </Link>
   );
 }
 
