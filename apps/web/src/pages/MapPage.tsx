@@ -8,7 +8,7 @@ import { SHIFTS, SHIFT_LABEL, trLower, type Shift } from '@tms/shared';
 import { useGeo, useModel, type Model } from '../api/hooks';
 import { useUi } from '../store/ui';
 import { fmt } from '../lib/format';
-import { Avatar, Dot, Loading, ShiftIcon } from '../components/ui';
+import { Avatar, ClearFilters, Dot, Loading, ShiftIcon } from '../components/ui';
 import { NeighborhoodDrawer } from '../components/NeighborhoodDrawer';
 
 maplibregl.setWorkerUrl(workerUrl);
@@ -187,6 +187,10 @@ export default function MapPage() {
             {searchList.map((x) => <option key={x.id} value={x.label} />)}
           </datalist>
         </div>
+        <ClearFilters active={!!q || !!sel || focus != null || mode !== 'district'} onClear={() => {
+          setQ(''); setSel(null); setFocus(null); setMode('district');
+          if (map.current && districts.data) map.current.fitBounds(bboxOf(districts.data), { padding: 30, duration: 500 });
+        }} />
         <label className="flex items-center gap-1.5 px-1 text-sm"><input type="checkbox" className="accent-plum" checked={labels} onChange={(e) => setLabels(e.target.checked)} />Etiketler</label>
       </div>
 

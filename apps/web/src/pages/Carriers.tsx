@@ -5,7 +5,7 @@ import { useModel } from '../api/hooks';
 import { useCan } from '../api/auth';
 import { DataTable, Toolbar, type Col } from '../components/DataTable';
 import { CarrierDialog } from '../components/Dialogs';
-import { Avatar, Dot, Loading } from '../components/ui';
+import { Avatar, ClearFilters, Dot, Loading } from '../components/ui';
 
 export function CarriersPage() {
   const m = useModel('sabah');
@@ -49,6 +49,7 @@ export function CarriersPage() {
         <select className="input" value={shiftF} onChange={(e) => setShiftF(e.target.value as typeof shiftF)} aria-label="Vardiya filtresi">
           <option value="">Tüm vardiyalar</option><option value="sabah">Sabah ekibi</option><option value="aksam">Akşam ekibi</option><option value="none">Görevsiz</option>
         </select>
+        <ClearFilters active={!!q || !!shiftF} onClear={() => { setQ(''); setShiftF(''); }} />
         <span className="flex-1" />
         {edit && <button className="btn-primary" onClick={() => setDlg({ open: true, carrier: null })}><UserPlus size={16} />Taşımacı ekle</button>}
       </Toolbar>

@@ -13,7 +13,7 @@ import { useCan } from '../api/auth';
 import { useUi } from '../store/ui';
 import { fmt } from '../lib/format';
 import { DistrictPills } from '../components/DistrictPills';
-import { Avatar, Dot, Empty, Loading } from '../components/ui';
+import { Avatar, ClearFilters, Dot, Empty, Loading } from '../components/ui';
 import { CarrierDialog, RegionDialog } from '../components/Dialogs';
 import { NeighborhoodDrawer } from '../components/NeighborhoodDrawer';
 
@@ -104,6 +104,8 @@ export function BoardPage() {
             )}
             <label className="flex items-center gap-1.5"><input type="checkbox" checked={showEmptyRegions} onChange={toggleEmpty} className="accent-plum" />Boş bölgeleri göster{view.hiddenEmpty > 0 && !showEmptyRegions && <span className="text-mute">({view.hiddenEmpty})</span>}</label>
             <span className="text-xs text-mute">{edit ? 'İpucu: mahalleyi taşımacı kartına sürükleyin. Çoklu seçim için mahallelere tıklayın.' : 'Görüntüleme modundasınız. Değişiklik yapma yetkiniz yok.'}</span>
+            <ClearFilters active={districtFilter != null || !!q || showEmptyRegions || selected.size > 0}
+              onClear={() => { setDistrictFilter(null); setQ(''); setSelected(new Set()); if (showEmptyRegions) toggleEmpty(); if (!onlyFilteredRegions) toggleOnlyFiltered(); }} />
             <span className="flex-1" />
             {edit && <button className="btn-outline h-8" onClick={() => setCarrierDlg({ open: true })}><UserPlus size={15} />Taşımacı</button>}
             {edit && <button className="btn-outline h-8" onClick={() => setRegionDlg({ open: true, region: null })}><Plus size={15} />Bölge</button>}

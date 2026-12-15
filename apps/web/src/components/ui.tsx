@@ -88,3 +88,13 @@ export function Bar({ value, max, color }: { value: number; max: number; color: 
     </div>
   );
 }
+
+/** Etkin filtre varsa görünen "Temizle" düğmesi */
+export function ClearFilters({ active, onClear, className }: { active: boolean; onClear: () => void; className?: string }) {
+  if (!active) return null;
+  return (
+    <button type="button" onClick={onClear} className={clsx('btn h-8 border border-brand/40 bg-brand-50 text-brand-600 hover:bg-brand-50/60', className)}>
+      <X size={14} />Temizle
+    </button>
+  );
+}

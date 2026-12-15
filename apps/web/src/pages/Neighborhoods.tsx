@@ -6,7 +6,7 @@ import { useUi } from '../store/ui';
 import { fmt, fmt1 } from '../lib/format';
 import { DataTable, Toolbar, type Col } from '../components/DataTable';
 import { NeighborhoodDrawer } from '../components/NeighborhoodDrawer';
-import { Avatar, Dot, Loading } from '../components/ui';
+import { Avatar, ClearFilters, Dot, Loading } from '../components/ui';
 
 export function NeighborhoodsPage() {
   const { shift, districtFilter, setDistrictFilter } = useUi();
@@ -39,6 +39,7 @@ export function NeighborhoodsPage() {
         <select className="input" value={state} onChange={(e) => setState(e.target.value as typeof state)} aria-label="Atama durumu">
           <option value="">Tümü</option><option value="yes">Atanmış</option><option value="no">Atanmamış</option>
         </select>
+        <ClearFilters active={!!q || districtFilter != null || !!state} onClear={() => { setQ(''); setDistrictFilter(null); setState(''); }} />
         <span className="text-sm text-mute">{fmt(rows.length)} mahalle</span>
       </Toolbar>
       <DataTable rows={rows} cols={cols} rowKey={(n) => n.id} onRowClick={(n) => setOpen(n.id)} initialSort={{ key: 'il', dir: 1 }} />

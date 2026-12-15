@@ -4,7 +4,7 @@ import { ROAD_TYPE_LABEL, type Road } from '@tms/shared';
 import { useDistricts, useNeighborhoods, useRoads } from '../api/hooks';
 import { fmt } from '../lib/format';
 import { Pager, TableShell, Toolbar, type Col } from '../components/DataTable';
-import { Dot } from '../components/ui';
+import { ClearFilters, Dot } from '../components/ui';
 
 function useDebounced<T>(v: T, ms = 250) {
   const [d, setD] = useState(v);
@@ -43,6 +43,7 @@ export function RoadsPage({ kind }: { kind: 'cadde' | 'sokak' }) {
           <option value="">{districtId ? 'Tüm mahalleler' : 'Önce ilçe seçin'}</option>
           {nbs.data?.filter((n) => n.districtId === districtId).map((n) => <option key={n.id} value={n.id}>{n.name}</option>)}
         </select>
+        <ClearFilters active={!!q || districtId !== '' || neighborhoodId !== ''} onClear={() => { setQ(''); setDistrictId(''); setNeighborhoodId(''); }} />
         {roads.isFetching && <span className="text-xs text-mute">yükleniyor…</span>}
       </Toolbar>
       <div className="card overflow-hidden">

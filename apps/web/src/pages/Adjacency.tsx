@@ -8,7 +8,7 @@ import { fmt } from '../lib/format';
 import { DataTable, Toolbar, type Col } from '../components/DataTable';
 import { DistrictPills } from '../components/DistrictPills';
 import { NeighborhoodDrawer } from '../components/NeighborhoodDrawer';
-import { Dot, Loading } from '../components/ui';
+import { ClearFilters, Dot, Loading } from '../components/ui';
 
 export function AdjacencyPage() {
   const { shift } = useUi();
@@ -65,6 +65,7 @@ export function AdjacencyPage() {
             <option value="">Tüm komşu ilçeler</option>{partners.map((p) => <option key={p} value={p}>{p}</option>)}
           </select>
         )}
+        <ClearFilters active={!!q || d1 != null || !!d2} onClear={() => { setQ(''); setD1(null); setD2(''); }} />
         <span className="text-sm text-mute">{rows.length} çift</span>
       </Toolbar>
       <DataTable rows={rows} cols={cols} rowKey={(r) => `${r.a.id}-${r.b.id}`} initialSort={{ key: 's', dir: -1 }} />
