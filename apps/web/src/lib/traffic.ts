@@ -178,8 +178,10 @@ export async function fetchCameras(fc: FeatureCollection<Geometry, { id: number 
     if (!lat || !lon) continue;
     const districtId = districtAt(list, lon, lat);
     if (districtId == null) continue;
-    traffic.push({ id: 'k' + c.ID, name: titleCase(c.Name.trim()), lat, lon, districtId, video: c.VideoURL_SSL || c.VideoURL || '', image: c.Images?.[0], kind: 'trafik' });
+    traffic.push({ id: 'k' + c.ID, name: titleCase(c.Name.trim().replace(/^\d+\s+/, '')), lat, lon, districtId, video: c.VideoURL_SSL || c.VideoURL || '', image: c.Images?.[0], kind: 'trafik' });
   }
-  const tourist = TOURIST.map((t) => ({ ...t, districtId: districtAt(list, t.lon, t.lat) })).filter((t) => t.districtId != null);
+  const have = new Set(traffic.map((c) => c.name.toLocaleLowerCase('tr-TR')));
+  const tourist = TOURIST.map((t) => ({ ...t, districtId: districtAt(list, t.lon, t.lat) }))
+    .filter((t) => t.districtId != null && !have.has(t.name.toLocaleLowerCase('tr-TR')));
   return [...tourist, ...traffic.sort((a, b) => a.name.localeCompare(b.name, 'tr'))];
 }
