@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Anadolu Yakası bölge dağılımı</title>
+<meta name="claude:search" content="TMS tarzı bir dağıtım paneli: İstanbul Anadolu Yakası'ndaki 12 ilçe, 299 mahalle ve binlerce cadde ve sokak ayrı listelerde; taşımacı kartları bölgeler arasında, mahalleler taşımacılara sürükle-bırak ile atanır. Sabah ve Akşam vardiyaları, özet ekranı, yük dengesi grafikleri, ilçe ve mahalle sınırlarını gösteren harita ve ilçeler arası komşu mahalle listesi içerir.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6f4f9,#110a1a);--pan:light-dark(#ffffff,#1b1128);--ink:light-dark(#1a1024,#efe9f6);--mut:light-dark(#655b72,#a99bba);--line:light-dark(#e7e1ee,#2f2240);--side:#562898;--sink:#ece2f8;--acc:#ff6000;--pur:#562898;--acc2:light-dark(#fff1e8,#2a1a14);--hot:#ff6000;--sea:light-dark(#e2e8f2,#0d0f1c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:14.5px/1.45 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;margin:0;line-height:1.1;font-weight:600}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.app{display:grid;grid-template-columns:232px minmax(0,1fr);height:100vh}
+nav{background:var(--side);color:var(--sink);display:flex;flex-direction:column;padding:18px 12px;gap:2px;overflow:auto}
+.brand{display:flex;gap:10px;align-items:center;padding:0 8px 18px}
+.logo{width:36px;height:36px;border-radius:10px;background:var(--acc);display:grid;place-items:center;flex:none}
+.brand b{font:700 17px "Space Grotesk",sans-serif;color:#fff;display:block;line-height:1.1}.brand small{font-size:11.5px;opacity:.7}
+.ns{font-size:11.5px;opacity:.55;padding:14px 10px 4px}
+nav a{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:9px;color:inherit;text-decoration:none;min-height:40px}
+nav a:hover{background:#ffffff1c}
+nav a[aria-current=page]{background:#fff;color:var(--pur);font-weight:600}
+nav a[aria-current=page] .c{opacity:1}
+nav a svg{width:18px;height:18px;flex:none}
+nav a .c{margin-inline-start:auto;font-size:11.5px;opacity:.75}
+.nf{margin-top:auto;font-size:11.5px;opacity:.55;padding:14px 10px 0}
+.main{display:flex;flex-direction:column;overflow:hidden}
+.top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 20px;background:var(--pan);border-bottom:1px solid var(--line)}
+.top h1{font-size:22px;margin-inline-end:auto}
+.seg{display:inline-flex;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:3px;gap:2px}
+.seg button{border:0;background:none;padding:6px 14px;border-radius:7px;min-height:36px;display:flex;gap:6px;align-items:center}
+.seg button[aria-pressed=true]{background:var(--pan);box-shadow:0 1px 3px #0002;font-weight:600}
+.seg .sun{color:#f0a400}.seg .moon{color:var(--pur)}
+.btn{border:1px solid var(--line);background:var(--pan);border-radius:10px;padding:7px 14px;min-height:40px}
+.btn.pri{background:var(--acc);color:#fff;border-color:var(--acc);font-weight:600}
+.btn:disabled{opacity:.45;cursor:default}
+#save{font-size:12.5px;color:var(--mut);display:flex;align-items:center;gap:6px}
+#save::before{content:"";width:8px;height:8px;border-radius:50%;background:#2fb344}
+#save.busy::before{background:#f0a400}
+.view{flex:1;overflow:auto;padding:18px 20px 28px;display:none}
+.view.on{display:block}
+#v-pano.on,#v-harita.on{display:flex}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.kpi{background:var(--pan);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.kpi span{font-size:12.5px;color:var(--mut)}
+.kpi b{display:block;font:600 30px/1.1 "Space Grotesk",sans-serif;margin-top:4px}
+.kpi small{color:var(--mut);font-size:12px}
+.kpi.hero{background:var(--acc);color:#fff;border-color:var(--acc)}.kpi.pur{background:var(--pur);color:#fff;border-color:var(--pur)}.kpi.pur span,.kpi.pur small{color:#ffffffd0}.kpi.hero span,.kpi.hero small{color:#ffffffd0}
+.grid2{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:14px;margin-top:14px}
+.box{background:var(--pan);border:1px solid var(--line);border-radius:14px;padding:16px}
+.box h2{font-size:17px;margin-bottom:12px;display:flex;gap:8px;align-items:center}
+.box h2 small{font:400 12.5px Inter,sans-serif;color:var(--mut);margin-inline-start:auto}
+.brow{display:grid;grid-template-columns:110px minmax(0,1fr) 64px;gap:10px;align-items:center;padding:4px 0;font-size:13.5px}
+.track{height:10px;border-radius:99px;background:var(--bg);overflow:hidden;display:flex}
+.track i{display:block;height:100%}
+.brow .v{text-align:end;color:var(--mut);font-variant-numeric:tabular-nums}
+.alert{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-top:1px solid var(--line);font-size:13.5px}
+.alert:first-of-type{border-top:0}
+.alert i{width:8px;height:8px;border-radius:50%;background:var(--hot);margin-top:6px;flex:none}.alert i.ok{background:var(--pur)}
+#v-pano{flex-direction:column;gap:12px;padding:14px 20px;overflow:hidden}
+.prow{flex:1;display:flex;gap:14px;min-height:0}
+.fbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.fpills{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;flex:1 1 400px}
+.fpills button{flex:none;border:1px solid var(--line);background:var(--pan);border-radius:99px;padding:6px 12px;min-height:36px;display:flex;gap:6px;align-items:center;font-size:13.5px}
+.fpills button i{width:9px;height:9px;border-radius:50%;background:var(--ic)}
+.fpills button small{color:var(--mut);font-size:11.5px}
+.fpills button[aria-pressed=true]{background:var(--pur);border-color:var(--pur);color:#fff;font-weight:600}
+.fpills button[aria-pressed=true] small{color:#ffffffc0}
+.fo{font-size:13px;color:var(--mut);display:flex;gap:6px;align-items:center;white-space:nowrap}
+.back{flex:0 0 270px;background:var(--pan);border:1px solid var(--line);border-radius:14px;display:flex;flex-direction:column;overflow:hidden}
+.back .hd{padding:12px;border-bottom:1px solid var(--line);display:grid;gap:8px}
+.back h2{font-size:16px;display:flex;justify-content:space-between;align-items:center}
+.in{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:var(--bg);font-size:16px;min-height:40px}
+#bl{flex:1;overflow:auto;padding:8px 10px 14px}
+.ilh{font-size:12px;font-weight:600;color:var(--mut);margin:10px 2px 4px;display:flex;justify-content:space-between}
+.cols{flex:1;display:flex;gap:12px;overflow:auto;align-items:flex-start;padding-bottom:6px}
+.col{flex:0 0 292px;background:light-dark(#efeaf5,#150d20);border-radius:14px;display:flex;flex-direction:column;max-height:100%}
+.col .ch{padding:12px 12px 10px;display:grid;gap:6px}
+.col .ch .t{display:flex;align-items:center;gap:8px}
+.col .ch .t i{width:12px;height:12px;border-radius:4px;background:var(--c);flex:none}
+.col .ch h3{font-size:16px;flex:1;cursor:text}
+.pills{display:flex;gap:5px;flex-wrap:wrap}
+.pill{font-size:11.5px;border-radius:99px;padding:2px 8px;background:var(--pan);border:1px solid var(--line);white-space:nowrap;font-variant-numeric:tabular-nums}
+.pill.g{background:var(--pur);border-color:var(--pur);color:#fff}
+.cars{padding:0 10px 10px;overflow:auto;display:flex;flex-direction:column;gap:10px;min-height:60px}
+.car{background:var(--pan);border:1px solid var(--line);border-radius:12px;box-shadow:0 1px 2px #0000000d}
+.car .h{display:flex;gap:9px;align-items:center;padding:10px 10px 8px;cursor:grab;touch-action:none}
+.av{width:34px;height:34px;border-radius:50%;background:var(--cc);color:#fff;display:grid;place-items:center;font:600 13px "Space Grotesk",sans-serif;flex:none}
+.car .nm{flex:1;line-height:1.2}.car .nm b{display:block;font-weight:600}.car .nm small{color:var(--mut);font-size:11.5px}
+.car .st{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);border-bottom:1px solid var(--line);text-align:center;font-size:11px;color:var(--mut)}
+.car .st div{padding:5px 0}.car .st b{display:block;font:600 15px "Space Grotesk",sans-serif;color:var(--ink)}
+.mz{min-height:42px;padding:6px;display:flex;flex-wrap:wrap;gap:5px}
+.mz:empty::after{content:"Mahalle sürükle";flex:1;text-align:center;color:var(--mut);font-size:12px;padding:8px;border:1px dashed var(--line);border-radius:8px}
+.chip{display:inline-flex;gap:5px;align-items:center;font-size:12.5px;padding:4px 8px;border-radius:8px;background:var(--bg);border:1px solid var(--line);border-inline-start:3px solid var(--ic);cursor:grab;touch-action:none;max-width:100%}
+.chip small{color:var(--mut);font-size:11px}
+.chip .bd{color:var(--acc);font-weight:700}
+#bl .mz{padding:0}
+.ib{border:0;background:none;color:var(--mut);border-radius:7px;min-width:30px;min-height:30px;display:grid;place-items:center}
+.ib:hover{background:var(--bg);color:var(--ink)}
+.add{border:1.5px dashed light-dark(#cbbfdb,#3d2c52);background:none;border-radius:12px;padding:9px;color:var(--mut);min-height:42px;margin:0 10px 12px}
+.add.big{flex:0 0 200px;margin:0;height:80px}
+.sortable-ghost{opacity:.3}
+.tb{background:var(--pan);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.tbar{display:flex;gap:8px;flex-wrap:wrap;padding:12px;border-bottom:1px solid var(--line);align-items:center}
+.tbar .in{width:auto;flex:1 1 180px}
+.tbar select.in{flex:0 1 200px}
+.tbar .cnt{font-size:13px;color:var(--mut);margin-inline-start:auto}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th{text-align:start;font-weight:600;font-size:12.5px;color:var(--mut);padding:9px 12px;border-bottom:1px solid var(--line);white-space:nowrap;cursor:pointer;user-select:none;background:var(--pan)}
+th.n,td.n{text-align:end;font-variant-numeric:tabular-nums}
+td{padding:8px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+tbody tr:hover{background:var(--acc2)}
+tr.cl{cursor:pointer}
+.tag{display:inline-block;font-size:11.5px;padding:1px 7px;border-radius:6px;background:var(--bg);border:1px solid var(--line);margin:1px 3px 1px 0;white-space:nowrap}
+.who{display:inline-flex;gap:5px;align-items:center;white-space:nowrap}.who i{width:9px;height:9px;border-radius:50%;background:var(--cc)}
+.na{color:var(--mut)}
+.pg{display:flex;gap:8px;align-items:center;justify-content:flex-end;padding:10px 12px;font-size:13px;color:var(--mut)}
+#v-harita{padding:0;position:relative}
+#map{flex:1;background:var(--sea)}
+.leaflet-container{font:inherit;background:var(--sea)}
+.ilab2{font:700 15px "Space Grotesk",sans-serif;color:#1a1024;white-space:nowrap;transform:translate(-50%,-50%);text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 6px #fff;letter-spacing:.2px}
+#map.zin .ilab2{font-size:17px;opacity:.5}
+.klab{font:500 12px Inter,sans-serif;color:#8b8195;white-space:nowrap;transform:translate(-50%,-50%);text-shadow:0 0 3px #fff}
+.mlab{font:500 11px Inter,sans-serif;color:#1a1024;white-space:nowrap;transform:translate(-50%,-50%);text-shadow:0 0 2px #fff,0 0 2px #fff,0 0 4px #fff}
+.mtip{font-size:12.5px;border-radius:8px}
+.mtool{position:absolute;left:12px;top:12px;right:12px;z-index:500;display:flex;gap:8px;flex-wrap:wrap;align-items:center;pointer-events:none}
+.mtool>*{pointer-events:auto}
+.mtool .seg{background:var(--pan);box-shadow:0 2px 8px #0002}
+.mtool .seg button[aria-pressed=true]{background:var(--pur);color:#fff}
+.mtool .in{width:200px;background:var(--pan);box-shadow:0 2px 8px #0002}
+.chk{background:var(--pan);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:13px;display:flex;gap:6px;align-items:center;box-shadow:0 2px 8px #0002;min-height:40px}
+.mfocus{position:absolute;left:50%;transform:translateX(-50%);bottom:16px;z-index:500;background:var(--pan);border:2px solid var(--acc);border-radius:99px;padding:4px 6px 4px 14px;display:flex;gap:6px;align-items:center;font-size:13.5px;box-shadow:0 4px 14px #0003}
+.mcard{position:absolute;left:12px;top:66px;bottom:12px;width:min(370px,calc(100% - 24px));z-index:600;background:var(--pan);border:1px solid var(--line);border-radius:16px;box-shadow:0 10px 30px #0003;overflow:auto;padding:0 0 14px}
+.mch{display:flex;gap:12px;align-items:center;padding:14px 14px 12px;border-bottom:1px solid var(--line)}
+.mch .sw{width:14px;height:40px;border-radius:5px;background:var(--ic);flex:none}
+.mch div{flex:1}.mch small,.mcm small{font-size:11.5px;color:var(--mut);display:block}
+.mch h2{font-size:24px}
+.mcm{display:flex;gap:10px;align-items:center;padding:12px 14px;background:var(--acc2)}
+.mcm div{flex:1;display:grid}.mcm b{font-size:16px}.mcm .na{font-size:12.5px}
+.mca{display:grid;gap:4px;padding:10px 14px;font-size:13.5px;border-bottom:1px solid var(--line)}
+.sun{color:#f0a400}.moon{color:var(--pur)}
+.mct{font-size:15px;padding:12px 14px 6px}
+.tgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 14px}
+.tcol h4{font:600 13px Inter,sans-serif;margin:0 0 6px;display:flex;gap:5px;align-items:center}.tcol h4 .na{font-weight:400;margin-inline-start:auto;font-size:12px}
+.trow{display:flex;gap:8px;align-items:center;width:100%;text-align:start;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:6px 8px;margin-bottom:6px;min-height:44px}
+.trow:hover{border-color:var(--cc)}
+.trow .av{width:28px;height:28px;font-size:11px}
+.trow b{display:block;font-size:13px;font-weight:600;line-height:1.2}.trow small{display:block;font-size:11px;color:var(--mut);line-height:1.25}
+.lg{position:absolute;right:12px;bottom:12px;z-index:500;background:var(--pan);border:1px solid var(--line);border-radius:12px;padding:10px 12px;max-height:55%;overflow:auto;font-size:12.5px;width:220px;box-shadow:0 2px 8px #0002}
+.lg>b{display:block;margin-bottom:4px}
+.lg div{display:flex;gap:6px;align-items:center;padding:1px 0}.lg i{width:12px;height:12px;border-radius:3px;flex:none}
+.lg2{display:grid!important;grid-template-columns:1fr 1fr;gap:2px 8px}
+.mload{position:absolute;inset:0;display:grid;place-items:center;z-index:700;background:#ffffff80;font-weight:600}
+@media(max-width:700px){.mcard{top:auto;height:58%;left:0;right:0;width:auto;bottom:0;border-radius:16px 16px 0 0}.lg{display:none}.mtool .in{width:150px}}
+.dr{position:fixed;inset:0 0 0 auto;width:min(440px,100vw);background:var(--pan);border-inline-start:1px solid var(--line);box-shadow:-10px 0 30px #0002;z-index:1000;transform:translateX(105%);transition:transform .2s;display:flex;flex-direction:column}
+.dr.on{transform:none}
+.dr .dh{padding:16px;border-bottom:1px solid var(--line);display:flex;gap:10px;align-items:flex-start}
+.dr .dh h2{font-size:21px;flex:1}.dr .dh small{display:block;color:var(--mut);font:400 13px Inter,sans-serif;margin-top:4px}
+.dr .db{padding:14px 16px;overflow:auto;flex:1}
+.dr h3{font-size:14px;margin:14px 0 6px}
+.mini{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.mini div{background:var(--bg);border-radius:10px;padding:8px 10px;font-size:11.5px;color:var(--mut)}.mini b{display:block;font:600 18px "Space Grotesk",sans-serif;color:var(--ink)}
+.sl{columns:2 170px;font-size:13px;padding-inline-start:18px;margin:0}
+.fl{display:grid;gap:4px;margin-bottom:10px;font-size:13px;color:var(--mut)}
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--pan);color:var(--ink);width:min(440px,92vw);padding:18px}
+dialog::backdrop{background:#0006}
+dialog h2{font-size:19px;margin-bottom:12px}
+.row{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+textarea{width:100%;height:220px;font:12px ui-monospace,monospace;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px;color:var(--ink)}
+.pairs{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:12px;margin-top:14px}
+.pc{background:var(--pan);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.pc h3{font-size:15px;padding:10px 12px;border-bottom:1px solid var(--line);display:flex;gap:8px;align-items:center}.pc h3 span{flex:1}
+.pc td{font-size:13px}.pc td small{display:block;color:var(--mut)}
+a.lk{color:inherit;text-decoration:underline;text-decoration-color:var(--mut);text-underline-offset:3px;cursor:pointer}
+@media(max-width:900px){.app{grid-template-columns:1fr;grid-template-rows:auto 1fr;height:auto;min-height:100vh}nav{flex-direction:row;padding:8px;overflow-x:auto;gap:4px}.brand,.ns,.nf{display:none}nav a{flex:none}nav a .c{display:none}.main{overflow:visible}.view{overflow:visible}#v-pano{overflow:visible}.prow{flex-direction:column}.back{flex:none;max-height:46vh}.cols{min-height:70vh}.grid2{grid-template-columns:1fr}#v-harita{height:78vh}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+<nav aria-label="Menü">
+  <div class="brand"><div class="logo" style="background:var(--acc)"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg></div><div><b>Bölge TMS</b><small>Anadolu Yakası</small></div></div>
+  <div class="ns">Operasyon</div>
+  <a href="#ozet" data-v="ozet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>Genel bakış</a>
+  <a href="#pano" data-v="pano"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="10" y="4" width="5" height="11" rx="1.5"/><rect x="17" y="4" width="4" height="7" rx="1.5"/></svg>Dağıtım panosu</a>
+  <a href="#tasimacilar" data-v="tasimacilar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 010 7M18.5 14.8c1.6.8 2.6 2.5 3 5.2"/></svg>Taşımacılar<span class="c" id="nc-t"></span></a>
+  <a href="#harita" data-v="harita"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/></svg>Harita</a>
+  <div class="ns">Adres verisi</div>
+  <a href="#ilceler" data-v="ilceler"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V9l8-5 8 5v11z"/><path d="M9 20v-6h6v6"/></svg>İlçeler<span class="c">12</span></a>
+  <a href="#mahalleler" data-v="mahalleler"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0114 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>Mahalleler<span class="c" id="nc-m"></span></a>
+  <a href="#caddeler" data-v="caddeler"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3L5 21M16 3l3 18M12 4v3M12 10v4M12 17v3"/></svg>Caddeler<span class="c" id="nc-c"></span></a>
+  <a href="#sokaklar" data-v="sokaklar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h10"/></svg>Sokaklar<span class="c" id="nc-s"></span></a>
+  <a href="#komsuluk" data-v="komsuluk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 7l-4 5 4 5M17 7l4 5-4 5M3 12h18"/></svg>Komşu mahalleler</a>
+  <div class="nf">Mahalle listesi İçişleri envanteriyle doğrulandı. Sınır ve yollar: OpenStreetMap, Kasım 2026.</div>
+</nav>
+<div class="main">
+  <div class="top">
+    <h1 id="ttl">Genel bakış</h1>
+    <div class="seg" role="group" aria-label="Vardiya"><button id="sS" aria-pressed="true"><span class="sun">●</span>Sabah</button><button id="sA" aria-pressed="false"><span class="moon">●</span>Akşam</button></div>
+    <button class="btn" id="undo" disabled>Geri al</button>
+    <button class="btn" id="exp">Dışa aktar</button>
+    <span id="save">Yükleniyor…</span>
+  </div>
+  <section class="view" id="v-ozet"></section>
+  <section class="view" id="v-pano">
+    <div class="fbar"><div class="fpills" id="fp" role="group" aria-label="İlçe filtresi"></div><label class="fo"><input type="checkbox" id="fOnly" checked> Yalnız bu ilçenin bölgeleri</label><label class="fo"><input type="checkbox" id="fEmpty"> <span id="fEl">Boş bölgeleri göster</span></label></div>
+    <div class="prow">
+    <div class="back">
+      <div class="hd"><h2><span id="blt">Atanmamış mahalleler</span> <span class="pill g" id="blc">0</span></h2>
+        <input class="in" id="q" type="search" placeholder="Mahalle ara" aria-label="Mahalle ara"></div>
+      <div id="bl"></div>
+    </div>
+    <div class="cols" id="cols"></div>
+    </div>
+  </section>
+  <section class="view" id="v-tasimacilar"></section>
+  <section class="view" id="v-harita"><div id="map"></div>
+    <div class="mtool"><div class="seg" role="group" aria-label="Renk"><button id="mm-i" aria-pressed="true">İlçeye göre</button><button id="mm-t" aria-pressed="false">Taşımacıya göre</button></div>
+      <input class="in" id="msq" list="mdl" placeholder="Mahalle bul" aria-label="Mahalle bul"><datalist id="mdl"></datalist>
+      <label class="chk"><input type="checkbox" id="mlabs" checked> Mahalle adları</label><label class="chk"><input type="checkbox" id="bord"> Sınır mahalleleri</label></div>
+    <div class="mfocus" id="mfocus" hidden></div>
+    <div class="mcard" id="mcard" hidden></div>
+    <div class="lg" id="lg"></div>
+    <div class="mload" id="mload" hidden>Harita yükleniyor…</div></section>
+  <section class="view" id="v-ilceler"></section>
+  <section class="view" id="v-mahalleler"></section>
+  <section class="view" id="v-caddeler"></section>
+  <section class="view" id="v-sokaklar"></section>
+  <section class="view" id="v-komsuluk"></section>
+</div>
+</div>
+<aside class="dr" id="dr" aria-label="Detay"><div class="dh"><h2 id="drT"></h2><button class="ib" id="drX" aria-label="Kapat">✕</button></div><div class="db" id="drB"></div></aside>
+<dialog id="dlg"></dialog>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.6/Sortable.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+{
+const ILCE=["Beykoz","Üsküdar","Kadıköy","Ümraniye","Ataşehir","Çekmeköy","Sancaktepe","Sultanbeyli","Maltepe","Kartal","Pendik","Tuzla"];
+const IC={"Beykoz":"#58b368","Üsküdar":"#e9b824","Kadıköy":"#f08a4b","Ümraniye":"#8b7fd6","Ataşehir":"#e46fa5","Çekmeköy":"#f27b72","Sancaktepe":"#f1a93b","Sultanbeyli":"#a86fd9","Maltepe":"#d4c03a","Kartal":"#e0533d","Pendik":"#35b8b0","Tuzla":"#b89b5e"};
+const PAL=["#ff6000","#562898","#00a862","#2f6fde","#c2255c","#7048e8","#0c8599","#e67700","#5c940d","#d6336c","#1971c2","#ae3ec9","#2b8a3e","#f08c00","#364fc7","#a61e4d","#087f5b"];
+const TUR=["Bulvar","Cadde","Sokak","Yol"];
+const TITLES={ozet:"Genel bakış",pano:"Dağıtım panosu",tasimacilar:"Taşımacılar",harita:"Harita",ilceler:"İlçeler",mahalleler:"Mahalleler",caddeler:"Caddeler ve bulvarlar",sokaklar:"Sokaklar",komsuluk:"İlçeler arası komşu mahalleler"};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+const uid=()=>Math.random().toString(36).slice(2,9);
+const fmt=n=>Number(n).toLocaleString('tr-TR');
+const lc=s=>String(s).toLocaleLowerCase('tr');
+const ini=s=>String(s).trim().split(/\s+/).map(w=>w[0]||'').join('').slice(0,2).toLocaleUpperCase('tr');
+let ADJ={},M={},ALL=[],ROADS=[],S=null,shift='sabah',view='ozet',hist=[],db=null,dirty=false,saveT=null,streets=null,map=null,gj=null,sorts=[];
+const T={};
+
+function defState(){return{v:1,bolgeler:ILCE.map(il=>({id:uid(),ad:il+" Bölgesi",renk:IC[il],sabah:[],aksam:[]}))}}
+function owner(id,s=shift){for(const b of S.bolgeler)for(const c of b[s])if(c.mah.includes(id))return{b,c};return null}
+function ownMap(s=shift){const o={};for(const b of S.bolgeler)for(const c of b[s])for(const m of c.mah)o[m]={b,c};return o}
+function load(ids){let sk=0,cd=0,km=0;for(const id of ids){const m=M[id];if(m){sk+=m.sk-m.cd;cd+=m.cd;km+=m.km}}return{mh:ids.length,sk,cd,km:Math.round(km)}}
+function whoHTML(o){return o?`<span class="who" style="--cc:${esc(o.c.renk)}"><i></i>${esc(o.c.ad)}</span>`:'<span class="na">atanmamış</span>'}
+function shiftName(s=shift){return s=='sabah'?'Sabah':'Akşam'}
+function allCars(){const r=[];for(const s of['sabah','aksam'])for(const b of S.bolgeler)for(const c of b[s])r.push({s,b,c});return r}
+function findCar(cid,s=shift){for(const b of S.bolgeler){const c=b[s].find(x=>x.id==cid);if(c)return{b,c}}return null}
+
+/* OZET */
+function rOzet(){
+  const om=ownMap(),as=Object.keys(om).length,cars=S.bolgeler.flatMap(b=>b[shift]);
+  const nC=ROADS.filter(r=>r[2]<2).length,nS=ROADS.length-nC,pct=Math.round(as/ALL.length*100);
+  const ilc=ILCE.map(il=>{const ms=ALL.filter(m=>m.il==il);return{il,t:ms.length,a:ms.filter(m=>om[m.id]).length}});
+  const ld=cars.map(c=>({c,l:load(c.mah)})).sort((a,b)=>b.l.sk-a.l.sk),mx=Math.max(1,...ld.map(x=>x.l.sk));
+  const empty=cars.filter(c=>!c.mah.length);
+  const cross=[];for(const c of cars){const ils=new Set(c.mah.map(id=>M[id].il));if(ils.size>1)cross.push(c.ad+' ('+[...ils].join(', ')+')')}
+  const act=ld.filter(x=>x.l.mh),avg=act.length?Math.round(act.reduce((a,x)=>a+x.l.sk,0)/act.length):0,heavy=act.filter(x=>avg&&x.l.sk>avg*1.5);
+  $('v-ozet').innerHTML=`<div class="kpis">
+    <div class="kpi hero"><span>${shiftName()} vardiyası atama</span><b>%${pct}</b><small>${as} / ${ALL.length} mahalle atandı</small></div>
+    <div class="kpi"><span>İlçe</span><b>12</b><small>${S.bolgeler.length} bölge</small></div>
+    <div class="kpi"><span>Mahalle</span><b>${ALL.length}</b><small>İçişleri envanteri</small></div>
+    <div class="kpi"><span>Cadde ve bulvar</span><b>${fmt(nC)}</b><small>OSM isimli yol</small></div>
+    <div class="kpi"><span>Sokak</span><b>${fmt(nS)}</b><small>OSM isimli yol</small></div>
+    <div class="kpi pur"><span>Taşımacı</span><b>${cars.length}</b><small>${shiftName()} vardiyasında</small></div></div>
+  <div class="grid2">
+    <div class="box"><h2>İlçe bazında atama <small>${shiftName()}</small></h2>${ilc.map(x=>`<div class="brow"><span>${esc(x.il)}</span><div class="track"><i style="width:${x.a/x.t*100}%;background:${IC[x.il]}"></i></div><span class="v">${x.a}/${x.t}</span></div>`).join('')}</div>
+    <div class="box"><h2>Taşımacı yükü <small>sokak sayısı</small></h2>${ld.length?ld.map(x=>`<div class="brow"><span class="who" style="--cc:${esc(x.c.renk)}"><i></i>${esc(x.c.ad)}</span><div class="track"><i style="width:${x.l.sk/mx*100}%;background:${esc(x.c.renk)}"></i></div><span class="v">${fmt(x.l.sk)}</span></div>`).join(''):'<p class="na">Bu vardiyada taşımacı yok. <a class="lk" href="#tasimacilar">Taşımacı ekle</a></p>'}</div>
+  </div>
+  <div class="box" style="margin-top:14px"><h2>Dikkat edilecekler</h2>
+    ${ALL.length-as?`<div class="alert"><i></i><div><b>${ALL.length-as} mahalle</b> ${shiftName()} vardiyasında atanmamış. <a class="lk" href="#pano">Panoya git</a></div></div>`:'<div class="alert"><i class="ok"></i><div>Tüm mahalleler atanmış.</div></div>'}
+    ${empty.length?`<div class="alert"><i></i><div>Mahallesi olmayan taşımacılar: ${empty.map(c=>esc(c.ad)).join(', ')}</div></div>`:''}
+    ${heavy.length?`<div class="alert"><i></i><div>Ortalamanın (${fmt(avg)} sokak) 1,5 katından fazla yük: ${heavy.map(x=>esc(x.c.ad)+' ('+fmt(x.l.sk)+')').join(', ')}</div></div>`:''}
+    ${cross.length?`<div class="alert"><i class="ok"></i><div>Birden fazla ilçeye çıkan taşımacılar: ${cross.map(esc).join('; ')}</div></div>`:''}
+  </div>`;
+}
+
+/* PANO */
+function chip(id){const m=M[id];return`<span class="chip" data-id="${esc(id)}" style="--ic:${IC[m.il]}">${esc(m.ad)}${ADJ[id]?'<span class="bd" title="Komşu ilçeyle sınırı var">↔</span>':''}<small>${m.sk}</small></span>`}
+function carHTML(c){const l=load(c.mah),ils=[...new Set(c.mah.map(id=>M[id].il))];
+  return`<div class="car" data-c="${c.id}" style="--cc:${esc(c.renk)}"><div class="h"><div class="av">${esc(ini(c.ad))}</div><div class="nm"><b>${esc(c.ad)}</b><small>${ils.length?ils.map(esc).join(', '):'Henüz mahalle yok'}${c.plaka?' · '+esc(c.plaka):''}</small></div><button class="ib" data-edit="${c.id}" aria-label="Taşımacıyı düzenle">⋯</button></div>
+  <div class="st"><div><b>${l.mh}</b>mahalle</div><div><b>${fmt(l.cd)}</b>cadde</div><div><b>${fmt(l.sk)}</b>sokak</div><div><b>${l.km}</b>km</div></div>
+  <div class="mz" data-c="${c.id}">${c.mah.map(chip).join('')}</div></div>`}
+function rPano(){
+  const om=ownMap(),f=FIL,q=lc($('q').value.trim());
+  const free=ALL.filter(m=>!om[m.id]);
+  $('fp').innerHTML=[''].concat(ILCE).map(il=>{const n=free.filter(m=>!il||m.il==il).length;return`<button data-fil="${esc(il)}" aria-pressed="${f==il}" style="--ic:${il?IC[il]:'var(--acc)'}">${il?'<i></i>'+esc(il):'Tüm ilçeler'} <small>${n}</small></button>`}).join('');
+  const vis=free.filter(m=>(!f||m.il==f)&&(!q||lc(m.ad).includes(q)));
+  $('blt').textContent=f?f+' · atanmamış':'Atanmamış mahalleler';$('blc').textContent=vis.length;
+  const rel=b=>!f||!$('fOnly').checked||lc(b.ad).includes(lc(f))||['sabah','aksam'].some(s=>b[s].some(c=>c.mah.some(id=>M[id].il==f)));
+  let BS=S.bolgeler.filter(rel);if(!BS.length)BS=S.bolgeler;const hid=$('fEmpty').checked?0:BS.filter(b=>!b[shift].length).length;if(!$('fEmpty').checked&&BS.some(b=>b[shift].length))BS=BS.filter(b=>b[shift].length);$('fEl').textContent=hid?`Boş bölgeleri göster (${hid})`:'Boş bölgeleri göster';
+  $('bl').innerHTML=ILCE.filter(il=>vis.some(m=>m.il==il)).map(il=>{const v=vis.filter(m=>m.il==il);return`<div class="ilh"><span>${esc(il)}</span><span>${v.length}</span></div><div class="mz bk">${v.map(m=>chip(m.id)).join('')}</div>`}).join('')||'<p class="na" style="padding:8px">Bu filtrede atanmamış mahalle yok.</p>';
+  $('cols').innerHTML=BS.map(b=>{const l=load(b[shift].flatMap(c=>c.mah));
+    return`<div class="col" style="--c:${esc(b.renk)}"><div class="ch"><div class="t"><i></i><h3 data-renb="${b.id}" title="Adını değiştirmek için tıkla">${esc(b.ad)}</h3><button class="ib" data-delb="${b.id}" aria-label="Bölgeyi sil">✕</button></div>
+    <div class="pills"><span class="pill g">${b[shift].length} taşımacı</span><span class="pill">${l.mh} mahalle</span><span class="pill">${fmt(l.cd)} cadde</span><span class="pill">${fmt(l.sk)} sokak</span></div></div>
+    <div class="cars" data-b="${b.id}">${b[shift].map(carHTML).join('')}</div>
+    <button class="add" data-addc="${b.id}">+ ${shiftName()} taşımacısı ekle</button></div>`}).join('')+'<button class="add big" id="addB">+ Yeni bölge</button>';
+  bindSort();
+}
+function bindSort(){
+  sorts.forEach(s=>s.destroy());sorts=[];if(!window.Sortable)return;
+  document.querySelectorAll('#v-pano .mz').forEach(el=>sorts.push(new Sortable(el,{group:'m',animation:130,sort:!el.classList.contains('bk'),delay:120,delayOnTouchOnly:true,onEnd:dropM})));
+  document.querySelectorAll('#v-pano .cars').forEach(el=>sorts.push(new Sortable(el,{group:'car',handle:'.h',filter:'.ib',preventOnFilter:false,animation:150,delay:120,delayOnTouchOnly:true,onEnd:dropC})));
+}
+function dropM(e){const id=e.item.dataset.id;snapshot();for(const b of S.bolgeler)for(const c of b[shift])c.mah=c.mah.filter(x=>x!==id);
+  if(e.to.dataset.c){const f=findCar(e.to.dataset.c);if(f)f.c.mah=[...e.to.querySelectorAll('.chip')].map(x=>x.dataset.id)}changed()}
+function dropC(e){if(e.from===e.to&&e.oldIndex===e.newIndex)return;const cid=e.item.dataset.c;snapshot();const f=findCar(cid);f.b[shift]=f.b[shift].filter(x=>x.id!=cid);S.bolgeler.find(b=>b.id==e.to.dataset.b)[shift].splice(e.newIndex,0,f.c);changed()}
+$('cols').addEventListener('click',e=>{
+  const t=e.target.closest('[data-renb],[data-delb],[data-addc],[data-edit],#addB,.chip');if(!t)return;
+  if(t.id=='addB')return addBolge();
+  if(t.classList.contains('chip'))return showMah(t.dataset.id);
+  if(t.dataset.edit)return editCar(t.dataset.edit,shift);
+  const b=S.bolgeler.find(x=>x.id==(t.dataset.renb||t.dataset.delb||t.dataset.addc));
+  if(t.dataset.renb)return ask('Bölge',[['ad','Bölge adı',b.ad],['renk','Renk',b.renk,'color']],v=>{snapshot();b.ad=v.ad;b.renk=v.renk;changed()});
+  if(t.dataset.delb)return confirmBox(`"${b.ad}" bölgesi silinsin mi? Taşımacıları ve mahalle atamaları da silinir.`,()=>{snapshot();S.bolgeler=S.bolgeler.filter(x=>x!==b);changed()});
+  if(t.dataset.addc)return ask(`Yeni ${shiftName()} taşımacısı`,[['ad','Ad soyad',''],['plaka','Plaka',''],['tel','Telefon','']],v=>{snapshot();b[shift].push({id:uid(),ad:v.ad,plaka:v.plaka,tel:v.tel,renk:PAL[allCars().length%PAL.length],mah:[]});changed()});
+});
+$('bl').addEventListener('click',e=>{const t=e.target.closest('.chip');if(t)showMah(t.dataset.id)});
+function addBolge(){ask('Yeni bölge',[['ad','Bölge adı','Yeni bölge']],v=>{snapshot();S.bolgeler.push({id:uid(),ad:v.ad,renk:PAL[S.bolgeler.length%PAL.length],sabah:[],aksam:[]});changed()})}
+let FIL='';try{FIL=localStorage.getItem('bolgeFil')||''}catch(e){}
+$('fp').addEventListener('click',e=>{const t=e.target.closest('[data-fil]');if(!t)return;FIL=t.dataset.fil;try{localStorage.setItem('bolgeFil',FIL)}catch(e){}rPano();$('bl').scrollTop=0});
+$('fOnly').onchange=rPano;$('fEmpty').onchange=rPano;$('q').oninput=rPano;
+
+/* TAŞIMACILAR */
+function editCar(cid,s){
+  const f=findCar(cid,s);if(!f)return;const {b,c}=f;
+  ask('Taşımacı',[['ad','Ad soyad',c.ad],['plaka','Plaka',c.plaka||''],['tel','Telefon',c.tel||''],['renk','Renk',c.renk,'color'],['bolge','Çıktığı bölge',b.id,S.bolgeler.map(x=>[x.id,x.ad])],['vardiya','Vardiya',s,[['sabah','Sabah'],['aksam','Akşam']]]],v=>{
+    snapshot();Object.assign(c,{ad:v.ad,plaka:v.plaka,tel:v.tel,renk:v.renk});
+    if(v.bolge!=b.id||v.vardiya!=s){b[s]=b[s].filter(x=>x!==c);if(v.vardiya!=s){const om=ownMap(v.vardiya);c.mah=c.mah.filter(x=>!om[x])}S.bolgeler.find(x=>x.id==v.bolge)[v.vardiya].push(c)}
+    changed()},()=>confirmBox(`"${c.ad}" silinsin mi? ${c.mah.length} mahalle atanmamışa döner.`,()=>{snapshot();b[s]=b[s].filter(x=>x!==c);changed()}));
+}
+function rTas(){
+  const rows=allCars().map(r=>({...r,l:load(r.c.mah)}));
+  $('v-tasimacilar').innerHTML=`<div class="tb"><div class="tbar"><button class="btn pri" id="nt">+ Taşımacı ekle</button><span class="cnt">${rows.length} taşımacı · Sabah ${rows.filter(r=>r.s=='sabah').length}, Akşam ${rows.filter(r=>r.s=='aksam').length}. Düzenlemek için satıra tıkla.</span></div>
+  <div class="scroll"><table><thead><tr><th>Taşımacı</th><th>Vardiya</th><th>Çıktığı bölge</th><th>İlçeler</th><th class="n">Mahalle</th><th class="n">Cadde</th><th class="n">Sokak</th><th class="n">Yol km</th><th>Plaka</th><th>Telefon</th></tr></thead><tbody>
+  ${rows.map(r=>`<tr class="cl" data-c="${r.c.id}" data-s="${r.s}"><td><span class="who" style="--cc:${esc(r.c.renk)}"><i></i><b>${esc(r.c.ad)}</b></span></td><td>${shiftName(r.s)}</td><td>${esc(r.b.ad)}</td><td>${[...new Set(r.c.mah.map(id=>M[id].il))].map(x=>`<span class="tag">${esc(x)}</span>`).join('')||'<span class="na">yok</span>'}</td><td class="n">${r.l.mh}</td><td class="n">${fmt(r.l.cd)}</td><td class="n">${fmt(r.l.sk)}</td><td class="n">${r.l.km}</td><td>${esc(r.c.plaka||'')}</td><td>${esc(r.c.tel||'')}</td></tr>`).join('')}</tbody></table></div></div>`;
+  $('nt').onclick=()=>ask('Yeni taşımacı',[['ad','Ad soyad',''],['plaka','Plaka',''],['tel','Telefon',''],['bolge','Çıktığı bölge',S.bolgeler[0]?.id,S.bolgeler.map(x=>[x.id,x.ad])],['vardiya','Vardiya',shift,[['sabah','Sabah'],['aksam','Akşam']]]],v=>{snapshot();S.bolgeler.find(x=>x.id==v.bolge)[v.vardiya].push({id:uid(),ad:v.ad,plaka:v.plaka,tel:v.tel,renk:PAL[allCars().length%PAL.length],mah:[]});changed()});
+}
+$('v-tasimacilar').addEventListener('click',e=>{const t=e.target.closest('tr[data-c]');if(t)editCar(t.dataset.c,t.dataset.s)});
+
+/* TABLO */
+function table(key,el,cfg){
+  const st=T[key]=T[key]||{q:'',il:'',mh:'',p:0,k:cfg.sort||null,d:1,x:''};
+  let rows=cfg.rows;
+  if(st.il)rows=rows.filter(r=>r._il==st.il);
+  if(st.mh&&cfg.mf)rows=rows.filter(r=>cfg.mf(r,st.mh));
+  if(st.x&&cfg.xf)rows=rows.filter(r=>cfg.xf(r,st.x));
+  if(st.q){const q=lc(st.q);rows=rows.filter(r=>lc(r._s).includes(q))}
+  if(st.k){const c=cfg.cols.find(c=>c.k==st.k);rows=[...rows].sort((a,b)=>{const x=c.v(a),y=c.v(b);return(typeof x=='number'?x-y:String(x).localeCompare(String(y),'tr'))*st.d})}
+  const PS=100,pages=Math.max(1,Math.ceil(rows.length/PS));if(st.p>=pages)st.p=pages-1;
+  const pr=rows.slice(st.p*PS,st.p*PS+PS);
+  const mOpts=st.il?ALL.filter(m=>m.il==st.il).map(m=>m.ad).sort((a,b)=>a.localeCompare(b,'tr')):[];
+  el.innerHTML=`<div class="tb"><div class="tbar"><input class="in" type="search" data-f="q" placeholder="${esc(cfg.ph)}" value="${esc(st.q)}" aria-label="Ara">
+    ${cfg.noIl?'':`<select class="in" data-f="il" aria-label="İlçe"><option value="">Tüm ilçeler</option>${ILCE.map(i=>`<option ${st.il==i?'selected':''}>${esc(i)}</option>`).join('')}</select>`}
+    ${cfg.mf&&st.il?`<select class="in" data-f="mh" aria-label="Mahalle"><option value="">Tüm mahalleler</option>${mOpts.map(i=>`<option ${st.mh==i?'selected':''}>${esc(i)}</option>`).join('')}</select>`:''}
+    ${cfg.xs?`<select class="in" data-f="x" aria-label="Filtre">${cfg.xs.map(([v,t])=>`<option value="${v}" ${st.x==v?'selected':''}>${esc(t)}</option>`).join('')}</select>`:''}
+    <span class="cnt">${fmt(rows.length)} kayıt</span></div>
+    <div class="scroll"><table><thead><tr>${cfg.cols.map(c=>`<th class="${c.n?'n':''}" data-k="${c.k}">${esc(c.t)}${st.k==c.k?(st.d>0?' ▲':' ▼'):''}</th>`).join('')}</tr></thead><tbody>
+    ${pr.map(r=>`<tr${cfg.click?` class="cl" data-r="${esc(cfg.click(r))}"`:''}>${cfg.cols.map(c=>`<td class="${c.n?'n':''}">${c.h?c.h(r):esc(c.v(r))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+    ${pages>1?`<div class="pg"><button class="btn" data-pg="-1" ${st.p==0?'disabled':''}>Önceki</button>Sayfa ${st.p+1} / ${pages}<button class="btn" data-pg="1" ${st.p>=pages-1?'disabled':''}>Sonraki</button></div>`:''}</div>`;
+  const rer=()=>table(key,el,cfg);
+  el.querySelectorAll('[data-f]').forEach(i=>{i[i.tagName=='INPUT'?'oninput':'onchange']=()=>{st[i.dataset.f]=i.value;st.p=0;if(i.dataset.f=='il')st.mh='';rer();if(i.tagName=='INPUT'){const n=el.querySelector('[data-f=q]');n.focus();n.setSelectionRange(n.value.length,n.value.length)}}});
+  el.querySelectorAll('th[data-k]').forEach(h=>h.onclick=()=>{if(st.k==h.dataset.k)st.d*=-1;else{st.k=h.dataset.k;st.d=1}rer()});
+  el.querySelectorAll('[data-pg]').forEach(b=>b.onclick=()=>{st.p+=+b.dataset.pg;rer();el.scrollTop=0});
+  if(cfg.click)el.querySelectorAll('tr[data-r]').forEach(tr=>tr.onclick=e=>{if(e.target.closest('[data-m]'))return;cfg.open(tr.dataset.r)});
+}
+function rIlce(){
+  const om=ownMap();
+  const rows=ILCE.map((il,i)=>{const ms=ALL.filter(m=>m.il==il),rd=ROADS.filter(r=>r[0]==i),nb=new Set();ms.forEach(m=>(ADJ[m.id]||[]).forEach(([n])=>nb.add(M[n].il)));const cars=new Set(ms.map(m=>om[m.id]?.c.ad).filter(Boolean));
+    return{_il:'',_s:il,il,mh:ms.length,cd:rd.filter(r=>r[2]<2).length,sk:rd.filter(r=>r[2]>=2).length,km:Math.round(ms.reduce((a,m)=>a+m.km,0)),a:ms.filter(m=>om[m.id]).length,cars:[...cars],nb:[...nb]}});
+  table('ilce',$('v-ilceler'),{rows,noIl:1,ph:'İlçe ara',click:r=>r.il,open:il=>{T.mah=T.mah||{q:'',il:'',mh:'',p:0,k:'il',d:1,x:''};Object.assign(T.mah,{il,q:'',p:0});location.hash='mahalleler'},cols:[
+    {k:'il',t:'İlçe',v:r=>r.il,h:r=>`<span class="who" style="--cc:${IC[r.il]}"><i></i><b>${esc(r.il)}</b></span>`},
+    {k:'mh',t:'Mahalle',n:1,v:r=>r.mh},{k:'cd',t:'Cadde',n:1,v:r=>r.cd,h:r=>fmt(r.cd)},{k:'sk',t:'Sokak',n:1,v:r=>r.sk,h:r=>fmt(r.sk)},{k:'km',t:'Yol km',n:1,v:r=>r.km,h:r=>fmt(r.km)},
+    {k:'a',t:shiftName()+' atanan',n:1,v:r=>r.a,h:r=>`${r.a}/${r.mh}`},
+    {k:'cars',t:shiftName()+' taşımacıları',v:r=>r.cars.join(','),h:r=>r.cars.map(x=>`<span class="tag">${esc(x)}</span>`).join('')||'<span class="na">yok</span>'},
+    {k:'nb',t:'Komşu ilçeler',v:r=>r.nb.length,h:r=>r.nb.map(x=>`<span class="tag">${esc(x)}</span>`).join('')}]});
+}
+function rMah(){
+  const os=ownMap('sabah'),oa=ownMap('aksam'),cur=shift=='sabah'?os:oa;
+  const rows=ALL.map(m=>({...m,_il:m.il,_s:m.ad+' '+(os[m.id]?.c.ad||'')+' '+(oa[m.id]?.c.ad||'')}));
+  table('mah',$('v-mahalleler'),{rows,ph:'Mahalle veya taşımacı ara',sort:'il',click:r=>r.id,open:showMah,
+    xs:[['','Tümü'],['un','Atanmamış ('+shiftName()+')'],['adj','İlçe sınırında olanlar']],xf:(r,x)=>x=='un'?!cur[r.id]:!!ADJ[r.id],
+    cols:[{k:'ad',t:'Mahalle',v:r=>r.ad,h:r=>`<b>${esc(r.ad)}</b>${ADJ[r.id]?' <span style="color:var(--acc)" title="Komşu ilçeyle sınırı var">↔</span>':''}`},
+    {k:'il',t:'İlçe',v:r=>r.il,h:r=>`<span class="who" style="--cc:${IC[r.il]}"><i></i>${esc(r.il)}</span>`},
+    {k:'cd',t:'Cadde',n:1,v:r=>r.cd},{k:'sk',t:'Sokak',n:1,v:r=>r.sk-r.cd},{k:'km',t:'Yol km',n:1,v:r=>r.km,h:r=>String(r.km).replace('.',',')},{k:'a',t:'Alan km²',n:1,v:r=>r.a,h:r=>String(r.a).replace('.',',')},
+    {k:'sb',t:'Sabah',v:r=>os[r.id]?.c.ad||'~',h:r=>whoHTML(os[r.id])},{k:'ak',t:'Akşam',v:r=>oa[r.id]?.c.ad||'~',h:r=>whoHTML(oa[r.id])}]});
+}
+function rRoads(kind){
+  const om=ownMap(),cd=kind=='c';
+  const rows=ROADS.filter(r=>cd?r[2]<2:r[2]>=2).map(r=>({_il:ILCE[r[0]],_s:r[1],il:ILCE[r[0]],ad:r[1],tur:TUR[r[2]],ms:r[3].map(i=>ALL[i]),len:r[4]}));
+  table(kind,$(cd?'v-caddeler':'v-sokaklar'),{rows,ph:cd?'Cadde ara':'Sokak ara',mf:(r,mh)=>r.ms.some(m=>m.ad==mh),
+    xs:cd?[['','Cadde ve bulvar'],['Bulvar','Yalnız bulvar'],['Cadde','Yalnız cadde']]:[['','Tümü'],['Sokak','Yalnız sokak'],['Yol','Eki olmayan yollar']],xf:(r,x)=>r.tur==x,
+    cols:[{k:'ad',t:cd?'Cadde / bulvar':'Sokak',v:r=>r.ad,h:r=>`<b>${esc(r.ad)}</b>`},{k:'tur',t:'Tür',v:r=>r.tur},
+    {k:'il',t:'İlçe',v:r=>r.il,h:r=>`<span class="who" style="--cc:${IC[r.il]}"><i></i>${esc(r.il)}</span>`},
+    {k:'ms',t:'Mahalle',v:r=>r.ms.length,h:r=>r.ms.map(m=>`<a class="lk tag" data-m="${esc(m.id)}">${esc(m.ad)}</a>`).join('')},
+    {k:'len',t:'Uzunluk m',n:1,v:r=>r.len,h:r=>fmt(r.len)},
+    {k:'tk',t:shiftName()+' taşımacı',v:r=>r.ms.map(m=>om[m.id]?.c.ad||'').join(','),h:r=>[...new Set(r.ms.map(m=>om[m.id]||null))].map(whoHTML).join(' ')}]});
+}
+['v-caddeler','v-sokaklar','v-komsuluk'].forEach(id=>$(id).addEventListener('click',e=>{const t=e.target.closest('[data-m]');if(t){e.preventDefault();showMah(t.dataset.m)}}));
+
+/* KOMŞULUK */
+let AF='',AF2='',AQ='';try{AF=localStorage.getItem('adjFil')||''}catch(e){}
+function rAdj(){
+  const om=ownMap(),g={},q=lc(AQ);
+  for(const id in ADJ)for(const [n,L] of ADJ[id]){let a=M[id],b=M[n];
+    if(AF){if(a.il!=AF)continue}else if(ILCE.indexOf(a.il)>ILCE.indexOf(b.il))continue;
+    if(AF2&&b.il!=AF2)continue;
+    if(q&&!lc(a.ad).includes(q)&&!lc(b.ad).includes(q))continue;
+    const k=a.il+' — '+b.il;(g[k]=g[k]||[]).push([id,n,L])}
+  const ks=Object.keys(g).sort((x,y)=>g[y].length-g[x].length),tot=ks.reduce((a,k)=>a+g[k].length,0);
+  const cnt=il=>{let n=0;for(const id in ADJ)if(M[id].il==il)n+=ADJ[id].length;return n};
+  const nbs=AF?[...new Set(ALL.filter(m=>m.il==AF).flatMap(m=>(ADJ[m.id]||[]).map(([n])=>M[n].il)))].sort((x,y)=>ILCE.indexOf(x)-ILCE.indexOf(y)):[];
+  const link=id=>`<a class="lk" data-m="${esc(id)}">${esc(M[id].ad)}</a><small>${om[id]?esc(om[id].c.ad):'atanmamış'}</small>`;
+  $('v-komsuluk').innerHTML=`<div class="fbar"><div class="fpills" role="group" aria-label="İlçe filtresi">${[''].concat(ILCE).map(il=>`<button data-af="${esc(il)}" aria-pressed="${AF==il}" style="--ic:${il?IC[il]:'var(--acc)'}">${il?'<i></i>'+esc(il):'Tüm ilçeler'}${il?` <small>${cnt(il)}</small>`:''}</button>`).join('')}</div></div>
+  ${AF?`<div class="fbar" style="margin-top:8px"><span class="na" style="font-size:13px">Komşu ilçe:</span><div class="fpills" role="group" aria-label="Komşu ilçe filtresi">${[''].concat(nbs).map(il=>`<button data-af2="${esc(il)}" aria-pressed="${AF2==il}" style="--ic:${il?IC[il]:'var(--acc)'}">${il?'<i></i>'+esc(il):'Hepsi'}</button>`).join('')}</div></div>`:''}
+  <div class="fbar" style="margin-top:10px"><input class="in" id="aq" type="search" placeholder="Mahalle ara" value="${esc(AQ)}" style="max-width:300px" aria-label="Mahalle ara"><span class="na" style="font-size:13px">${AF?`${esc(AF)} ilçesinin ${ks.length} komşu ilçeyle ${tot} sınır çifti var. Soldaki sütun ${esc(AF)} mahalleleri.`:`${ks.length} ilçe çiftinde ${tot} mahalle çifti birbirine sınır.`} Altlarında ${shiftName()} taşımacısı yazıyor.</span></div>
+  <div class="pairs">${ks.map(k=>`<div class="pc"><h3><span>${esc(k)}</span><span class="pill g">${g[k].length} çift</span></h3><table>${g[k].sort((x,y)=>y[2]-x[2]).map(([a,b,L])=>`<tr><td>${link(a)}</td><td>${link(b)}</td><td class="n na">${fmt(L)} m</td></tr>`).join('')}</table></div>`).join('')||'<p class="na">Bu filtrede komşu mahalle yok.</p>'}</div>`;
+  const i=$('aq');i.oninput=()=>{AQ=i.value;rAdj();const n=$('aq');n.focus();n.setSelectionRange(n.value.length,n.value.length)};
+}
+$('v-komsuluk').addEventListener('click',e=>{const t=e.target.closest('[data-af],[data-af2]');if(!t)return;
+  if(t.dataset.af!==undefined){AF=t.dataset.af;AF2='';try{localStorage.setItem('adjFil',AF)}catch(e){}}else AF2=t.dataset.af2;rAdj()});
+
+/* MAHALLE DETAY */
+async function showMah(id){
+  const m=M[id];if(!m)return;
+  const so=owner(id,'sabah'),ao=owner(id,'aksam'),cur=owner(id);
+  $('drT').innerHTML=`${esc(m.ad)} Mahallesi<small>${esc(m.il)} · ${String(m.a).replace('.',',')} km²</small>`;
+  $('drB').innerHTML=`<div class="mini"><div><b>${m.cd}</b>cadde</div><div><b>${m.sk-m.cd}</b>sokak</div><div><b>${String(m.km).replace('.',',')}</b>km yol</div></div>
+  <h3>Taşımacılar</h3><div class="fl"><div>Sabah: ${whoHTML(so)} ${so?'<span class="na">· '+esc(so.b.ad)+'</span>':''}</div><div>Akşam: ${whoHTML(ao)} ${ao?'<span class="na">· '+esc(ao.b.ad)+'</span>':''}</div></div>
+  <label class="fl">${shiftName()} vardiyasında ata<select class="in" id="asg"><option value="">Atanmamış</option>${S.bolgeler.filter(b=>b[shift].length).map(b=>`<optgroup label="${esc(b.ad)}">${b[shift].map(c=>`<option value="${c.id}" ${cur&&cur.c===c?'selected':''}>${esc(c.ad)}</option>`).join('')}</optgroup>`).join('')}</select></label>
+  ${ADJ[id]?`<h3>Komşu ilçedeki sınır komşuları</h3><ul style="margin:0;padding-inline-start:18px;font-size:13px">${ADJ[id].map(([n,L])=>{const o=owner(n);return`<li><a class="lk" data-m="${esc(n)}">${esc(M[n].ad)}</a> <span class="na">(${esc(M[n].il)}, ${fmt(L)} m) · ${o?esc(o.c.ad):'atanmamış'}</span></li>`}).join('')}</ul>`:''}
+  <h3>Caddeler ve sokaklar</h3><p id="sll" class="na">Yükleniyor…</p>`;
+  $('dr').classList.add('on');
+  $('asg').onchange=e=>{snapshot();for(const b of S.bolgeler)for(const c of b[shift])c.mah=c.mah.filter(x=>x!==id);if(e.target.value)findCar(e.target.value).c.mah.push(id);changed();showMah(id)};
+  $('drB').querySelectorAll('[data-m]').forEach(a=>a.onclick=()=>showMah(a.dataset.m));
+  try{if(!streets)streets=await (await fetch('data/sokaklar_by_mahalle.json')).json();
+    const l=streets[id]||[],p=$('sll');if(p)p.outerHTML=`<ol class="sl">${l.map(s=>`<li>${esc(s)}</li>`).join('')}</ol>`}catch(e){const p=$('sll');if(p)p.textContent='Liste yüklenemedi.'}
+}
+$('drX').onclick=()=>$('dr').classList.remove('on');
+addEventListener('keydown',e=>{if(e.key=='Escape')$('dr').classList.remove('on')});
+
+/* DIALOG */
+function ask(title,fields,cb,onDel){
+  const d=$('dlg');
+  d.innerHTML=`<form id="af"><h2>${esc(title)}</h2>${fields.map(([k,l,v,t])=>`<label class="fl">${esc(l)}${Array.isArray(t)?`<select class="in" name="${k}">${t.map(([a,b])=>`<option value="${esc(a)}" ${a==v?'selected':''}>${esc(b)}</option>`).join('')}</select>`:`<input class="in" name="${k}" ${t=='color'?'type="color" style="height:44px;padding:4px"':''} value="${esc(v)}">`}</label>`).join('')}
+  <div class="row">${onDel?'<button type="button" class="btn" id="adel" style="margin-inline-end:auto;color:#d9480f">Sil</button>':''}<button type="button" class="btn" id="ac">Vazgeç</button><button class="btn pri">Kaydet</button></div></form>`;
+  d.showModal();const f=d.querySelector('input');if(f&&f.type!='color')f.select();
+  $('ac').onclick=()=>d.close();if(onDel)$('adel').onclick=()=>{d.close();onDel()};
+  $('af').onsubmit=e=>{e.preventDefault();const v=Object.fromEntries(new FormData($('af')));for(const k in v)v[k]=String(v[k]).trim();if(!v[fields[0][0]])return;d.close();cb(v)};
+}
+function confirmBox(msg,cb){const d=$('dlg');d.innerHTML=`<h2>Emin misin?</h2><p>${esc(msg)}</p><div class="row"><button class="btn" id="ac">Vazgeç</button><button class="btn pri" id="ok" style="background:#d9480f;border-color:#d9480f">Sil</button></div>`;d.showModal();$('ac').onclick=()=>d.close();$('ok').onclick=()=>{d.close();cb()}}
+$('exp').onclick=()=>{
+  const rows=[['vardiya','bolge','tasimaci','plaka','ilce','mahalle','cadde','sokak']];
+  for(const {s,b,c} of allCars())for(const id of c.mah){const m=M[id];rows.push([shiftName(s),b.ad,c.ad,c.plaka||'',m.il,m.ad,m.cd,m.sk-m.cd])}
+  const csv=rows.map(r=>r.map(x=>/[",;\n]/.test(String(x))?'"'+String(x).replace(/"/g,'""')+'"':x).join(',')).join('\n');
+  const d=$('dlg');d.innerHTML=`<h2>Dışa aktar</h2><p class="na" style="margin-top:0">${rows.length-1} atama satırı (CSV). Kopyalayıp Excel'e yapıştırabilirsin.</p><textarea id="ta" readonly></textarea><div class="row"><button class="btn" id="ac">Kapat</button><button class="btn" id="cp">Kopyala</button><button class="btn pri" id="dl" hidden>CSV indir</button></div>`;
+  $('ta').value=csv;d.showModal();$('ac').onclick=()=>d.close();
+  $('cp').onclick=async()=>{try{await navigator.clipboard.writeText(csv);$('cp').textContent='Kopyalandı'}catch(e){$('ta').select()}};
+  if(window.claude&&claude.use)claude.use('downloads').then(dl=>{if(!dl)return;$('dl').hidden=false;$('dl').onclick=async()=>{try{await dl.save({filename:'bolge_dagilim.csv',data:new Blob(['﻿'+csv],{type:'text/csv'})})}catch(e){}}}).catch(()=>{});
+};
+
+/* HARİTA */
+let MM={mode:'ilce',sel:null,focus:null,lab:true},mahLab=null,ilLab=null,roadsMinor=null,mahLayers={};
+function ilceTeams(il,s){const r=[],seen=new Set();
+  for(const b of S.bolgeler)if(lc(b.ad).includes(lc(il)))for(const c of b[s]){seen.add(c);r.push({b,c})}
+  for(const b of S.bolgeler)for(const c of b[s])if(!seen.has(c)&&c.mah.some(id=>M[id].il==il)){seen.add(c);r.push({b,c})}
+  return r}
+async function initMap(){
+  if(map||!window.L)return;
+  map=L.map('map',{zoomSnap:.25,zoomControl:false,attributionControl:false,minZoom:9}).setView([40.98,29.2],10.5);
+  L.control.zoom({position:'bottomleft'}).addTo(map);
+  [['land',380],['mah',400],['water',405],['roads',420],['ilce',430],['lab',600]].forEach(([n,z])=>{const p=map.createPane(n);p.style.zIndex=z;if(n!='mah')p.style.pointerEvents='none'});
+  $('mload').hidden=false;
+  const [ilc,kom,mah,su,yol]=await Promise.all(['ilce_sinirlari','komsu_ilceler','mahalle_sinirlari','su','yollar_ana'].map(f=>fetch('data/'+f+'.geojson').then(r=>r.json())));
+  L.geoJSON(kom,{pane:'land',interactive:false,style:{color:'#c9c3cf',weight:1,fillColor:light()?'#efecf2':'#241a30',fillOpacity:1}}).addTo(map);
+  kom.features.forEach(f=>L.marker([f.properties.lat,f.properties.lon],{pane:'lab',interactive:false,icon:L.divIcon({className:'klab',html:esc(f.properties.ilce),iconSize:null})}).addTo(map));
+  gj=L.geoJSON(mah,{pane:'mah',style:mStyle,onEachFeature:(f,l)=>{const id=f.properties.ilce+'|'+f.properties.mahalle;mahLayers[id]=l;
+    l.on('click',e=>{L.DomEvent.stopPropagation(e);selectMah(id)});
+    l.on('mouseover',()=>{if(MM.sel!==id)l.setStyle({weight:2.5,color:'#1a1024'})});l.on('mouseout',()=>l.setStyle(mStyle(f)));
+    l.bindTooltip(()=>{const o=owner(id);return'<b>'+esc(f.properties.mahalle)+'</b><br>'+esc(f.properties.ilce)+' · '+shiftName()+': '+(o?esc(o.c.ad):'atanmamış')},{sticky:true,direction:'top',offset:[0,-8],className:'mtip'})}}).addTo(map);
+  L.geoJSON(su,{pane:'water',interactive:false,style:{stroke:false,fillColor:getComputedStyle(document.documentElement).getPropertyValue('--sea')||'#cfe1ee',fillOpacity:1}}).addTo(map);
+  const rr=L.canvas({pane:'roads'});
+  const major=yol.features.filter(f=>f.properties.c<=2),pri=yol.features.filter(f=>f.properties.c==3),sec=yol.features.filter(f=>f.properties.c==4);
+  L.geoJSON({type:'FeatureCollection',features:major},{renderer:rr,interactive:false,style:{color:'#3b2a4d',weight:6,opacity:.55}}).addTo(map);
+  L.geoJSON({type:'FeatureCollection',features:major},{renderer:rr,interactive:false,style:{color:'#ffb27a',weight:3.2,opacity:1}}).addTo(map);
+  L.geoJSON({type:'FeatureCollection',features:pri},{renderer:rr,interactive:false,style:{color:'#ffffff',weight:2.2,opacity:.95}}).addTo(map);
+  roadsMinor=L.geoJSON({type:'FeatureCollection',features:sec},{renderer:rr,interactive:false,style:{color:'#ffffff',weight:1.2,opacity:.8}});
+  L.geoJSON(ilc,{pane:'ilce',interactive:false,style:{color:'#ffffff',weight:5,opacity:.9,fill:false}}).addTo(map);
+  const il=L.geoJSON(ilc,{pane:'ilce',interactive:false,style:{color:'#2b1838',weight:2,fill:false}}).addTo(map);
+  ilLab=L.layerGroup(ilc.features.map(f=>L.marker([f.properties.lat,f.properties.lon],{pane:'lab',interactive:false,icon:L.divIcon({className:'ilab2',html:esc(f.properties.ilce),iconSize:null})}))).addTo(map);
+  mahLab=L.layerGroup(ALL.map(m=>L.marker([m.lat,m.lon],{pane:'lab',interactive:false,icon:L.divIcon({className:'mlab',html:esc(m.ad),iconSize:null})})));
+  map.on('zoomend',zoomLayers);map.on('click',()=>closeCard());
+  map.fitBounds(il.getBounds(),{padding:[10,10]});zoomLayers();$('mload').hidden=true;paintMap();
+}
+function light(){const t=document.documentElement.dataset.theme;return t?t=='light':!matchMedia('(prefers-color-scheme: dark)').matches}
+function zoomLayers(){if(!map)return;const z=map.getZoom();
+  if(z>=12.5&&MM.lab)mahLab.addTo(map);else mahLab.remove();
+  if(z>=12)roadsMinor.addTo(map);else roadsMinor.remove();
+  document.getElementById('map').classList.toggle('zin',z>=12.5)}
+function mStyle(f){const id=f.properties.ilce+'|'+f.properties.mahalle,il=f.properties.ilce,o=owner(id),bd=$('bord').checked&&ADJ[id];
+  let fill,op;
+  if(MM.mode=='tas'){fill=o?o.c.renk:'#cfc8d6';op=o?.82:.75}else{fill=IC[il];op=.62}
+  if(MM.focus){const on=MM.focus.mah.includes(id);fill=on?MM.focus.renk:fill;op=on?.9:.12}
+  else if(MM.sel&&M[MM.sel].il==il&&MM.mode=='ilce')op=.8;
+  const s=MM.sel===id;
+  return{color:s?'#ff6000':bd?'#1a1024':'#ffffff',weight:s?4:bd?2:.9,opacity:1,fillColor:fill,fillOpacity:op}}
+function paintMap(){if(!gj)return;gj.setStyle(mStyle);
+  $('mm-i').setAttribute('aria-pressed',MM.mode=='ilce');$('mm-t').setAttribute('aria-pressed',MM.mode=='tas');
+  let h='';
+  if(MM.mode=='ilce')h=`<b>İlçeler</b><div class="lg2">${ILCE.map(il=>`<div><i style="background:${IC[il]}"></i>${esc(il)}</div>`).join('')}</div>`;
+  else{const r=[];for(const b of S.bolgeler)for(const c of b[shift])if(c.mah.length)r.push(`<div><i style="background:${esc(c.renk)}"></i>${esc(c.ad)} <span class="na">${c.mah.length}</span></div>`);
+    h=`<b>${shiftName()} taşımacıları</b>${r.join('')||'<div class="na" style="display:block">Bu vardiyada henüz mahalle atanmamış.</div>'}<div><i style="background:#cfc8d6"></i>Atanmamış</div>`}
+  $('lg').innerHTML=h;
+  $('mfocus').hidden=!MM.focus;if(MM.focus)$('mfocus').innerHTML=`<span class="who" style="--cc:${esc(MM.focus.renk)}"><i></i>${esc(MM.focus.ad)}</span> ${MM.focus.mah.length?MM.focus.mah.length+' mahallesi gösteriliyor':'henüz mahalle almamış'} <button class="ib" id="mfx" aria-label="Odağı kapat">✕</button>`;
+  if(MM.sel&&!$('mcard').hidden)renderCard();
+}
+function selectMah(id){MM.sel=id;renderCard();$('mcard').hidden=false;paintMap()}
+function closeCard(){MM.sel=null;$('mcard').hidden=true;paintMap()}
+function teamCol(il,s){const t=ilceTeams(il,s);
+  return`<div class="tcol"><h4><span class="${s=='sabah'?'sun':'moon'}">●</span>${shiftName(s)} <span class="na">${t.length} kişi</span></h4>${t.length?t.map(({b,c})=>{const n=c.mah.filter(id=>M[id].il==il).length;return`<button class="trow" data-fc="${c.id}" data-fs="${s}" style="--cc:${esc(c.renk)}"><span class="av">${esc(ini(c.ad))}</span><span><b>${esc(c.ad)}</b><small>${c.plaka?esc(c.plaka)+' · ':''}${n?n+' mahalle bu ilçede':'Henüz mahalle yok'}${c.mah.length>n?' · toplam '+c.mah.length:''}${lc(b.ad).includes(lc(il))?'':' · '+esc(b.ad)}</small></span></button>`}).join(''):'<p class="na" style="margin:4px 0">Bu vardiyada ekip yok.</p>'}</div>`}
+function renderCard(){const m=M[MM.sel];if(!m)return;const so=owner(m.id,'sabah'),ao=owner(m.id,'aksam');
+  $('mcard').innerHTML=`<div class="mch" style="--ic:${IC[m.il]}"><span class="sw"></span><div><small>İlçe</small><h2>${esc(m.il)}</h2></div><button class="ib" id="mcx" aria-label="Kapat">✕</button></div>
+  <div class="mcm"><div><small>Seçili mahalle</small><b>${esc(m.ad)}</b><span class="na">${m.cd} cadde · ${m.sk-m.cd} sokak · ${String(m.km).replace('.',',')} km</span></div><button class="btn" id="mcd">Detay</button></div>
+  <div class="mca"><div><span class="sun">●</span> Sabah: ${whoHTML(so)}</div><div><span class="moon">●</span> Akşam: ${whoHTML(ao)}</div></div>
+  <h3 class="mct">${esc(m.il)} bölge ekibi</h3><div class="tgrid">${teamCol(m.il,'sabah')}${teamCol(m.il,'aksam')}</div>
+  <p class="na" style="font-size:12px;margin:8px 0 0">Bir çalışana tıklayınca mahalleleri haritada vurgulanır.</p>`;
+  $('mcx').onclick=closeCard;$('mcd').onclick=()=>showMah(m.id);
+  $('mcard').querySelectorAll('[data-fc]').forEach(b=>b.onclick=()=>{const f=findCar(b.dataset.fc,b.dataset.fs);if(!f)return;MM.focus=MM.focus===f.c?null:f.c;paintMap();
+    if(MM.focus&&MM.focus.mah.length){const bb=L.latLngBounds([]);MM.focus.mah.forEach(id=>mahLayers[id]&&bb.extend(mahLayers[id].getBounds()));map.fitBounds(bb,{padding:[40,40],maxZoom:13.5})}});
+}
+$('bord').onchange=paintMap;
+$('mm-i').onclick=()=>{MM.mode='ilce';paintMap()};$('mm-t').onclick=()=>{MM.mode='tas';paintMap()};
+$('mlabs').onchange=e=>{MM.lab=e.target.checked;zoomLayers()};
+$('mfocus').addEventListener('click',e=>{if(e.target.closest('#mfx')){MM.focus=null;paintMap()}});
+$('msq').addEventListener('change',e=>{const v=e.target.value.trim();const m=ALL.find(x=>(x.ad+' · '+x.il)==v)||ALL.find(x=>lc(x.ad)==lc(v));if(m&&mahLayers[m.id]){map.fitBounds(mahLayers[m.id].getBounds(),{maxZoom:14});selectMah(m.id);e.target.value=''}});
+
+/* ÇEKİRDEK */
+const R={ozet:rOzet,pano:rPano,tasimacilar:rTas,ilceler:rIlce,mahalleler:rMah,caddeler:()=>rRoads('c'),sokaklar:()=>rRoads('s'),komsuluk:rAdj,harita:()=>{initMap();paintMap();setTimeout(()=>map&&map.invalidateSize(),60)}};
+function render(){if(!S||!ALL.length)return;$('nc-t').textContent=allCars().length;R[view]()}
+function route(){const v=(location.hash||'#ozet').slice(1);view=R[v]?v:'ozet';
+  document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id=='v-'+view));
+  document.querySelectorAll('nav a').forEach(a=>{if(a.dataset.v==view)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+  $('ttl').textContent=TITLES[view];render()}
+addEventListener('hashchange',route);
+function snapshot(){hist.push(JSON.stringify(S));if(hist.length>60)hist.shift();$('undo').disabled=false}
+$('undo').onclick=()=>{if(!hist.length)return;S=JSON.parse(hist.pop());$('undo').disabled=!hist.length;changed()};
+function setShift(s){shift=s;$('sS').setAttribute('aria-pressed',s=='sabah');$('sA').setAttribute('aria-pressed',s=='aksam');render()}
+$('sS').onclick=()=>setShift('sabah');$('sA').onclick=()=>setShift('aksam');
+function changed(){render();dirty=true;$('save').textContent='Kaydediliyor';$('save').classList.add('busy');clearTimeout(saveT);saveT=setTimeout(persist,700)}
+async function persist(){
+  try{localStorage.setItem('bolgeState',JSON.stringify(S))}catch(e){}
+  if(db){try{await db.doc('board/state').set({json:JSON.stringify(S),at:Date.now()});$('save').textContent='Kaydedildi'}catch(e){$('save').textContent='Sunucuya kaydedilemedi'}}
+  else $('save').textContent='Bu tarayıcıda kaydedildi';
+  $('save').classList.remove('busy');dirty=false;
+}
+(async()=>{
+  route();
+  try{
+    const [raw,adj,roads]=await Promise.all(['mahalleler.json','komsuluk.json','yollar.json'].map(f=>fetch('data/'+f).then(r=>r.json())));
+    ALL=raw.map(r=>({id:r[0]+'|'+r[1],il:r[0],ad:r[1],sk:r[2],cd:r[3],km:r[4],a:r[5],lat:r[6],lon:r[7]}));ALL.forEach(m=>M[m.id]=m);ADJ=adj;ROADS=roads;
+  }catch(e){$('save').textContent='Veri yüklenemedi';return}
+  $('nc-m').textContent=ALL.length;$('mdl').innerHTML=ALL.map(m=>`<option value="${esc(m.ad+' · '+m.il)}"></option>`).join('');$('nc-c').textContent=fmt(ROADS.filter(r=>r[2]<2).length);$('nc-s').textContent=fmt(ROADS.filter(r=>r[2]>=2).length);
+  try{const l=localStorage.getItem('bolgeState');if(l)S=JSON.parse(l)}catch(e){}
+  if(!S){try{const r=await fetch('data/pano_durumu.json');if(r.ok)S=await r.json()}catch(e){}}
+  if(!S)S=defState();
+  render();$('save').textContent='Bu tarayıcıda';
+  if(window.claude&&claude.use){
+    const t=setTimeout(()=>{$('save').textContent='Sunucuya bağlanılamadı'},10000);
+    try{db=await claude.use('db');clearTimeout(t);
+      if(db){const s=await db.doc('board/state').get();if(s.exists&&!dirty){S=JSON.parse(s.data().json);hist=[];$('undo').disabled=true;render()}$('save').textContent='Kayıtlı'}
+      else $('save').textContent='Bu tarayıcıda saklanıyor';
+    }catch(e){clearTimeout(t);db=null;$('save').textContent='Bu tarayıcıda saklanıyor'}
+  }
+})();
+}
+</script>
+</body>
+</html>

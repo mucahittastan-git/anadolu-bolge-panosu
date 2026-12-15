@@ -1,0 +1,416 @@
+{
+ "v": 1,
+ "bolgeler": [
+  {
+   "id": "xi1uv00",
+   "ad": "Beykoz Bölgesi",
+   "renk": "#58b368",
+   "sabah": [
+    {
+     "id": "o20jqaq",
+     "ad": "Güney Özkan",
+     "renk": "#00a862",
+     "mah": [
+      "Beykoz|Baklacı",
+      "Beykoz|Çengeldere"
+     ],
+     "plaka": "34 FPB 695"
+    },
+    {
+     "id": "u9ruhvc",
+     "ad": "Recep Özer",
+     "renk": "#7048e8",
+     "mah": [],
+     "plaka": "34 UEY 313"
+    }
+   ],
+   "aksam": [
+    {
+     "id": "ib17vth",
+     "ad": "Murat Aslan",
+     "renk": "#ff6000",
+     "mah": [],
+     "plaka": "34 EOA 927"
+    }
+   ]
+  },
+  {
+   "id": "llmuyp5",
+   "ad": "Üsküdar Bölgesi",
+   "renk": "#e9b824",
+   "sabah": [
+    {
+     "id": "v2x2yon",
+     "ad": "Bülent Bulut",
+     "renk": "#2f6fde",
+     "mah": [],
+     "plaka": "34 HJS 394"
+    }
+   ],
+   "aksam": [
+    {
+     "id": "jzd835m",
+     "ad": "İsa İnan",
+     "renk": "#562898",
+     "mah": [],
+     "plaka": "34 BRE 565"
+    }
+   ]
+  },
+  {
+   "id": "e5jwwzm",
+   "ad": "Kadıköy Bölgesi",
+   "renk": "#f08a4b",
+   "sabah": [
+    {
+     "id": "6amlvm8",
+     "ad": "İsmail Çebi",
+     "renk": "#e8590c",
+     "mah": [],
+     "plaka": "34 RNH 065"
+    },
+    {
+     "id": "n0eb0wb",
+     "ad": "Eyüb Hasan Özbek",
+     "renk": "#c2255c",
+     "mah": [],
+     "plaka": "16 BLD 448"
+    }
+   ],
+   "aksam": [
+    {
+     "id": "07gwthg",
+     "ad": "Ali Kaya",
+     "renk": "#00a862",
+     "mah": [],
+     "plaka": "34 GLN 952"
+    }
+   ]
+  },
+  {
+   "id": "h7x1it4",
+   "ad": "Ümraniye Bölgesi",
+   "renk": "#8b7fd6",
+   "sabah": [
+    {
+     "id": "q2b5wzy",
+     "ad": "Faruk Alarçin",
+     "renk": "#7048e8",
+     "mah": [],
+     "plaka": "34 PTZ 295"
+    },
+    {
+     "id": "ia8mxbz",
+     "ad": "Tuncay Mehmet Durul",
+     "renk": "#0c8599",
+     "mah": [],
+     "plaka": "44 AHG 829"
+    },
+    {
+     "id": "eu987u6",
+     "ad": "Kadri Yılmaz",
+     "renk": "#e67700",
+     "mah": [],
+     "plaka": "35 KD 8298"
+    }
+   ],
+   "aksam": [
+    {
+     "id": "9747bqy",
+     "ad": "Samed Turan",
+     "renk": "#2f6fde",
+     "mah": [],
+     "plaka": "61 EZ 241"
+    },
+    {
+     "id": "ojie22t",
+     "ad": "Alirıza Canyürek",
+     "renk": "#e8590c",
+     "mah": [],
+     "plaka": "35 CSZ 699"
+    },
+    {
+     "id": "o42c080",
+     "ad": "Musa Erdem",
+     "renk": "#c2255c",
+     "mah": [],
+     "plaka": "11 DK 123"
+    }
+   ]
+  },
+  {
+   "id": "pquhiyu",
+   "ad": "Ataşehir Bölgesi",
+   "renk": "#e46fa5",
+   "sabah": [
+    {
+     "id": "tqkus6r",
+     "ad": "Ömer Faruk Tunç",
+     "renk": "#e67700",
+     "mah": [],
+     "plaka": "58 EP 626"
+    }
+   ],
+   "aksam": [
+    {
+     "id": "spg20z2",
+     "ad": "Oğuz Kara",
+     "renk": "#7048e8",
+     "mah": [],
+     "plaka": "34 EIB 566"
+    },
+    {
+     "id": "ieb6rvn",
+     "ad": "Kerem Taşdemir",
+     "renk": "#0c8599",
+     "mah": [],
+     "plaka": "34 SV 4062"
+    }
+   ]
+  },
+  {
+   "id": "dyxzmg7",
+   "ad": "Çekmeköy Bölgesi",
+   "renk": "#f27b72",
+   "sabah": [
+    {
+     "id": "v44m8p9",
+     "ad": "Ömer Şahin Yazıcı",
+     "renk": "#5c940d",
+     "mah": [],
+     "plaka": "34 RMT 463"
+    }
+   ],
+   "aksam": []
+  },
+  {
+   "id": "uizr02d",
+   "ad": "Sancaktepe Bölgesi",
+   "renk": "#f1a93b",
+   "sabah": [
+    {
+     "id": "i5kokmb",
+     "ad": "Hüseyin Aşcı",
+     "renk": "#d6336c",
+     "mah": [],
+     "plaka": "34 AJ 2512"
+    },
+    {
+     "id": "f4bsby9",
+     "ad": "Ahmet Kaan Morkoç",
+     "renk": "#0c8599",
+     "mah": [],
+     "plaka": "54 AAG 386"
+    }
+   ],
+   "aksam": []
+  },
+  {
+   "id": "5xw2nqp",
+   "ad": "Sultanbeyli Bölgesi",
+   "renk": "#a86fd9",
+   "sabah": [
+    {
+     "id": "70tg68b",
+     "ad": "Cüneyt Ergüven",
+     "renk": "#1971c2",
+     "mah": [],
+     "plaka": "07 YGE 16"
+    }
+   ],
+   "aksam": []
+  },
+  {
+   "id": "wg17wzk",
+   "ad": "Sultanbeyli · Sancaktepe · Çekmeköy",
+   "renk": "#562898",
+   "sabah": [],
+   "aksam": [
+    {
+     "id": "dmk8ms6",
+     "ad": "Ethem Tarhan",
+     "renk": "#a61e4d",
+     "mah": [],
+     "plaka": "34 GPE 369"
+    },
+    {
+     "id": "xz1pkrp",
+     "ad": "Muhittin Karabayır",
+     "renk": "#087f5b",
+     "mah": [],
+     "plaka": "34 HTZ 996"
+    },
+    {
+     "id": "l1wy76c",
+     "ad": "Halil Karabayır",
+     "renk": "#ff6000",
+     "mah": [],
+     "plaka": "34 EJK 216"
+    },
+    {
+     "id": "h39xjyk",
+     "ad": "Eren Taşdemir",
+     "renk": "#562898",
+     "mah": [],
+     "plaka": "34 KOE 626"
+    }
+   ]
+  },
+  {
+   "id": "7swt1zm",
+   "ad": "Maltepe Bölgesi",
+   "renk": "#d4c03a",
+   "sabah": [
+    {
+     "id": "5z7qhr8",
+     "ad": "Alperen Kopuz",
+     "renk": "#ae3ec9",
+     "mah": [],
+     "plaka": "34 EYN 492"
+    },
+    {
+     "id": "hbz2yip",
+     "ad": "Abdurrahman Kultak",
+     "renk": "#2b8a3e",
+     "mah": [],
+     "plaka": "34 DLK 526"
+    }
+   ],
+   "aksam": [
+    {
+     "id": "rv0euly",
+     "ad": "Enes Çelik",
+     "renk": "#e67700",
+     "mah": [],
+     "plaka": "34 GJL 609"
+    },
+    {
+     "id": "hzj7vt3",
+     "ad": "Fatih Çelik",
+     "renk": "#5c940d",
+     "mah": [],
+     "plaka": "03 AFY 660"
+    }
+   ]
+  },
+  {
+   "id": "uhqj631",
+   "ad": "Kartal Bölgesi",
+   "renk": "#e0533d",
+   "sabah": [
+    {
+     "id": "7dzncw7",
+     "ad": "Emre Ağırbaş",
+     "renk": "#f08c00",
+     "mah": [],
+     "plaka": "34 DFY 535"
+    },
+    {
+     "id": "xd7amuc",
+     "ad": "Muhtalip Külcü",
+     "renk": "#364fc7",
+     "mah": [],
+     "plaka": "34 MVK 942"
+    }
+   ],
+   "aksam": [
+    {
+     "id": "ajd1jqx",
+     "ad": "Cuma Sezikli",
+     "renk": "#d6336c",
+     "mah": [],
+     "plaka": "34 KYV 147"
+    },
+    {
+     "id": "6a59yp2",
+     "ad": "Mert Miraç Gülcan",
+     "renk": "#1971c2",
+     "mah": [],
+     "plaka": "34 DNZ 494"
+    },
+    {
+     "id": "efv8l89",
+     "ad": "Ahmet Uzunoğlu",
+     "renk": "#ae3ec9",
+     "mah": [],
+     "plaka": "41 ADG 115"
+    }
+   ]
+  },
+  {
+   "id": "02v0yco",
+   "ad": "Pendik Bölgesi",
+   "renk": "#35b8b0",
+   "sabah": [
+    {
+     "id": "mmh4ecu",
+     "ad": "Ramazan Demir",
+     "renk": "#a61e4d",
+     "mah": [],
+     "plaka": "34 NDF 616"
+    },
+    {
+     "id": "g43mdb8",
+     "ad": "Mevlüt Akgün",
+     "renk": "#087f5b",
+     "mah": [],
+     "plaka": "34 HNR 344"
+    }
+   ],
+   "aksam": [
+    {
+     "id": "c7rcn3g",
+     "ad": "Ethem Demir",
+     "renk": "#2b8a3e",
+     "mah": [],
+     "plaka": "34 GHT 260"
+    },
+    {
+     "id": "u9tiwxt",
+     "ad": "Adem Türköz",
+     "renk": "#f08c00",
+     "mah": [],
+     "plaka": "34 EVK 992"
+    }
+   ]
+  },
+  {
+   "id": "yhmvchw",
+   "ad": "Tuzla Bölgesi",
+   "renk": "#b89b5e",
+   "sabah": [
+    {
+     "id": "ltyx1nj",
+     "ad": "Yalçın Bayram",
+     "renk": "#00a862",
+     "mah": [],
+     "plaka": "34 DMN 570"
+    }
+   ],
+   "aksam": [
+    {
+     "id": "wak9dk6",
+     "ad": "Burak Özcan",
+     "renk": "#364fc7",
+     "mah": [],
+     "plaka": "06 CRT 193"
+    }
+   ]
+  },
+  {
+   "id": "bgizh1j",
+   "ad": "Genel (bölgesi belirsiz)",
+   "renk": "#8b8195",
+   "sabah": [
+    {
+     "id": "x0flg1n",
+     "ad": "Ahmet Demir",
+     "renk": "#d6336c",
+     "mah": [],
+     "plaka": "67 FC 441"
+    }
+   ],
+   "aksam": []
+  }
+ ]
+}
