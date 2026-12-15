@@ -12,11 +12,14 @@ import { AdjacencyPage } from './pages/Adjacency';
 import { ActivityPage } from './pages/Activity';
 import { UsersPage } from './pages/Users';
 import { TrafficPage } from './pages/Traffic';
+import { KmPage } from './pages/Km';
+import { CourierApp } from './pages/CourierApp';
 
 const MapPage = lazy(() => import('./pages/MapPage'));
 const lazyEl = (el: ReactNode) => <Suspense fallback={<Loading label="Harita yükleniyor…" />}>{el}</Suspense>;
 
 export const router = createBrowserRouter([
+  { path: '/kurye', element: <CourierApp /> },
   {
     path: '/', element: <Layout />,
     children: [
@@ -24,6 +27,7 @@ export const router = createBrowserRouter([
       { path: 'pano', element: <BoardPage />, handle: { title: 'Dağıtım panosu', shift: true } },
       { path: 'tasimacilar', element: <CarriersPage />, handle: { title: 'Taşımacılar' } },
       { path: 'harita', element: lazyEl(<MapPage />), handle: { title: 'Harita', shift: true } },
+      { path: 'km', element: <KmPage />, handle: { title: 'KM takibi' } },
       { path: 'trafik', element: <TrafficPage />, handle: { title: 'Canlı trafik ve kameralar' } },
       { path: 'etkinlik', element: <ActivityPage />, handle: { title: 'Etkinlik' } },
       { path: 'kullanicilar', element: <UsersPage />, handle: { title: 'Kullanıcılar' } },
