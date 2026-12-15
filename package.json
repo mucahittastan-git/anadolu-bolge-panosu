@@ -1,0 +1,13 @@
+{
+  "name": "anadolu-tms",
+  "private": true,
+  "packageManager": "pnpm@10.28.0",
+  "scripts": {
+    "dev": "pnpm -r --parallel dev",
+    "build": "pnpm -r build",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test",
+    "db:migrate": "pnpm --filter @tms/api db:migrate",
+    "db:seed": "pnpm --filter @tms/api db:seed"
+  }
+}
