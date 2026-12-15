@@ -33,7 +33,7 @@ docker compose up -d --build
 
 Şifreyi değiştirmek için `ADMIN_PASSWORD=... docker compose up -d` ile başlatın ya da panelden değiştirin.
 
-İlk açılışta veritabanı kurulur ve mevcut pano (14 bölge, 21 sabah + 20 akşam taşımacı) yüklenir.
+İlk açılışta veritabanı kurulur ve mevcut pano (13 bölge, 21 sabah + 20 akşam taşımacı) yüklenir.
 
 ## Geliştirme
 

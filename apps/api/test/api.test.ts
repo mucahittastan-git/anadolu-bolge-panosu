@@ -65,9 +65,9 @@ describe('referans veri', () => {
 });
 
 describe('pano', () => {
-  it('başlangıç panosu: 14 bölge, 21 sabah + 20 akşam', async () => {
+  it('başlangıç panosu: 13 bölge, 21 sabah + 20 akşam', async () => {
     const b = await board();
-    expect(b.regions).toHaveLength(14);
+    expect(b.regions).toHaveLength(13);
     expect(b.assignments.filter((a) => a.shift === 'sabah')).toHaveLength(21);
     expect(b.assignments.filter((a) => a.shift === 'aksam')).toHaveLength(20);
   });

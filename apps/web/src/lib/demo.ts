@@ -21,12 +21,19 @@ const load = <T>(name: string) => {
 type RoadRow = [number, number, string, RoadType, number, number[]];
 type AdjRow = [number, number, number];
 
+/** Başlangıç panosunun parmak izi: yayındaki veri değişince eski yerel kayıt atılır */
+const seedKey = (b: Board) => String(JSON.stringify(b).split('').reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) | 0, 0));
 async function board(): Promise<Board> {
+  const seed = await load<Board>('board');
   const saved = localStorage.getItem(BOARD_KEY);
-  if (saved) return JSON.parse(saved) as Board;
-  return structuredClone(await load<Board>('board'));
+  if (saved) {
+    const x = JSON.parse(saved) as { seed?: string; board?: Board };
+    if (x.seed === seedKey(seed) && x.board) return x.board;
+    localStorage.removeItem(LOG_KEY);
+  }
+  return structuredClone(seed);
 }
-const save = (b: Board) => localStorage.setItem(BOARD_KEY, JSON.stringify(b));
+const save = async (b: Board) => localStorage.setItem(BOARD_KEY, JSON.stringify({ seed: seedKey(await load<Board>('board')), board: b }));
 function log(summary: string) {
   const list = JSON.parse(localStorage.getItem(LOG_KEY) ?? '[]') as { id: number; at: string; action: string; summary: string; userName: string }[];
   list.unshift({ id: Date.now(), at: new Date().toISOString(), action: 'demo', summary, userName: 'Gösterim' });
@@ -97,7 +104,7 @@ export async function demoApi<T>(path: string, method = 'GET', body?: unknown): 
   /* ---------- Yazma işlemleri ---------- */
   const bd = await board();
   const carrierName = (id: number) => bd.carriers.find((c) => c.id === id)?.fullName ?? '';
-  const done = (summary: string, result: unknown = { ok: true }) => { save(bd); log(summary); return r(result); };
+  const done = async (summary: string, result: unknown = { ok: true }) => { await save(bd); log(summary); return r(result); };
   const seg = p.split('/');
 
   if (p === '/auth/logout') return r({ ok: true });
