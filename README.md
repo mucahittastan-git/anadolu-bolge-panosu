@@ -1,34 +1,90 @@
-# Anadolu Yakası Bölge Dağılım Panosu
+# Anadolu TMS · Bölge dağılım paneli
 
-12 Anadolu Yakası ilçesi (Beykoz, Üsküdar, Kadıköy, Ümraniye, Ataşehir, Çekmeköy, Sancaktepe, Sultanbeyli, Maltepe, Kartal, Pendik, Tuzla) için kurye bölge planlama paneli. Toplam 299 mahalle.
+İstanbul Anadolu Yakası'ndaki 12 ilçe ve 299 mahalle için kurye bölge planlama paneli. Bölgeler, Sabah/Akşam ekipleri, sürükle bırak taşımacı kartları, mahalle atamaları, harita ve coğrafi listeler.
 
-## Özellikler
-- **Genel bakış**: ilçe kapsama ve taşımacı yük göstergeleri, uyarılar
-- **Dağıtım panosu**: bölge sütunları, Sabah/Akşam vardiyası, sürükle bırak taşımacı kartları, ilçe filtresi
-- **Taşımacılar**: ad, plaka, telefon, renk, bölge düzenleme
-- **Harita**: ilçe ve mahalle sınırları, ana yollar, su; ilçeye tıklayınca Sabah/Akşam ekibi
-- **İlçeler, Mahalleler, Caddeler, Sokaklar**: aranabilir ve filtrelenebilir listeler
-- **Komşu mahalleler**: ilçeler arası ortak sınırı olan 161 mahalle çifti
-- CSV dışa aktarma, geri al
+## Altyapı
 
-## Çalıştırma
-Sayfa `data/` klasöründen `fetch` ile veri okuduğu için bir yerel sunucu gerekir:
+| Katman | Teknoloji | Neden |
+|---|---|---|
+| Arayüz | React 19, TypeScript, Vite | Bileşen tabanlı, hızlı geliştirme, tip güvenliği |
+| Stil | Tailwind CSS 4 | HepsiJET renkleri (#ff6000, #562898) tema değişkeni olarak |
+| Sunucu durumu | TanStack Query | Önbellek, iyimser güncelleme, otomatik tazeleme |
+| Sürükle bırak | dnd-kit | Erişilebilir (klavye desteği), kartlar ve mahalleler için |
+| Harita | MapLibre GL | Vektör harita, harici harita servisine ihtiyaç duymaz |
+| API | Fastify 5, TypeScript, Zod | Hızlı, şema doğrulamalı REST API |
+| Veritabanı | PostgreSQL 16, Drizzle ORM | İlişkisel model, transaction'lı atamalar |
+| Canlı güncelleme | Server-Sent Events | Bir dispeçerin yaptığı değişiklik diğer ekranlara anında düşer |
+| Dağıtım | Docker Compose (Postgres + API + Nginx) | Tek komutla kurulum |
+
+## Hızlı başlangıç (Docker)
 
 ```bash
-python3 -m http.server 8000
-# http://localhost:8000
+docker compose up -d --build
+# http://localhost:8080
 ```
 
-GitHub Pages ile de yayınlanabilir (Settings > Pages > main branch).
+İlk açılışta veritabanı kurulur ve mevcut pano (14 bölge, 21 sabah + 20 akşam taşımacı) yüklenir.
 
-Pano durumu tarayıcının localStorage'ında saklanır. İlk açılışta `data/pano_durumu.json` (mevcut bölge ve ekip dağılımı) yüklenir.
+## Geliştirme
+
+Gerekenler: Node 22, pnpm 10, PostgreSQL 16.
+
+```bash
+pnpm install
+cp apps/api/.env.example apps/api/.env      # DATABASE_URL'i ayarlayın
+pnpm db:seed                                 # tabloları kurar ve veriyi yükler (--reset ile baştan)
+pnpm dev                                     # API :3001, arayüz :5173
+```
+
+Testler: `pnpm test` (API testleri `TEST_DATABASE_URL` veritabanını sıfırlar). Tip kontrolü: `pnpm typecheck`.
 
 ## Klasörler
-- `index.html` — tek sayfalık uygulama (Leaflet, SortableJS)
-- `data/` — uygulamanın kullandığı veri (mahalleler, sınırlar, yollar, komşuluk, pano durumu)
-- `veri/` — CSV çıktılar (mahalleler, sokaklar, komşu mahalleler)
-- `scripts/` — veriyi Overture Maps'ten üreten Python scriptleri
-- `docs/` — mahalle listesi ve komşu mahalle özetleri
+
+```
+apps/
+  api/            Fastify API
+    migrations/   SQL şema dosyaları (sırayla uygulanır)
+    seed/         Başlangıç verisi: ilçe/mahalle sınırları, yollar, komşuluk, başlangıç panosu
+    src/routes/   reference (coğrafya), board (bölge, taşımacı, atama), export (CSV)
+    test/         Uçtan uca API testleri
+  web/            React arayüzü
+    src/pages/    Genel bakış, Pano, Taşımacılar, Harita, İlçeler, Mahalleler, Caddeler, Sokaklar, Komşuluk, Etkinlik
+packages/shared/  Ortak tipler ve istek şemaları (API ve arayüz birlikte kullanır)
+scripts/          Coğrafi veriyi Overture Maps'ten üreten Python scriptleri
+veri/, docs/      CSV çıktılar ve mahalle listeleri
+legacy/           İlk tek dosyalık sürüm (arşiv)
+```
+
+## Veri modeli
+
+- `districts`, `neighborhoods`, `roads`, `neighborhood_adjacency`, `map_layers`: coğrafi referans verisi
+- `regions`: dağıtım bölgeleri (pano sütunları)
+- `carriers`: taşımacılar (ad, plaka, telefon, renk)
+- `assignments`: taşımacının bir vardiyadaki bölgesi ve sırası. Bir taşımacı her vardiyada en fazla bir bölgede olur.
+- `assignment_neighborhoods`: mahalle sahipliği. Bir mahalle her vardiyada en fazla bir taşımacıya aittir (veritabanı kısıtı).
+- `activity_log`: yapılan her değişikliğin kaydı
+
+## API özeti
+
+| Yöntem | Yol | Açıklama |
+|---|---|---|
+| GET | `/api/board` | Bölgeler, taşımacılar, görevler ve mahalle atamaları |
+| POST/PATCH/DELETE | `/api/regions[/:id]` | Bölge ekle, düzenle, sil (dolu bölge silinemez) |
+| POST/PATCH/DELETE | `/api/carriers[/:id]` | Taşımacı ekle, düzenle, sil |
+| POST | `/api/assignments` | Taşımacıyı bir vardiyada bölgeye ekle |
+| PATCH | `/api/assignments/:id` | Kartı başka bölgeye ya da sıraya taşı |
+| POST | `/api/neighborhoods/assign` | Mahalleleri bir göreve ata ya da atamayı kaldır |
+| GET | `/api/districts`, `/api/neighborhoods[/:id]`, `/api/roads`, `/api/adjacency` | Coğrafi listeler |
+| GET | `/api/geo/districts`, `/api/geo/neighborhoods`, `/api/geo/layers/:name` | Harita katmanları (GeoJSON) |
+| GET | `/api/export.csv?shift=sabah` | Excel uyumlu atama listesi |
+| GET | `/api/events` | Canlı değişiklik akışı (SSE) |
 
 ## Veri kaynağı
-Overture Maps (release 2026-11-18.0): `divisions/division_area` (mahalle/ilçe), `transportation/segment` (yollar), `base/water` (su). Mahalle sayıları İçişleri Bakanlığı envanteri ile doğrulandı.
+
+Overture Maps (release 2026-11-18.0): `divisions/division_area` (mahalle ve ilçe sınırları), `transportation/segment` (yollar), `base/water` (su). Mahalle sayıları İçişleri Bakanlığı envanteri ile doğrulandı: Beykoz 45, Üsküdar 33, Kadıköy 21, Ümraniye 37, Ataşehir 17, Çekmeköy 21, Sancaktepe 19, Sultanbeyli 15, Maltepe 18, Kartal 20, Pendik 36, Tuzla 17.
+
+## Sıradaki adımlar
+
+- Kullanıcı girişi ve rol yetkileri (dispeçer, yönetici, salt okunur)
+- PostGIS ile sınır komşuluğunun ve mesafelerin veritabanında hesaplanması
+- Günlük sipariş/teslimat verisiyle taşımacı yükünün gerçek hacme göre hesaplanması

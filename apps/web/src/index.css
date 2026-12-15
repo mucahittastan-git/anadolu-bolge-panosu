@@ -1,0 +1,43 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/inter';
+@import '@fontsource-variable/space-grotesk';
+@import 'maplibre-gl/dist/maplibre-gl.css';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: 'Inter Variable', system-ui, sans-serif;
+  --font-display: 'Space Grotesk Variable', 'Inter Variable', sans-serif;
+  --color-brand: #ff6000;
+  --color-brand-50: #fff3eb;
+  --color-brand-600: #e65600;
+  --color-plum: #562898;
+  --color-plum-50: #f4eefb;
+  --color-plum-100: #e9ddf7;
+  --color-plum-700: #43207a;
+  --color-plum-900: #2a1450;
+  --color-ink: #1a1024;
+  --color-mute: #655b72;
+  --color-line: #e7e1ee;
+  --color-canvas: #f6f4f9;
+}
+
+@layer base {
+  html, body, #root { height: 100%; }
+  body { @apply bg-canvas text-ink font-sans antialiased; font-size: 14px; }
+  h1, h2, h3 { @apply font-display tracking-tight; }
+  :focus-visible { outline: 2px solid var(--color-brand); outline-offset: 2px; }
+  .dark body { background: #110a1a; color: #efe9f6; }
+}
+
+@utility btn { @apply inline-flex items-center gap-1.5 rounded-lg px-3 h-9 text-sm font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none; }
+@utility btn-primary { @apply btn bg-brand text-white hover:bg-brand-600; }
+@utility btn-ghost { @apply btn text-ink hover:bg-plum-50; }
+@utility btn-outline { @apply btn border border-line bg-white hover:bg-plum-50; }
+@utility input { @apply h-9 rounded-lg border border-line bg-white px-3 text-sm outline-none focus:border-plum focus:ring-2 focus:ring-plum/15; }
+@utility card { @apply rounded-xl border border-line bg-white; }
+@utility chip { @apply inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium; }
+@utility kbd { @apply rounded border border-line bg-canvas px-1.5 text-[11px] text-mute; }
+
+.maplibregl-ctrl-attrib { display: none; }
+.map-label { pointer-events: none; text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 2px #fff; white-space: nowrap; }

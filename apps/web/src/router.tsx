@@ -1,0 +1,34 @@
+import { lazy, Suspense, type ReactNode } from 'react';
+import { createBrowserRouter } from 'react-router';
+import { Layout } from './components/Layout';
+import { Loading } from './components/ui';
+import { OverviewPage } from './pages/Overview';
+import { BoardPage } from './pages/Board';
+import { CarriersPage } from './pages/Carriers';
+import { DistrictsPage } from './pages/Districts';
+import { NeighborhoodsPage } from './pages/Neighborhoods';
+import { RoadsPage } from './pages/Roads';
+import { AdjacencyPage } from './pages/Adjacency';
+import { ActivityPage } from './pages/Activity';
+
+const MapPage = lazy(() => import('./pages/MapPage'));
+const lazyEl = (el: ReactNode) => <Suspense fallback={<Loading label="Harita yükleniyor…" />}>{el}</Suspense>;
+
+export const router = createBrowserRouter([
+  {
+    path: '/', element: <Layout />,
+    children: [
+      { index: true, element: <OverviewPage />, handle: { title: 'Genel bakış', shift: true } },
+      { path: 'pano', element: <BoardPage />, handle: { title: 'Dağıtım panosu', shift: true } },
+      { path: 'tasimacilar', element: <CarriersPage />, handle: { title: 'Taşımacılar' } },
+      { path: 'harita', element: lazyEl(<MapPage />), handle: { title: 'Harita', shift: true } },
+      { path: 'etkinlik', element: <ActivityPage />, handle: { title: 'Etkinlik' } },
+      { path: 'ilceler', element: <DistrictsPage />, handle: { title: 'İlçeler', shift: true } },
+      { path: 'mahalleler', element: <NeighborhoodsPage />, handle: { title: 'Mahalleler', shift: true } },
+      { path: 'caddeler', element: <RoadsPage kind="cadde" />, handle: { title: 'Caddeler' } },
+      { path: 'sokaklar', element: <RoadsPage kind="sokak" />, handle: { title: 'Sokaklar' } },
+      { path: 'komsuluk', element: <AdjacencyPage />, handle: { title: 'Komşu mahalleler', shift: true } },
+      { path: '*', element: <div className="p-6">Sayfa bulunamadı.</div>, handle: { title: 'Bulunamadı' } },
+    ],
+  },
+]);
