@@ -15,7 +15,7 @@ Maliyet: 0 TL. Ücretsiz Render servisi 15 dakika kullanılmayınca uyur; sonrak
 
 1. https://render.com adresine gidin, GitHub hesabınızla üye olun.
 2. Sağ üstten **New → Blueprint** seçin.
-3. GitHub erişimi isterse `anadolu-bolge-panosu` reposuna izin verin ve repoyu seçin.
+3. GitHub erişimi isterse `anadolu-bolge-panosu` reposuna izin verin ve repoyu seçin. **Branch** alanında `v2-react` dalını seçin.
 4. Render, repodaki `render.yaml` dosyasını okuyup `anadolu-tms` adlı ücretsiz servisi gösterir. Sizden üç değer ister:
    - `DATABASE_URL`: Neon'dan kopyaladığınız adres
    - `ADMIN_USERNAME`: kendi kullanıcı adınız (örn. `muco`)
