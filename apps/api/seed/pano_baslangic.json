@@ -84,6 +84,13 @@
      "renk": "#00a862",
      "mah": [],
      "plaka": "34 GLN 952"
+    },
+    {
+     "id": "ieb6rvn",
+     "ad": "Kerem Taşdemir",
+     "renk": "#0c8599",
+     "mah": [],
+     "plaka": "34 SV 4062"
     }
    ]
   },
@@ -160,11 +167,11 @@
      "plaka": "34 EIB 566"
     },
     {
-     "id": "ieb6rvn",
-     "ad": "Kerem Taşdemir",
-     "renk": "#0c8599",
+     "id": "h39xjyk",
+     "ad": "Eren Taşdemir",
+     "renk": "#562898",
      "mah": [],
-     "plaka": "34 SV 4062"
+     "plaka": "34 KOE 626"
     }
    ]
   },
@@ -398,15 +405,7 @@
      "plaka": "67 FC 441"
     }
    ],
-   "aksam": [
-    {
-     "id": "h39xjyk",
-     "ad": "Eren Taşdemir",
-     "renk": "#562898",
-     "mah": [],
-     "plaka": "34 KOE 626"
-    }
-   ]
+   "aksam": []
   }
  ]
 }
