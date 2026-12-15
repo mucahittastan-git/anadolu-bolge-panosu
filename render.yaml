@@ -5,7 +5,7 @@ services:
     runtime: node
     plan: free
     region: frankfurt
-    branch: main
+    branch: v2-react
     buildCommand: corepack enable && pnpm install --frozen-lockfile --prod=false && pnpm --filter @tms/web build
     startCommand: cd apps/api && pnpm start:prod
     healthCheckPath: /api/health

@@ -16,12 +16,22 @@
 | Canlı güncelleme | Server-Sent Events | Bir dispeçerin yaptığı değişiklik diğer ekranlara anında düşer |
 | Dağıtım | Docker Compose (Postgres + API + Nginx) | Tek komutla kurulum |
 
+## Tarayıcıdan kullanma (ücretsiz yayın)
+
+Kurulum gerektirmeden, yalnızca seçtiğiniz kişilerin girebileceği şekilde yayınlamak için: [docs/YAYINLAMA.md](docs/YAYINLAMA.md) (Render + Neon, ücretsiz).
+
+## Giriş ve roller
+
+Tüm sayfalar ve API oturum ister. Roller: **Yönetici** (kullanıcı yönetimi dahil her şey), **Düzenleyici** (panoda değişiklik), **Görüntüleyici** (salt okunur). İlk yönetici `ADMIN_USERNAME` / `ADMIN_PASSWORD` ortam değişkenlerinden, hiç kullanıcı yokken oluşturulur. Şifreler scrypt ile saklanır, oturumlar 30 gün geçerli httpOnly çerezdir. Komut satırından kullanıcı eklemek için: `pnpm --filter @tms/api user:add <kullanici> <sifre> [admin|editor|viewer]`.
+
 ## Hızlı başlangıç (Docker)
 
 ```bash
 docker compose up -d --build
-# http://localhost:8080
+# http://localhost:8080  ·  kullanıcı: admin  ·  şifre: degistir-beni
 ```
+
+Şifreyi değiştirmek için `ADMIN_PASSWORD=... docker compose up -d` ile başlatın ya da panelden değiştirin.
 
 İlk açılışta veritabanı kurulur ve mevcut pano (14 bölge, 21 sabah + 20 akşam taşımacı) yüklenir.
 
@@ -85,6 +95,5 @@ Overture Maps (release 2026-11-18.0): `divisions/division_area` (mahalle ve ilç
 
 ## Sıradaki adımlar
 
-- Kullanıcı girişi ve rol yetkileri (dispeçer, yönetici, salt okunur)
 - PostGIS ile sınır komşuluğunun ve mesafelerin veritabanında hesaplanması
 - Günlük sipariş/teslimat verisiyle taşımacı yükünün gerçek hacme göre hesaplanması
