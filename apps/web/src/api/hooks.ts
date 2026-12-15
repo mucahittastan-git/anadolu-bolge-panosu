@@ -39,7 +39,7 @@ export const useBoard = () => useQuery({ queryKey: ['board'], queryFn: () => api
 export function useLiveUpdates() {
   const qc = useQueryClient();
   useEffect(() => {
-    if (typeof EventSource === 'undefined') return;
+    if (typeof EventSource === 'undefined' || import.meta.env.VITE_DEMO === '1') return;
     const es = new EventSource(apiUrl('/events'));
     let t: ReturnType<typeof setTimeout> | undefined;
     es.addEventListener('change', () => {

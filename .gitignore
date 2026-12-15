@@ -5,3 +5,5 @@ dist/
 __pycache__/
 *.pyc
 .DS_Store
+apps/web/demo-public/demo/
+dist-demo/

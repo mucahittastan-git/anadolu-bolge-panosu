@@ -10,6 +10,10 @@ export const setUnauthorizedHandler = (fn: () => void) => { onUnauthorized = fn;
 
 export async function api<T>(path: string, init: RequestInit & { json?: unknown } = {}): Promise<T> {
   const { json, headers, ...rest } = init;
+  if (import.meta.env.VITE_DEMO === '1') {
+    const { demoApi } = await import('./demo');
+    return demoApi<T>(path, init.method ?? 'GET', json);
+  }
   const res = await fetch(BASE + '/api' + path, {
     credentials: 'include',
     ...rest,

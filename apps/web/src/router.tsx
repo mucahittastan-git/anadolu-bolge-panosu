@@ -33,4 +33,4 @@ export const router = createBrowserRouter([
       { path: '*', element: <div className="p-6">Sayfa bulunamadı.</div>, handle: { title: 'Bulunamadı' } },
     ],
   },
-]);
+], { basename: import.meta.env.BASE_URL.replace(/\/$/, '') || '/' });

@@ -9,6 +9,7 @@ import { SHIFTS, SHIFT_LABEL } from '@tms/shared';
 import { useUi } from '../store/ui';
 import { useBoard, useLiveUpdates, useNeighborhoods, useDistricts, useUndo } from '../api/hooks';
 import { apiUrl } from '../lib/api';
+import { DEMO, demoExportCsv, resetDemo } from '../lib/demo';
 import { Avatar, ShiftIcon } from './ui';
 import { useCan, useLogout } from '../api/auth';
 import { ROLE_LABEL } from '@tms/shared';
@@ -78,7 +79,7 @@ export function Layout() {
         {NAV.map((g) => (
           <div key={g.section} className="contents">
             <div className="px-2.5 pb-1 pt-3.5 text-[11px] font-medium uppercase tracking-wider opacity-55">{g.section}</div>
-            {g.items.filter((it) => !('admin' in it) || admin).map((it) => (
+            {g.items.filter((it) => !('admin' in it) || (admin && !DEMO)).map((it) => (
               <NavLink key={it.to} to={it.to} end={'end' in it}
                 className={({ isActive }) => clsx('flex min-h-10 items-center gap-2.5 rounded-lg px-2.5 transition-colors',
                   isActive ? 'bg-white font-semibold text-plum' : 'hover:bg-white/10')}>
@@ -89,7 +90,7 @@ export function Layout() {
             ))}
           </div>
         ))}
-        {user && (
+        {user && !DEMO && (
           <div className="mt-auto flex items-center gap-2 rounded-xl bg-white/10 p-2">
             <Avatar name={user.displayName} color="#ff6000" size={30} />
             <div className="mr-auto min-w-0 leading-tight"><div className="truncate text-sm font-medium text-white">{user.displayName}</div><div className="text-[11px] opacity-70">{ROLE_LABEL[user.role]}</div></div>
@@ -116,10 +117,21 @@ export function Layout() {
               <Undo2 size={16} />Geri al
             </button>
           )}
-          <a className="btn-primary" href={apiUrl(`/export.csv?shift=${shift}`)} download>
-            <Download size={16} />Dışa aktar
-          </a>
+          {DEMO ? (
+            <button className="btn-primary" onClick={() => void demoExportCsv(shift)}><Download size={16} />Dışa aktar</button>
+          ) : (
+            <a className="btn-primary" href={apiUrl(`/export.csv?shift=${shift}`)} download>
+              <Download size={16} />Dışa aktar
+            </a>
+          )}
         </header>
+        {DEMO && (
+          <div className="flex flex-wrap items-center gap-2 border-b border-brand/30 bg-brand-50 px-5 py-1.5 text-[13px]">
+            <b className="font-semibold text-brand-600">Gösterim sürümü</b>
+            <span className="mr-auto text-mute">Yaptığınız değişiklikler yalnızca bu tarayıcıda saklanır, başkaları görmez.</span>
+            <button className="text-plum underline" onClick={() => { if (confirm('Pano başlangıç haline dönsün mü?')) { resetDemo(); window.location.reload(); } }}>Başlangıca dön</button>
+          </div>
+        )}
         <main className="min-h-0 flex-1 overflow-auto">
           <Outlet />
         </main>

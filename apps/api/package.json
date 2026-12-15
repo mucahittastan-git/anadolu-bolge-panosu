@@ -13,7 +13,8 @@
     "test": "vitest run",
     "start:docker": "tsx src/db/seed.ts && tsx src/server.ts",
     "start:prod": "tsx src/db/seed.ts && tsx src/server.ts",
-    "user:add": "tsx --env-file-if-exists=.env src/cli/user-add.ts"
+    "user:add": "tsx --env-file-if-exists=.env src/cli/user-add.ts",
+    "export:demo": "tsx --env-file-if-exists=.env src/cli/export-demo.ts"
   },
   "dependencies": {
     "@fastify/compress": "^9.4.2",
