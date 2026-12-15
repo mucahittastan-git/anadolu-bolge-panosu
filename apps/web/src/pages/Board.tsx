@@ -9,6 +9,7 @@ import { CSS } from '@dnd-kit/utilities';
 import { GripVertical, Pencil, Plus, Search, UserPlus, X } from 'lucide-react';
 import { trCompare, trLower, type Assignment, type Neighborhood, type Region } from '@tms/shared';
 import { useBoardActions, useModel, type Model } from '../api/hooks';
+import { useCan } from '../api/auth';
 import { useUi } from '../store/ui';
 import { fmt } from '../lib/format';
 import { DistrictPills } from '../components/DistrictPills';
@@ -35,10 +36,10 @@ export function BoardPage() {
   const [q, setQ] = useState('');
   const [regionDlg, setRegionDlg] = useState<{ open: boolean; region?: Region | null }>({ open: false });
   const [carrierDlg, setCarrierDlg] = useState<{ open: boolean; carrierId?: number; regionId?: number }>({ open: false });
-  const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
-    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
-  );
+  const { edit } = useCan();
+  const pointer = useSensor(PointerSensor, { activationConstraint: { distance: 5 } });
+  const keyboard = useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates });
+  const sensors = useSensors(...(edit ? [pointer, keyboard] : []));
 
   const view = useMemo(() => {
     if (!model) return null;
@@ -102,10 +103,10 @@ export function BoardPage() {
               <label className="flex items-center gap-1.5"><input type="checkbox" checked={onlyFilteredRegions} onChange={toggleOnlyFiltered} className="accent-plum" />Yalnız {view.district.name} bölgeleri</label>
             )}
             <label className="flex items-center gap-1.5"><input type="checkbox" checked={showEmptyRegions} onChange={toggleEmpty} className="accent-plum" />Boş bölgeleri göster{view.hiddenEmpty > 0 && !showEmptyRegions && <span className="text-mute">({view.hiddenEmpty})</span>}</label>
-            <span className="text-xs text-mute">İpucu: mahalleyi taşımacı kartına sürükleyin. Çoklu seçim için mahallelere tıklayın.</span>
+            <span className="text-xs text-mute">{edit ? 'İpucu: mahalleyi taşımacı kartına sürükleyin. Çoklu seçim için mahallelere tıklayın.' : 'Görüntüleme modundasınız. Değişiklik yapma yetkiniz yok.'}</span>
             <span className="flex-1" />
-            <button className="btn-outline h-8" onClick={() => setCarrierDlg({ open: true })}><UserPlus size={15} />Taşımacı</button>
-            <button className="btn-outline h-8" onClick={() => setRegionDlg({ open: true, region: null })}><Plus size={15} />Bölge</button>
+            {edit && <button className="btn-outline h-8" onClick={() => setCarrierDlg({ open: true })}><UserPlus size={15} />Taşımacı</button>}
+            {edit && <button className="btn-outline h-8" onClick={() => setRegionDlg({ open: true, region: null })}><Plus size={15} />Bölge</button>}
           </div>
         </div>
 
@@ -115,7 +116,7 @@ export function BoardPage() {
           <div className="flex min-w-0 flex-1 gap-3 overflow-x-auto p-4">
             {view.columns.length === 0 && <div className="w-full"><Empty title="Bu filtrede bölge yok">“Boş bölgeleri göster” seçeneğini açın ya da yeni bölge ekleyin.</Empty></div>}
             {view.columns.map((c) => (
-              <Column key={c.region.id} region={c.region} cards={c.cards} model={model} highlight={view.district?.id ?? null}
+              <Column key={c.region.id} region={c.region} cards={c.cards} model={model} highlight={view.district?.id ?? null} edit={edit}
                 onEdit={() => setRegionDlg({ open: true, region: c.region })}
                 onAddCarrier={() => setCarrierDlg({ open: true, regionId: c.region.id })}
                 onEditCarrier={(id) => setCarrierDlg({ open: true, carrierId: id })}
@@ -185,8 +186,8 @@ function BacklogItem({ n, selected, onToggle, onOpen, color }: { n: Neighborhood
   );
 }
 
-function Column({ region, cards, model, highlight, onEdit, onAddCarrier, onEditCarrier, onOpenNb, onUnassign }: {
-  region: Region; cards: Assignment[]; model: Model; highlight: number | null;
+function Column({ region, cards, model, highlight, edit, onEdit, onAddCarrier, onEditCarrier, onOpenNb, onUnassign }: {
+  region: Region; cards: Assignment[]; model: Model; highlight: number | null; edit: boolean;
   onEdit: () => void; onAddCarrier: () => void; onEditCarrier: (id: number) => void; onOpenNb: (id: number) => void; onUnassign: (id: number, from: number) => void;
 }) {
   const { setNodeRef, isOver } = useDroppable({ id: `col:${region.id}` });
@@ -198,7 +199,7 @@ function Column({ region, cards, model, highlight, onEdit, onAddCarrier, onEditC
         <span className="h-5 w-1.5 rounded-full" style={{ background: region.color }} />
         <h2 className="mr-auto truncate text-[15px] font-semibold">{region.name}</h2>
         <span className="chip bg-white text-mute">{cards.length}</span>
-        <button className="btn-ghost size-7 justify-center p-0" onClick={onEdit} aria-label={`${region.name} düzenle`}><Pencil size={14} /></button>
+        {edit && <button className="btn-ghost size-7 justify-center p-0" onClick={onEdit} aria-label={`${region.name} düzenle`}><Pencil size={14} /></button>}
       </header>
       <div className="px-3 pb-2 text-xs text-mute">{total.neighborhoods} mahalle · {fmt(total.streets)} sokak · {fmt(total.km)} km</div>
       <SortableContext id={`col:${region.id}`} items={cards.map((c) => `card:${c.id}`)} strategy={verticalListSortingStrategy}>
@@ -207,9 +208,11 @@ function Column({ region, cards, model, highlight, onEdit, onAddCarrier, onEditC
           {cards.length === 0 && <div className="grid flex-1 place-items-center rounded-xl border border-dashed border-line text-xs text-mute">Taşımacı kartını buraya bırakın</div>}
         </div>
       </SortableContext>
-      <button className="m-2 mt-0 flex h-9 items-center justify-center gap-1 rounded-lg text-sm text-mute hover:bg-white hover:text-ink" onClick={onAddCarrier}>
-        <Plus size={15} />Taşımacı ekle
-      </button>
+      {edit && (
+        <button className="m-2 mt-0 flex h-9 items-center justify-center gap-1 rounded-lg text-sm text-mute hover:bg-white hover:text-ink" onClick={onAddCarrier}>
+          <Plus size={15} />Taşımacı ekle
+        </button>
+      )}
     </section>
   );
 }

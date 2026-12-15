@@ -3,6 +3,7 @@ import clsx from 'clsx';
 import { Trash2 } from 'lucide-react';
 import { SHIFTS, SHIFT_LABEL, type Carrier, type Region, type Shift } from '@tms/shared';
 import { useBoardActions, useModel } from '../api/hooks';
+import { useCan } from '../api/auth';
 import { PALETTE } from '../lib/format';
 import { Field, Modal, ShiftIcon } from './ui';
 
@@ -45,6 +46,7 @@ export function CarrierDialog({ carrier, open, onClose, defaults }: {
 }) {
   const model = useModel('sabah');
   const { saveCarrier, deleteCarrier, move, addToShift, removeFromShift } = useBoardActions();
+  const { edit } = useCan();
   const [f, setF] = useState({ fullName: '', plate: '', phone: '', color: PALETTE[0]!, regionId: 0, shift: 'sabah' as Shift });
   useEffect(() => {
     if (!open) return;
@@ -66,12 +68,13 @@ export function CarrierDialog({ carrier, open, onClose, defaults }: {
   return (
     <Modal open={open} onClose={onClose} title={carrier ? carrier.fullName : 'Yeni taşımacı'}
       footer={<>
-        {carrier && <button className="btn-ghost text-red-600" onClick={async () => { if (confirm(`${carrier.fullName} silinsin mi? Tüm vardiya görevleri ve mahalle atamaları kalkar.`)) { await deleteCarrier.mutateAsync(carrier.id); onClose(); } }}><Trash2 size={16} />Sil</button>}
+        {carrier && edit && <button className="btn-ghost text-red-600" onClick={async () => { if (confirm(`${carrier.fullName} silinsin mi? Tüm vardiya görevleri ve mahalle atamaları kalkar.`)) { await deleteCarrier.mutateAsync(carrier.id); onClose(); } }}><Trash2 size={16} />Sil</button>}
         <span className="flex-1" />
         <button className="btn-outline" onClick={onClose}>Vazgeç</button>
-        <button className="btn-primary" disabled={f.fullName.trim().length < 2 || saveCarrier.isPending} onClick={submit}>Kaydet</button>
+        {edit && <button className="btn-primary" disabled={f.fullName.trim().length < 2 || saveCarrier.isPending} onClick={submit}>Kaydet</button>}
       </>}>
-      <form className="grid gap-4" onSubmit={(e) => { e.preventDefault(); void submit(); }}>
+      <form className="grid gap-4" onSubmit={(e) => { e.preventDefault(); if (edit) void submit(); }}>
+        <fieldset disabled={!edit} className="contents">
         <Field label="Ad soyad"><input className="input" value={f.fullName} onChange={(e) => setF({ ...f, fullName: e.target.value })} autoFocus /></Field>
         <div className="grid grid-cols-2 gap-3">
           <Field label="Plaka"><input className="input uppercase" value={f.plate} onChange={(e) => setF({ ...f, plate: e.target.value.toLocaleUpperCase('tr') })} placeholder="34 ABC 123" /></Field>
@@ -93,9 +96,10 @@ export function CarrierDialog({ carrier, open, onClose, defaults }: {
             </Field>
           </div>
         )}
+        </fieldset>
       </form>
       {carrier && (
-        <section className="mt-5 grid gap-2">
+        <fieldset disabled={!edit} className="mt-5 grid gap-2">
           <h3 className="text-sm font-semibold">Vardiyalar</h3>
           {SHIFTS.map((s) => {
             const p = places.find((x) => x.assignment.shift === s);
@@ -123,7 +127,7 @@ export function CarrierDialog({ carrier, open, onClose, defaults }: {
               </div>
             );
           })}
-        </section>
+        </fieldset>
       )}
     </Modal>
   );

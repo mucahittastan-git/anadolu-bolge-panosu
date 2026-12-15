@@ -1,6 +1,7 @@
 import { X } from 'lucide-react';
 import { ROAD_TYPE_LABEL, SHIFTS, SHIFT_LABEL, type RoadType } from '@tms/shared';
 import { useBoardActions, useModel, useNeighborhoodDetail } from '../api/hooks';
+import { useCan } from '../api/auth';
 import { fmt, fmt1 } from '../lib/format';
 import { Avatar, Dot, ShiftIcon } from './ui';
 
@@ -9,6 +10,7 @@ export function NeighborhoodDrawer({ id, onClose, onSelect }: { id: number | nul
   const sabah = useModel('sabah');
   const aksam = useModel('aksam');
   const { assign } = useBoardActions();
+  const { edit } = useCan();
   if (id == null) return null;
   const d = detail.data;
   const models = { sabah, aksam };
@@ -41,7 +43,7 @@ export function NeighborhoodDrawer({ id, onClose, onSelect }: { id: number | nul
                   <ShiftIcon shift={s} />
                   <span className="w-12 text-sm font-medium">{SHIFT_LABEL[s]}</span>
                   {c && <Avatar name={c.fullName} color={c.color} size={24} />}
-                  <select className="input h-8 flex-1" value={owner?.id ?? ''} aria-label={`${SHIFT_LABEL[s]} taşımacısı`}
+                  <select className="input h-8 flex-1" disabled={!edit} value={owner?.id ?? ''} aria-label={`${SHIFT_LABEL[s]} taşımacısı`}
                     onChange={(e) => assign.mutate({ shift: s, neighborhoodIds: [d.id], assignmentId: e.target.value ? Number(e.target.value) : null })}>
                     <option value="">Atanmamış</option>
                     {m?.columns.filter((col) => col.cards.length).map((col) => (

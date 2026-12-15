@@ -16,6 +16,8 @@ services:
     build: { context: ., dockerfile: apps/api/Dockerfile }
     environment:
       DATABASE_URL: postgres://tms:tms@db:5432/tms
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-degistir-beni}
     depends_on:
       db: { condition: service_healthy }
 

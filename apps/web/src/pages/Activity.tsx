@@ -13,7 +13,7 @@ export function ActivityPage() {
           {a.data.map((x) => (
             <li key={x.id} className="flex items-center gap-3 px-4 py-2.5 text-sm">
               <span className="size-2 rounded-full bg-brand" />
-              <span className="mr-auto">{x.summary}</span>
+              <span className="mr-auto">{x.summary}{x.userName && <span className="ml-2 text-xs text-mute">· {x.userName}</span>}</span>
               <time className="text-xs text-mute" dateTime={x.at} title={new Date(x.at).toLocaleString('tr-TR')}>{relTime(x.at)}</time>
             </li>
           ))}

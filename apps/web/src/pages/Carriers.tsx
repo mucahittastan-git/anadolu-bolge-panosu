@@ -2,12 +2,14 @@ import { useMemo, useState } from 'react';
 import { Search, UserPlus } from 'lucide-react';
 import { SHIFTS, trLower, type Carrier } from '@tms/shared';
 import { useModel } from '../api/hooks';
+import { useCan } from '../api/auth';
 import { DataTable, Toolbar, type Col } from '../components/DataTable';
 import { CarrierDialog } from '../components/Dialogs';
 import { Avatar, Dot, Loading } from '../components/ui';
 
 export function CarriersPage() {
   const m = useModel('sabah');
+  const { edit } = useCan();
   const [q, setQ] = useState('');
   const [shiftF, setShiftF] = useState<'' | 'sabah' | 'aksam' | 'none'>('');
   const [dlg, setDlg] = useState<{ open: boolean; carrier?: Carrier | null }>({ open: false });
@@ -48,7 +50,7 @@ export function CarriersPage() {
           <option value="">Tüm vardiyalar</option><option value="sabah">Sabah ekibi</option><option value="aksam">Akşam ekibi</option><option value="none">Görevsiz</option>
         </select>
         <span className="flex-1" />
-        <button className="btn-primary" onClick={() => setDlg({ open: true, carrier: null })}><UserPlus size={16} />Taşımacı ekle</button>
+        {edit && <button className="btn-primary" onClick={() => setDlg({ open: true, carrier: null })}><UserPlus size={16} />Taşımacı ekle</button>}
       </Toolbar>
       <DataTable rows={rows} cols={cols} rowKey={(r) => r.c.id} onRowClick={(r) => setDlg({ open: true, carrier: r.c })} initialSort={{ key: 'ad', dir: 1 }} />
       <CarrierDialog open={dlg.open} carrier={dlg.carrier} onClose={() => setDlg({ open: false })} />

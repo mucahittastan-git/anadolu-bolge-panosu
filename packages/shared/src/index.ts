@@ -151,3 +151,32 @@ export const trCompare = (a: string, b: string) => TR.compare(a, b);
 export const trLower = (s: string) => s.toLocaleLowerCase('tr');
 export const initials = (name: string) =>
   name.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]!.toLocaleUpperCase('tr')).join('');
+
+/* ---------- Kullanıcılar ---------- */
+export const ROLES = ['admin', 'editor', 'viewer'] as const;
+export type Role = (typeof ROLES)[number];
+export const ROLE_LABEL: Record<Role, string> = { admin: 'Yönetici', editor: 'Düzenleyici', viewer: 'Görüntüleyici' };
+
+export interface User {
+  id: number;
+  username: string;
+  displayName: string;
+  role: Role;
+  active: boolean;
+  lastLoginAt: string | null;
+}
+
+export const loginInput = z.object({ username: z.string().trim().min(1).max(60), password: z.string().min(1).max(200) });
+
+export const userCreate = z.object({
+  username: z.string().trim().min(3).max(40).regex(/^[a-zA-Z0-9._-]+$/, 'Kullanıcı adında yalnızca harf, rakam, nokta, tire'),
+  displayName: z.string().trim().min(2).max(80),
+  password: z.string().min(8, 'Şifre en az 8 karakter olmalı').max(200),
+  role: z.enum(ROLES),
+});
+export const userUpdate = z.object({
+  displayName: z.string().trim().min(2).max(80).optional(),
+  password: z.string().min(8, 'Şifre en az 8 karakter olmalı').max(200).optional(),
+  role: z.enum(ROLES).optional(),
+  active: z.boolean().optional(),
+});

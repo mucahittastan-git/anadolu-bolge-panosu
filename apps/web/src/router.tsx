@@ -10,6 +10,7 @@ import { NeighborhoodsPage } from './pages/Neighborhoods';
 import { RoadsPage } from './pages/Roads';
 import { AdjacencyPage } from './pages/Adjacency';
 import { ActivityPage } from './pages/Activity';
+import { UsersPage } from './pages/Users';
 
 const MapPage = lazy(() => import('./pages/MapPage'));
 const lazyEl = (el: ReactNode) => <Suspense fallback={<Loading label="Harita yükleniyor…" />}>{el}</Suspense>;
@@ -23,6 +24,7 @@ export const router = createBrowserRouter([
       { path: 'tasimacilar', element: <CarriersPage />, handle: { title: 'Taşımacılar' } },
       { path: 'harita', element: lazyEl(<MapPage />), handle: { title: 'Harita', shift: true } },
       { path: 'etkinlik', element: <ActivityPage />, handle: { title: 'Etkinlik' } },
+      { path: 'kullanicilar', element: <UsersPage />, handle: { title: 'Kullanıcılar' } },
       { path: 'ilceler', element: <DistrictsPage />, handle: { title: 'İlçeler', shift: true } },
       { path: 'mahalleler', element: <NeighborhoodsPage />, handle: { title: 'Mahalleler', shift: true } },
       { path: 'caddeler', element: <RoadsPage kind="cadde" />, handle: { title: 'Caddeler' } },

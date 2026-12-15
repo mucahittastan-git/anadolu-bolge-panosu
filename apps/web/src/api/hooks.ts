@@ -29,7 +29,7 @@ export const useRoads = (params: Record<string, string | number | undefined>) =>
 };
 
 export const useActivity = () => useQuery({
-  queryKey: ['activity'], queryFn: () => api<{ id: number; at: string; action: string; summary: string }[]>('/activity?limit=40'),
+  queryKey: ['activity'], queryFn: () => api<{ id: number; at: string; action: string; summary: string; userName: string | null }[]>('/activity?limit=40'),
 });
 
 /* ---------- Pano ---------- */

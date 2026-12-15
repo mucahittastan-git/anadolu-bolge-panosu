@@ -2,14 +2,16 @@ import { useEffect } from 'react';
 import { NavLink, Outlet, useMatches } from 'react-router';
 import clsx from 'clsx';
 import {
-  Activity, Download, GitCompareArrows, Kanban, LayoutDashboard, Map, MapPin, Milestone, Route, Truck, Undo2, Building2,
+  Activity, Download, LogOut, Users as UsersIcon, GitCompareArrows, Kanban, LayoutDashboard, Map, MapPin, Milestone, Route, Truck, Undo2, Building2,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { SHIFTS, SHIFT_LABEL } from '@tms/shared';
 import { useUi } from '../store/ui';
 import { useBoard, useLiveUpdates, useNeighborhoods, useDistricts, useUndo } from '../api/hooks';
 import { apiUrl } from '../lib/api';
-import { ShiftIcon } from './ui';
+import { Avatar, ShiftIcon } from './ui';
+import { useCan, useLogout } from '../api/auth';
+import { ROLE_LABEL } from '@tms/shared';
 
 export interface RouteHandle { title: string; shift?: boolean }
 
@@ -20,6 +22,7 @@ const NAV = [
     { to: '/tasimacilar', label: 'Taşımacılar', icon: Truck, count: 'carriers' },
     { to: '/harita', label: 'Harita', icon: Map },
     { to: '/etkinlik', label: 'Etkinlik', icon: Activity },
+    { to: '/kullanicilar', label: 'Kullanıcılar', icon: UsersIcon, admin: true },
   ] },
   { section: 'Coğrafya', items: [
     { to: '/ilceler', label: 'İlçeler', icon: Building2, count: 'districts' },
@@ -39,6 +42,8 @@ export function Layout() {
   const nbs = useNeighborhoods();
   const ds = useDistricts();
   const { stack, pop } = useUndo();
+  const { user, edit, admin } = useCan();
+  const logout = useLogout();
   const counts: Record<string, number | undefined> = {
     carriers: board.data?.carriers.length, neighborhoods: nbs.data?.length, districts: ds.data?.length,
   };
@@ -73,7 +78,7 @@ export function Layout() {
         {NAV.map((g) => (
           <div key={g.section} className="contents">
             <div className="px-2.5 pb-1 pt-3.5 text-[11px] font-medium uppercase tracking-wider opacity-55">{g.section}</div>
-            {g.items.map((it) => (
+            {g.items.filter((it) => !('admin' in it) || admin).map((it) => (
               <NavLink key={it.to} to={it.to} end={'end' in it}
                 className={({ isActive }) => clsx('flex min-h-10 items-center gap-2.5 rounded-lg px-2.5 transition-colors',
                   isActive ? 'bg-white font-semibold text-plum' : 'hover:bg-white/10')}>
@@ -84,7 +89,13 @@ export function Layout() {
             ))}
           </div>
         ))}
-        <div className="mt-auto px-2.5 pt-4 text-[11.5px] opacity-55">İstanbul Anadolu Yakası · 12 ilçe</div>
+        {user && (
+          <div className="mt-auto flex items-center gap-2 rounded-xl bg-white/10 p-2">
+            <Avatar name={user.displayName} color="#ff6000" size={30} />
+            <div className="mr-auto min-w-0 leading-tight"><div className="truncate text-sm font-medium text-white">{user.displayName}</div><div className="text-[11px] opacity-70">{ROLE_LABEL[user.role]}</div></div>
+            <button onClick={logout} className="grid size-8 place-items-center rounded-lg hover:bg-white/15" aria-label="Çıkış yap" title="Çıkış yap"><LogOut size={16} /></button>
+          </div>
+        )}
       </nav>
 
       <div className="flex min-h-0 flex-col">
@@ -100,9 +111,11 @@ export function Layout() {
               ))}
             </div>
           )}
-          <button className="btn-outline" onClick={undo} disabled={!stack.length} title="Geri al (Ctrl+Z)">
-            <Undo2 size={16} />Geri al
-          </button>
+          {edit && (
+            <button className="btn-outline" onClick={undo} disabled={!stack.length} title="Geri al (Ctrl+Z)">
+              <Undo2 size={16} />Geri al
+            </button>
+          )}
           <a className="btn-primary" href={apiUrl(`/export.csv?shift=${shift}`)} download>
             <Download size={16} />Dışa aktar
           </a>

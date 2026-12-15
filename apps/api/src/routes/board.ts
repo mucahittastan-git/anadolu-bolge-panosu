@@ -7,11 +7,12 @@ import {
 } from '@tms/shared';
 import { schema as s, type Tx } from '../db/client.js';
 import { badRequest, HttpError, notFound } from '../lib/errors.js';
+import { currentUser } from '../lib/context.js';
 
 const idParam = z.object({ id: z.coerce.number().int().positive() });
 
 async function log(tx: Tx, action: string, summary: string, payload?: unknown) {
-  await tx.insert(s.activityLog).values({ action, summary, payload: payload ?? null });
+  await tx.insert(s.activityLog).values({ action, summary, payload: payload ?? null, userName: currentUser()?.displayName ?? null });
 }
 
 /** Bir bölge+vardiya sütunundaki kartların sırasını 0..n olarak yeniden yazar. */
@@ -207,7 +208,7 @@ export const boardRoutes: FastifyPluginAsync = async (app) => {
   /* ---------- Etkinlik ve canlı güncelleme ---------- */
   app.get('/activity', async (req) => {
     const { limit } = z.object({ limit: z.coerce.number().int().min(1).max(200).default(50) }).parse(req.query);
-    return db.select({ id: s.activityLog.id, at: s.activityLog.at, action: s.activityLog.action, summary: s.activityLog.summary })
+    return db.select({ id: s.activityLog.id, at: s.activityLog.at, action: s.activityLog.action, summary: s.activityLog.summary, userName: s.activityLog.userName })
       .from(s.activityLog).orderBy(sql`${s.activityLog.id} DESC`).limit(limit);
   });
 

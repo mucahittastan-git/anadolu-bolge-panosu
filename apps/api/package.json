@@ -11,7 +11,9 @@
     "db:migrate": "tsx --env-file-if-exists=.env src/db/migrate.ts",
     "db:seed": "tsx --env-file-if-exists=.env src/db/seed.ts",
     "test": "vitest run",
-    "start:docker": "tsx src/db/seed.ts && tsx src/server.ts"
+    "start:docker": "tsx src/db/seed.ts && tsx src/server.ts",
+    "start:prod": "tsx src/db/seed.ts && tsx src/server.ts",
+    "user:add": "tsx --env-file-if-exists=.env src/cli/user-add.ts"
   },
   "dependencies": {
     "@fastify/compress": "^9.4.2",
@@ -21,7 +23,9 @@
     "fastify": "^5.12.10",
     "pg": "^8.13.0",
     "tsx": "^4.19.0",
-    "zod": "^4.6.7"
+    "zod": "^4.6.7",
+    "@fastify/cookie": "^11.1.5",
+    "@fastify/static": "^11.0.0"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",

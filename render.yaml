@@ -1,0 +1,25 @@
+# Render Blueprint: tek web servisi (API + arayüz). Veritabanı Neon'da (ücretsiz PostgreSQL).
+services:
+  - type: web
+    name: anadolu-tms
+    runtime: node
+    plan: free
+    region: frankfurt
+    branch: main
+    buildCommand: corepack enable && pnpm install --frozen-lockfile --prod=false && pnpm --filter @tms/web build
+    startCommand: cd apps/api && pnpm start:prod
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: STATIC_DIR
+        value: ../web/dist
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: DATABASE_URL
+        sync: false
+      - key: ADMIN_USERNAME
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
