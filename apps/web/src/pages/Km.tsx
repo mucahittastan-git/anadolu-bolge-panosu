@@ -106,7 +106,7 @@ export function KmPage() {
         <a className="btn-primary h-8" href={courierUrl} target="_blank" rel="noreferrer"><Smartphone size={15} />Kurye ekranını aç</a>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-5">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
         <Stat label="Slot başlatan" value={stats.started} />
         <Stat label="Slot bitiren" value={stats.ended} sub={stats.started - stats.ended > 0 ? `${stats.started - stats.ended} açık / eksik` : 'hepsi kapalı'} />
         <Stat label="Toplam km" value={fmtKm(stats.km)} />

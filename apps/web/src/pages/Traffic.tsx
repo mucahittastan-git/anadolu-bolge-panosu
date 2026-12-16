@@ -39,7 +39,7 @@ export function TrafficPage() {
 
   return (
     <div className="mx-auto max-w-7xl space-y-4 p-5">
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label="Anadolu Yakası (İBB indeksi)" value={anIdx != null ? `%${anIdx}` : '—'} accent={anIdx != null ? statusOf(anIdx).color : undefined}
           sub={anIdx != null ? statusOf(anIdx).label : idx.isLoading ? 'yükleniyor…' : 'veri yok'} />
         <Stat label="İstanbul geneli" value={idx.data ? `%${idx.data.TI}` : '—'} sub="İBB trafik yoğunluk indeksi" />

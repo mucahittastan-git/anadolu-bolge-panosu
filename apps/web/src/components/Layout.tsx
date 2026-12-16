@@ -1,8 +1,8 @@
-import { useEffect } from 'react';
-import { NavLink, Outlet, useMatches } from 'react-router';
+import { useEffect, useState } from 'react';
+import { NavLink, Outlet, useLocation, useMatches } from 'react-router';
 import clsx from 'clsx';
 import {
-  Activity, Download, LogOut, Users as UsersIcon, GitCompareArrows, Kanban, LayoutDashboard, Map, MapPin, Milestone, Route, Truck, Undo2, Building2, TrafficCone, Gauge,
+  Activity, Download, LogOut, Users as UsersIcon, GitCompareArrows, Kanban, LayoutDashboard, Map, MapPin, Milestone, Route, Truck, Undo2, Building2, TrafficCone, Gauge, Menu, X,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { SHIFTS, SHIFT_LABEL } from '@tms/shared';
@@ -47,6 +47,9 @@ export function Layout() {
   const { stack, pop } = useUndo();
   const { user, edit, admin } = useCan();
   const logout = useLogout();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const location = useLocation();
+  useEffect(() => { setMenuOpen(false); }, [location.pathname]);
   const counts: Record<string, number | undefined> = {
     carriers: board.data?.carriers.length, neighborhoods: nbs.data?.length, districts: ds.data?.length,
   };
@@ -66,9 +69,8 @@ export function Layout() {
   });
   useEffect(() => { document.title = `${handle.title} · Anadolu TMS`; }, [handle.title]);
 
-  return (
-    <div className="grid h-full grid-cols-[236px_minmax(0,1fr)] max-md:grid-cols-1">
-      <nav className="flex flex-col gap-0.5 overflow-auto bg-plum px-3 py-4 text-plum-100 max-md:hidden" aria-label="Ana menü">
+  const navInner = (
+    <>
         <div className="flex items-center gap-2.5 px-2 pb-4">
           <span className="grid size-9 place-items-center rounded-xl bg-brand">
             <Truck size={19} className="text-white" />
@@ -99,11 +101,28 @@ export function Layout() {
             <button onClick={logout} className="grid size-8 place-items-center rounded-lg hover:bg-white/15" aria-label="Çıkış yap" title="Çıkış yap"><LogOut size={16} /></button>
           </div>
         )}
+    </>
+  );
+
+  return (
+    <div className="grid h-full grid-cols-[236px_minmax(0,1fr)] max-md:grid-cols-1">
+      <nav className="flex flex-col gap-0.5 overflow-auto bg-plum px-3 py-4 text-plum-100 max-md:hidden" aria-label="Ana menü">
+        {navInner}
       </nav>
+      {menuOpen && (
+        <div className="fixed inset-0 z-50 md:hidden" role="dialog" aria-modal aria-label="Menü">
+          <button className="absolute inset-0 bg-plum-900/50" aria-label="Menüyü kapat" onClick={() => setMenuOpen(false)} />
+          <nav className="absolute inset-y-0 left-0 flex w-[min(82vw,290px)] flex-col gap-0.5 overflow-auto bg-plum px-3 pb-4 pt-[max(16px,env(safe-area-inset-top))] text-plum-100 shadow-2xl" aria-label="Ana menü">
+            <button className="absolute right-2 top-[max(10px,env(safe-area-inset-top))] grid size-9 place-items-center rounded-lg text-white hover:bg-white/10" onClick={() => setMenuOpen(false)} aria-label="Kapat"><X size={20} /></button>
+            {navInner}
+          </nav>
+        </div>
+      )}
 
       <div className="flex min-h-0 flex-col">
-        <header className="flex flex-wrap items-center gap-2.5 border-b border-line bg-white px-5 py-3">
-          <h1 className="mr-auto text-[22px] font-semibold">{handle.title}</h1>
+        <header className="flex flex-wrap items-center gap-2.5 border-b border-line bg-white px-5 py-3 max-md:gap-2 max-md:px-3 max-md:py-2">
+          <button className="grid size-10 place-items-center rounded-lg border border-line text-plum md:hidden" onClick={() => setMenuOpen(true)} aria-label="Menüyü aç" aria-expanded={menuOpen}><Menu size={20} /></button>
+          <h1 className="mr-auto text-[22px] font-semibold max-md:text-lg">{handle.title}</h1>
           {handle.shift && (
             <div className="inline-flex gap-0.5 rounded-xl border border-line bg-canvas p-1" role="group" aria-label="Vardiya">
               {SHIFTS.map((s) => (
@@ -116,21 +135,21 @@ export function Layout() {
           )}
           {edit && (
             <button className="btn-outline" onClick={undo} disabled={!stack.length} title="Geri al (Ctrl+Z)">
-              <Undo2 size={16} />Geri al
+              <Undo2 size={16} /><span className="max-md:hidden">Geri al</span>
             </button>
           )}
           {DEMO ? (
-            <button className="btn-primary" onClick={() => void demoExportCsv(shift)}><Download size={16} />Dışa aktar</button>
+            <button className="btn-primary" onClick={() => void demoExportCsv(shift)} aria-label="Dışa aktar"><Download size={16} /><span className="max-md:hidden">Dışa aktar</span></button>
           ) : (
             <a className="btn-primary" href={apiUrl(`/export.csv?shift=${shift}`)} download>
-              <Download size={16} />Dışa aktar
+              <Download size={16} /><span className="max-md:hidden">Dışa aktar</span>
             </a>
           )}
         </header>
         {DEMO && (
-          <div className="flex flex-wrap items-center gap-2 border-b border-brand/30 bg-brand-50 px-5 py-1.5 text-[13px]">
+          <div className="flex flex-wrap items-center gap-2 border-b border-brand/30 bg-brand-50 px-5 py-1.5 text-[13px] max-md:px-3 max-md:text-xs">
             <b className="font-semibold text-brand-600">Gösterim sürümü</b>
-            <span className="mr-auto text-mute">Yaptığınız değişiklikler yalnızca bu tarayıcıda saklanır, başkaları görmez.</span>
+            <span className="mr-auto text-mute max-md:hidden">Yaptığınız değişiklikler yalnızca bu tarayıcıda saklanır, başkaları görmez.</span>
             <button className="text-plum underline" onClick={() => { if (confirm('Pano başlangıç haline dönsün mü?')) { resetDemo(); window.location.reload(); } }}>Başlangıca dön</button>
           </div>
         )}
