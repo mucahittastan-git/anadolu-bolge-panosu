@@ -251,7 +251,7 @@ function CardBody({ assignment, model, highlight = null, handle, overlay, dropTa
         <Avatar name={c.fullName} color={c.color} size={30} />
         <button className="min-w-0 flex-1 text-left" onClick={() => onEditCarrier?.(c.id)}>
           <div className="truncate font-semibold leading-tight hover:underline">{c.fullName}</div>
-          <div className="text-xs text-mute">{c.plate ?? 'plaka yok'}</div>
+          <div className="whitespace-nowrap text-xs text-mute">{c.plate ?? 'plaka yok'}</div>
         </button>
       </div>
       <div className="mt-2 grid grid-cols-3 gap-1 text-center">
