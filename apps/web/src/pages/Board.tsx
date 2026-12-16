@@ -1,7 +1,7 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import clsx from 'clsx';
 import {
-  DndContext, DragOverlay, KeyboardSensor, PointerSensor, closestCorners, pointerWithin, useDraggable, useDroppable, useSensor, useSensors,
+  DndContext, DragOverlay, KeyboardSensor, MouseSensor, TouchSensor, closestCorners, pointerWithin, useDraggable, useDroppable, useSensor, useSensors,
   type CollisionDetection, type DragEndEvent, type DragStartEvent,
 } from '@dnd-kit/core';
 import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
@@ -37,9 +37,11 @@ export function BoardPage() {
   const [regionDlg, setRegionDlg] = useState<{ open: boolean; region?: Region | null }>({ open: false });
   const [carrierDlg, setCarrierDlg] = useState<{ open: boolean; carrierId?: number; regionId?: number }>({ open: false });
   const { edit } = useCan();
-  const pointer = useSensor(PointerSensor, { activationConstraint: { distance: 5 } });
+  // Fare: 5 px sürükleyince başlar. Dokunmatik: basılı tutunca (250 ms) başlar, böylece parmakla kaydırma sürükleme sanılmaz.
+  const mouse = useSensor(MouseSensor, { activationConstraint: { distance: 5 } });
+  const touch = useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 8 } });
   const keyboard = useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates });
-  const sensors = useSensors(...(edit ? [pointer, keyboard] : []));
+  const sensors = useSensors(...(edit ? [mouse, touch, keyboard] : []));
 
   const view = useMemo(() => {
     if (!model) return null;
@@ -95,15 +97,15 @@ export function BoardPage() {
 
   return (
     <DndContext sensors={sensors} collisionDetection={collision} onDragStart={onDragStart} onDragEnd={onDragEnd} onDragCancel={() => setDrag(null)}>
-      <div className="flex h-full min-h-0 flex-col">
-        <div className="space-y-2.5 border-b border-line bg-white px-5 py-3">
+      <div className="flex h-full min-h-0 flex-col max-md:h-auto">
+        <div className="space-y-2.5 border-b border-line bg-white px-5 py-3 max-md:px-3">
           <DistrictPills districts={model.districts} value={districtFilter} onChange={setDistrictFilter} counts={view.unassignedByDistrict} />
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
             {view.district && (
               <label className="flex items-center gap-1.5"><input type="checkbox" checked={onlyFilteredRegions} onChange={toggleOnlyFiltered} className="accent-plum" />Yalnız {view.district.name} bölgeleri</label>
             )}
             <label className="flex items-center gap-1.5"><input type="checkbox" checked={showEmptyRegions} onChange={toggleEmpty} className="accent-plum" />Boş bölgeleri göster{view.hiddenEmpty > 0 && !showEmptyRegions && <span className="text-mute">({view.hiddenEmpty})</span>}</label>
-            <span className="text-xs text-mute">{edit ? 'İpucu: mahalleyi taşımacı kartına sürükleyin. Çoklu seçim için mahallelere tıklayın.' : 'Görüntüleme modundasınız. Değişiklik yapma yetkiniz yok.'}</span>
+            <span className="text-xs text-mute max-md:hidden">{edit ? 'İpucu: mahalleyi taşımacı kartına sürükleyin. Çoklu seçim için mahallelere tıklayın.' : 'Görüntüleme modundasınız. Değişiklik yapma yetkiniz yok.'}</span>
             <ClearFilters active={districtFilter != null || !!q || showEmptyRegions || selected.size > 0}
               onClear={() => { setDistrictFilter(null); setQ(''); setSelected(new Set()); if (showEmptyRegions) toggleEmpty(); if (!onlyFilteredRegions) toggleOnlyFiltered(); }} />
             <span className="flex-1" />
@@ -112,10 +114,10 @@ export function BoardPage() {
           </div>
         </div>
 
-        <div className="flex min-h-0 flex-1">
+        <div className="flex min-h-0 flex-1 max-md:flex-none max-md:flex-col">
           <Backlog items={view.unassigned} selected={selected} onToggle={toggleSel} onOpen={setDrawer} q={q} setQ={setQ}
             title={view.district ? `${view.district.name} · atanmamış` : 'Atanmamış mahalleler'} model={model} />
-          <div className="flex min-w-0 flex-1 gap-3 overflow-x-auto p-4">
+          <div className="flex min-w-0 flex-1 gap-3 overflow-x-auto p-4 max-md:snap-x max-md:snap-mandatory max-md:items-start max-md:px-3 max-md:scroll-px-3">
             {view.columns.length === 0 && <div className="w-full"><Empty title="Bu filtrede bölge yok">“Boş bölgeleri göster” seçeneğini açın ya da yeni bölge ekleyin.</Empty></div>}
             {view.columns.map((c) => (
               <Column key={c.region.id} region={c.region} cards={c.cards} model={model} highlight={view.district?.id ?? null} edit={edit}
@@ -152,7 +154,7 @@ function Backlog({ items, selected, onToggle, onOpen, q, setQ, title, model }: {
   const { setNodeRef, isOver } = useDroppable({ id: 'backlog' });
   return (
     <section ref={setNodeRef} aria-label={title}
-      className={clsx('flex w-72 shrink-0 flex-col border-r border-line bg-white transition-colors max-lg:w-60', isOver && 'bg-brand-50')}>
+      className={clsx('flex w-72 shrink-0 flex-col border-r border-line bg-white transition-colors max-lg:w-60 max-md:max-h-[42vh] max-md:w-full max-md:border-b max-md:border-r-0', isOver && 'bg-brand-50')}>
       <div className="space-y-2 border-b border-line p-3">
         <div className="flex items-baseline gap-2"><h2 className="mr-auto text-[15px] font-semibold">{title}</h2><span className="text-sm text-mute">{items.length}</span></div>
         <div className="relative">
@@ -161,7 +163,7 @@ function Backlog({ items, selected, onToggle, onOpen, q, setQ, title, model }: {
         </div>
         {selected.size > 0 && <div className="text-xs text-plum">{selected.size} mahalle seçili, birini sürükleyin</div>}
       </div>
-      <div className="flex-1 space-y-1 overflow-auto p-2">
+      <div className="flex-1 space-y-1 overflow-auto overscroll-contain p-2">
         {items.length === 0 && <Empty title="Hepsi atanmış">Bu filtrede atanmamış mahalle kalmadı.</Empty>}
         {items.map((n) => (
           <BacklogItem key={n.id} n={n} selected={selected} onToggle={onToggle} onOpen={onOpen} color={model.districts.find((d) => d.id === n.districtId)?.color ?? '#999'} />
@@ -177,13 +179,13 @@ function BacklogItem({ n, selected, onToggle, onOpen, color }: { n: Neighborhood
   const sel = selected.has(n.id);
   return (
     <div ref={setNodeRef} {...listeners} {...attributes}
-      className={clsx('group flex cursor-grab items-center gap-2 rounded-lg border px-2.5 py-1.5 text-sm active:cursor-grabbing',
+      className={clsx('group flex cursor-grab select-none items-center gap-2 rounded-lg border px-2.5 py-1.5 text-sm [-webkit-touch-callout:none] active:cursor-grabbing',
         sel ? 'border-plum bg-plum-50' : 'border-transparent hover:border-line hover:bg-canvas', isDragging && 'opacity-40')}
       onClick={() => onToggle(n.id)}>
       <Dot color={color} className="size-2" />
       <span className="mr-auto truncate">{n.name}</span>
       <span className="text-xs text-mute">{n.streetCount} sk</span>
-      <button className="hidden text-xs text-plum underline group-hover:inline" onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); onOpen(n.id); }}>detay</button>
+      <button className="hidden text-xs text-plum underline group-hover:inline max-md:inline" onPointerDown={(e) => e.stopPropagation()} onMouseDown={(e) => e.stopPropagation()} onTouchStart={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); onOpen(n.id); }}>detay</button>
     </div>
   );
 }
@@ -196,7 +198,7 @@ function Column({ region, cards, model, highlight, edit, onEdit, onAddCarrier, o
   const total = model.load(cards.flatMap((c) => c.neighborhoodIds));
   return (
     <section ref={setNodeRef} aria-label={region.name}
-      className={clsx('flex w-[300px] shrink-0 flex-col rounded-2xl border bg-plum-50/60 transition-colors', isOver ? 'border-brand bg-brand-50' : 'border-line')}>
+      className={clsx('flex w-[300px] shrink-0 flex-col rounded-2xl border bg-plum-50/60 transition-colors max-md:w-[86vw] max-md:snap-start', isOver ? 'border-brand bg-brand-50' : 'border-line')}>
       <header className="flex items-center gap-2 px-3 pb-2 pt-3">
         <span className="h-5 w-1.5 rounded-full" style={{ background: region.color }} />
         <h2 className="mr-auto truncate text-[15px] font-semibold">{region.name}</h2>
@@ -205,7 +207,7 @@ function Column({ region, cards, model, highlight, edit, onEdit, onAddCarrier, o
       </header>
       <div className="px-3 pb-2 text-xs text-mute">{total.neighborhoods} mahalle · {fmt(total.streets)} sokak · {fmt(total.km)} km</div>
       <SortableContext id={`col:${region.id}`} items={cards.map((c) => `card:${c.id}`)} strategy={verticalListSortingStrategy}>
-        <div className="flex min-h-24 flex-1 flex-col gap-2 overflow-y-auto px-2 pb-2">
+        <div className="flex min-h-24 flex-1 flex-col gap-2 overflow-y-auto px-2 pb-2 max-md:overflow-visible">
           {cards.map((a) => <SortableCard key={a.id} assignment={a} model={model} highlight={highlight} onEditCarrier={onEditCarrier} onOpenNb={onOpenNb} onUnassign={onUnassign} />)}
           {cards.length === 0 && <div className="grid flex-1 place-items-center rounded-xl border border-dashed border-line text-xs text-mute">Taşımacı kartını buraya bırakın</div>}
         </div>
@@ -273,11 +275,11 @@ function NbChip({ n, from, dim, onOpen, onRemove }: { n: Neighborhood; from: num
   const { setNodeRef, listeners, attributes, isDragging } = useDraggable({ id: `nb:${n.id}:${from}`, data: { type: 'nb', ids: [n.id], from } satisfies DragData });
   return (
     <span ref={setNodeRef} {...listeners} {...attributes}
-      className={clsx('chip group cursor-grab border border-line bg-white pr-1 text-[11.5px] active:cursor-grabbing', dim && 'opacity-45', isDragging && 'opacity-30')}
+      className={clsx('chip group cursor-grab select-none border border-line bg-white pr-1 text-[11.5px] [-webkit-touch-callout:none] active:cursor-grabbing', dim && 'opacity-45', isDragging && 'opacity-30')}
       title={`${n.name} · ${n.districtName}`}>
-      <button onPointerDown={(e) => e.stopPropagation()} onClick={() => onOpen?.(n.id)} className="hover:underline">{n.name}</button>
-      <button onPointerDown={(e) => e.stopPropagation()} onClick={() => onRemove?.(n.id, from)} aria-label={`${n.name} atamasını kaldır`}
-        className="rounded-full p-0.5 text-mute opacity-0 hover:bg-plum-50 hover:text-ink group-hover:opacity-100"><X size={11} /></button>
+      <button onPointerDown={(e) => e.stopPropagation()} onMouseDown={(e) => e.stopPropagation()} onTouchStart={(e) => e.stopPropagation()} onClick={() => onOpen?.(n.id)} className="hover:underline">{n.name}</button>
+      <button onPointerDown={(e) => e.stopPropagation()} onMouseDown={(e) => e.stopPropagation()} onTouchStart={(e) => e.stopPropagation()} onClick={() => onRemove?.(n.id, from)} aria-label={`${n.name} atamasını kaldır`}
+        className="rounded-full p-0.5 text-mute opacity-0 hover:bg-plum-50 hover:text-ink group-hover:opacity-100 max-md:opacity-100"><X size={11} /></button>
     </span>
   );
 }
