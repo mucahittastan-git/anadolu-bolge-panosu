@@ -1,29 +1,24 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import clsx from 'clsx';
-import { CalendarClock, Info, Play, RotateCcw, ShieldCheck, Trophy, Users, Volume2, VolumeX } from 'lucide-react';
+import { CalendarClock, Check, Info, Play, RotateCcw, ShieldCheck, Trophy, Users, Volume2, VolumeX } from 'lucide-react';
 import { SHIFT_LABEL, type Shift } from '@tms/shared';
 import { useBoard } from '../api/hooks';
 import { useUi } from '../store/ui';
 import { Avatar, Loading, ShiftIcon } from '../components/ui';
 import { VanScene, type Phase, type VanSceneHandle } from '../components/VanScene';
-import { drawWeeks, fmtWeekRange, todayIstanbul, weekByIndex, weekOf } from '../lib/draw';
+import { addDays, dayByIndex, dayOf, drawDays, fmtDay, todayIstanbul } from '../lib/draw';
 
 interface Person { name: string; color: string; plate: string; region: string }
 
-const seenKey = (shift: Shift, week: string) => `tms-cekilis-izlendi:${shift}:${week}`;
-
-function nextMondayLabel(sunday: string) {
-  const d = new Date(new Date(sunday + 'T12:00:00Z').getTime() + 864e5);
-  return d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', weekday: 'long', timeZone: 'UTC' });
-}
+const seenKey = (shift: Shift, date: string) => `tms-cekilis-izlendi:${shift}:${date}`;
 
 export default function DrawPage() {
   const board = useBoard();
   const shift = useUi((s) => s.shift);
   const [today, setToday] = useState(todayIstanbul);
-  // sayfa açık kalırsa hafta dönümünü yakala
+  // sayfa açık kalırsa gün dönümünü yakala
   useEffect(() => { const id = setInterval(() => setToday(todayIstanbul()), 60_000); return () => clearInterval(id); }, []);
-  const week = weekOf(today);
+  const day = dayOf(today);
 
   const people = useMemo(() => {
     const b = board.data;
@@ -40,14 +35,22 @@ export default function DrawPage() {
   }, [board.data, shift]);
 
   const history = useMemo(
-    () => (people ? drawWeeks(people.map((p) => p.name), shift, Math.max(0, week.index)) : []),
-    [people, shift, week.index],
+    () => (people ? drawDays(people.map((p) => p.name), shift, Math.max(0, day.index)) : []),
+    [people, shift, day.index],
   );
-  const winners = week.index >= 0 ? history[week.index] ?? [] : [];
-  const past = history.slice(0, Math.max(0, week.index)).map((w, i) => ({ week: weekByIndex(i), names: w })).reverse();
+  const winners = day.index >= 0 ? history[day.index] ?? [] : [];
+  const past = history.slice(0, Math.max(0, day.index)).map((w, i) => ({ day: dayByIndex(i), names: w })).reverse();
+  /** Bu turda (herkes bir kez çıkana kadar) daha önce çıkanlar; bugünkü ikili hariç */
+  const doneThisRound = useMemo(() => {
+    const n = people?.length ?? 0;
+    let set = new Set<string>();
+    history.slice(0, Math.max(0, day.index)).forEach((w) => { for (const x of w) { if (set.size >= n) set = new Set(); set.add(x); } });
+    if (set.size + winners.length > n) set = new Set([...set].filter((x) => !winners.includes(x)));
+    return set.size >= n ? new Set<string>() : set;
+  }, [history, day.index, people, winners]);
   const byName = new Map(people?.map((p) => [p.name, p]));
 
-  const key = seenKey(shift, week.key);
+  const key = seenKey(shift, day.date);
   const [seen, setSeen] = useState(() => localStorage.getItem(key) === '1');
   const [phase, setPhase] = useState<Phase>('idle');
   const [muted, setMuted] = useState(() => localStorage.getItem('tms-cekilis-sessiz') === '1');
@@ -60,7 +63,7 @@ export default function DrawPage() {
   if (!people) return <Loading />;
   const revealed = seen || phase === 'reveal' || phase === 'done';
   const running = phase === 'reversing' || phase === 'opening';
-  const subtitle = `Araç indirme · ${week.isoWeek}. hafta`;
+  const subtitle = `Araç indirme · ${fmtDay(day.date)}`;
 
   return (
     <div className="mx-auto grid max-w-6xl gap-4 p-5 max-md:gap-3 max-md:p-3">
@@ -69,12 +72,12 @@ export default function DrawPage() {
         <div className="flex items-center gap-2.5">
           <span className="grid size-10 place-items-center rounded-xl bg-brand-50 text-brand"><Trophy size={20} /></span>
           <div className="leading-tight">
-            <div className="flex items-center gap-1.5 text-[13px] text-mute"><ShiftIcon shift={shift} />{SHIFT_LABEL[shift]} ekibi · haftalık çekiliş</div>
-            <b className="font-display text-lg">{fmtWeekRange(week)} <span className="font-normal text-mute">({week.isoWeek}. hafta)</span></b>
+            <div className="flex items-center gap-1.5 text-[13px] text-mute"><ShiftIcon shift={shift} />{SHIFT_LABEL[shift]} ekibi · günlük çekiliş</div>
+            <b className="font-display text-lg">{fmtDay(day.date, true)}</b>
           </div>
         </div>
         <div className="ml-auto flex items-center gap-1.5 text-[13px] text-mute max-md:ml-0">
-          <CalendarClock size={15} />İsimler {nextMondayLabel(week.sunday)} 00:00'da yenilenir
+          <CalendarClock size={15} />İsimler {fmtDay(addDays(day.date, 1))} 00:00'da yenilenir
         </div>
       </section>
 
@@ -92,7 +95,7 @@ export default function DrawPage() {
           {winners.length > 0 && !revealed && !running && (
             <div className="absolute inset-0 grid place-items-center bg-gradient-to-t from-plum-900/55 via-plum-900/15 to-transparent p-4">
               <div className="grid justify-items-center gap-3 text-center text-white">
-                <p className="max-w-sm text-[15px] font-medium drop-shadow max-sm:text-sm">Bu haftanın araç indirme ekibini görmek için çekilişi başlat. Araç rampaya yanaşınca kapılar açılacak.</p>
+                <p className="max-w-sm text-[15px] font-medium drop-shadow max-sm:text-sm">Bugünün araç indirme ekibini görmek için çekilişi başlat. Araç rampaya yanaşınca kapılar açılacak.</p>
                 <button className="btn-primary h-12 rounded-xl px-6 text-base shadow-lg" onClick={() => scene.current?.play()}>
                   <Play size={18} fill="currentColor" />Çekilişi başlat
                 </button>
@@ -123,7 +126,7 @@ export default function DrawPage() {
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] max-md:gap-3">
         {/* sonuç */}
         <section className="card p-5 max-md:p-4">
-          <h2 className="mb-3 flex items-center gap-2 text-lg font-semibold"><Trophy size={18} className="text-brand" />Bu hafta araç indirecekler</h2>
+          <h2 className="mb-3 flex items-center gap-2 text-lg font-semibold"><Trophy size={18} className="text-brand" />Bugün araç indirecekler</h2>
           {revealed ? (
             <ol className="grid gap-2.5 sm:grid-cols-2">
               {winners.map((n, i) => {
@@ -149,20 +152,20 @@ export default function DrawPage() {
               ))}
             </div>
           )}
-          <p className="mt-3 text-[13px] text-mute">Pazartesiden pazara her gün araç indirmeyi bu iki kişi yapar. Pazartesi 00:00'da yeni hafta başlar ve isimler yenilenir.</p>
+          <p className="mt-3 text-[13px] text-mute">Bugün araç indirmeyi bu iki kişi yapar. Gece 00:00'da yeni gün başlar ve yeni iki isim çıkar.</p>
 
-          <h3 className="mb-2 mt-5 text-[15px] font-semibold">Geçmiş haftalar</h3>
+          <h3 className="mb-2 mt-5 text-[15px] font-semibold">Önceki günler</h3>
           {past.length ? (
             <ul className="divide-y divide-line rounded-xl border border-line">
-              {past.slice(0, 8).map(({ week: w, names }) => (
-                <li key={w.key} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 text-sm">
-                  <span className="w-40 shrink-0 text-mute max-sm:w-full">{fmtWeekRange(w)}</span>
+              {past.slice(0, 10).map(({ day: d, names }) => (
+                <li key={d.date} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 text-sm">
+                  <span className="w-44 shrink-0 text-mute max-sm:w-full">{fmtDay(d.date)}</span>
                   <span className="font-medium">{names.join(', ')}</span>
                 </li>
               ))}
             </ul>
           ) : (
-            <p className="text-[13px] text-mute">Çekiliş bu hafta başladı. Önceki haftaların kazananları burada listelenecek.</p>
+            <p className="text-[13px] text-mute">Çekiliş bugün başladı. Önceki günlerin kazananları burada listelenecek.</p>
           )}
         </section>
 
@@ -172,15 +175,20 @@ export default function DrawPage() {
           <p className="mb-3 text-[13px] text-mute">Çekilişe Dağıtım panosunda {SHIFT_LABEL[shift].toLocaleLowerCase('tr-TR')} vardiyasına atanmış herkes katılır. Diğer ekibin çekilişi için üstten vardiyayı değiştir.</p>
           <ul className="flex flex-wrap gap-1.5">
             {people.map((p) => (
-              <li key={p.name} className={clsx('chip border py-1 text-[12.5px]', revealed && winners.includes(p.name) ? 'border-brand bg-brand text-white' : 'border-line bg-white text-ink')}>
-                {p.name}
+              <li key={p.name} className={clsx('chip border py-1 text-[12.5px]',
+                revealed && winners.includes(p.name) ? 'border-brand bg-brand text-white'
+                  : doneThisRound.has(p.name) ? 'border-line bg-canvas text-mute line-through decoration-mute/60' : 'border-line bg-white text-ink')}>
+                {doneThisRound.has(p.name) && <Check size={12} className="no-underline" />}{p.name}
               </li>
             ))}
           </ul>
+          <p className="mt-2.5 text-[12.5px] text-mute">
+            Bu tur: {doneThisRound.size + (revealed ? winners.length : 0)} / {people.length} kişi çıktı. Üstü çizili olanlar herkes çıkana kadar tekrar çıkmaz.
+          </p>
           <div className="mt-4 grid gap-2 rounded-xl bg-plum-50 p-3.5 text-[13px] text-plum-900">
             <div className="flex items-center gap-1.5 font-semibold"><ShieldCheck size={16} />Neden adil?</div>
-            <p>Sonuç haftaya ve ekip listesine göre sabittir. Kim açarsa açsın, hangi cihazdan bakarsa baksın aynı iki ismi görür. Sayfayı yenilemek ya da tekrar izlemek sonucu değiştirmez.</p>
-            <p>Ekipteki herkes bir kez çıkmadan kimse ikinci kez çıkmaz. Geçen hafta çıkanlar bu hafta tekrar çıkmaz.</p>
+            <p>Sonuç güne ve ekip listesine göre sabittir. Kim açarsa açsın, hangi cihazdan bakarsa baksın aynı iki ismi görür. Sayfayı yenilemek ya da tekrar izlemek sonucu değiştirmez.</p>
+            <p>Her gün farklı iki kişi çıkar. Ekipteki herkes bir kez çıkmadan, daha önce çıkan kimse tekrar çıkmaz. Dün çıkanlar bugün asla çıkmaz.</p>
             <p className="flex gap-1.5 text-plum-700"><Info size={15} className="mt-0.5 shrink-0" />Ekibe kişi eklenir ya da çıkarılırsa sıra yeniden karılır.</p>
           </div>
         </section>

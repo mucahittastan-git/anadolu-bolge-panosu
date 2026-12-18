@@ -1,19 +1,19 @@
 /**
- * Haftalık araç indirme çekilişi.
+ * Günlük araç indirme çekilişi.
  *
- * Sonuç tarayıcıda rastgele değil, haftaya ve ekip listesine bağlı sabit bir tohumla üretilir:
- * aynı hafta herkes (her cihazda) aynı iki ismi görür, sayfayı yenileyerek ya da tekrar
- * çekerek sonuç değişmez. Pazartesi 00:00'da (İstanbul) yeni hafta başlar ve isimler yenilenir.
+ * Sonuç tarayıcıda rastgele değil, güne ve ekip listesine bağlı sabit bir tohumla üretilir:
+ * aynı gün herkes (her cihazda) aynı iki ismi görür, sayfayı yenileyerek ya da tekrar
+ * çekerek sonuç değişmez. Her gece 00:00'da (İstanbul) yeni gün başlar ve isimler yenilenir.
  *
  * Adalet kuralları:
  *  - Ekipteki herkes bir kez çıkmadan kimse ikinci kez çıkmaz (torba mantığı).
- *  - Bir önceki haftanın kazananları, mümkünse, bu hafta tekrar çıkmaz.
+ *  - Bir önceki günün kazananları, mümkünse, ertesi gün tekrar çıkmaz (yeni tura geçerken bile).
  */
 import type { Shift } from '@tms/shared';
 
-export const WINNERS_PER_WEEK = 2;
-/** Çekilişin başladığı hafta (2026 / 51. hafta, 14–20 Aralık). Geçmiş haftalar buradan itibaren sayılır. */
-const EPOCH_MONDAY = '2026-12-14';
+export const WINNERS_PER_DAY = 2;
+/** Çekilişin başladığı gün. Geçmiş günler buradan itibaren sayılır. */
+const EPOCH = '2026-12-18';
 
 const DAY = 864e5;
 const utc = (ymd: string) => Date.UTC(+ymd.slice(0, 4), +ymd.slice(5, 7) - 1, +ymd.slice(8, 10));
@@ -21,41 +21,20 @@ const ymdOf = (t: number) => new Date(t).toISOString().slice(0, 10);
 
 export const todayIstanbul = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanbul' }).format(new Date());
 
-export interface Week {
-  /** Çekiliş başlangıcından bu yana kaçıncı hafta (0 = ilk hafta) */
+export interface Day {
+  /** Çekiliş başlangıcından bu yana kaçıncı gün (0 = ilk gün) */
   index: number;
-  monday: string;
-  sunday: string;
-  isoYear: number;
-  isoWeek: number;
-  key: string;
+  date: string;
 }
 
-export function weekOf(ymd: string): Week {
-  const t = utc(ymd);
-  const dow = (new Date(t).getUTCDay() + 6) % 7; // Pazartesi = 0
-  const mon = t - dow * DAY;
-  // ISO hafta numarası: haftanın perşembesinin yılı
-  const thu = mon + 3 * DAY;
-  const isoYear = new Date(thu).getUTCFullYear();
-  const isoWeek = Math.floor((thu - Date.UTC(isoYear, 0, 1)) / DAY / 7) + 1;
-  return {
-    index: Math.round((mon - utc(EPOCH_MONDAY)) / (7 * DAY)),
-    monday: ymdOf(mon), sunday: ymdOf(mon + 6 * DAY), isoYear, isoWeek,
-    key: `${isoYear}-H${String(isoWeek).padStart(2, '0')}`,
-  };
-}
+export const dayOf = (ymd: string): Day => ({ index: Math.round((utc(ymd) - utc(EPOCH)) / DAY), date: ymd });
+export const dayByIndex = (i: number): Day => ({ index: i, date: ymdOf(utc(EPOCH) + i * DAY) });
+export const addDays = (ymd: string, n: number) => ymdOf(utc(ymd) + n * DAY);
 
-export const weekByIndex = (i: number) => weekOf(ymdOf(utc(EPOCH_MONDAY) + i * 7 * DAY));
-
-export function fmtWeekRange(w: Week) {
-  const a = new Date(w.monday + 'T12:00:00Z');
-  const b = new Date(w.sunday + 'T12:00:00Z');
-  const day = (d: Date) => d.toLocaleDateString('tr-TR', { day: 'numeric', timeZone: 'UTC' });
-  const month = (d: Date) => d.toLocaleDateString('tr-TR', { month: 'long', timeZone: 'UTC' });
-  const year = (d: Date) => d.getUTCFullYear();
-  if (month(a) === month(b)) return `${day(a)}–${day(b)} ${month(b)} ${year(b)}`;
-  return `${day(a)} ${month(a)} – ${day(b)} ${month(b)} ${year(b)}`;
+export function fmtDay(ymd: string, withYear = false) {
+  return new Date(ymd + 'T12:00:00Z').toLocaleDateString('tr-TR', {
+    day: 'numeric', month: 'long', weekday: 'long', timeZone: 'UTC', ...(withYear ? { year: 'numeric' } : {}),
+  });
 }
 
 /* ---------- tohumlu rastgelelik ---------- */
@@ -80,14 +59,14 @@ function shuffled<T>(arr: readonly T[], seed: string): T[] {
 }
 
 /**
- * Başlangıç haftasından `upto` haftasına kadar her haftanın kazananları.
+ * Başlangıç gününden `upto` gününe kadar her günün kazananları.
  * `pool` isim listesidir (sıralı verilmesi gerekmez, burada sıralanır).
  */
-export function drawWeeks(pool: readonly string[], shift: Shift, upto: number): string[][] {
+export function drawDays(pool: readonly string[], shift: Shift, upto: number): string[][] {
   const names = [...new Set(pool)].sort((a, b) => a.localeCompare(b, 'tr'));
   const out: string[][] = [];
   if (names.length === 0 || upto < 0) return out;
-  const need = Math.min(WINNERS_PER_WEEK, names.length);
+  const need = Math.min(WINNERS_PER_DAY, names.length);
   const sig = hash(names.join('|')).toString(36);
   let bag: string[] = [];
   let cycle = 0;
