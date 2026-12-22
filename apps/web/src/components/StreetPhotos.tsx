@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ExternalLink, KeyRound, Pause, Play, SkipBack, SkipForward } from 'lucide-react';
 import { distM, findPhotos, getKey, googleEmbed, googleLink, sequenceOf, setKey, yandexLink, type StreetPhoto } from '../lib/streetPhotos';
-import { Pano } from '../sanal/pano';
+import { Pano } from '../lib/pano';
 import { Loading } from './ui';
 
 /** Fotoğrafları bulur, küreye giydirir ve çekim sırasıyla oynatır */
@@ -57,31 +57,6 @@ function Controls({ t, className }: { t: Tour; className: string }) {
 }
 const Credit = ({ p }: { p: StreetPhoto }) => <>© {p.by ?? 'katkıcı'}, <a className="underline" href={p.page} target="_blank" rel="noreferrer">{p.source}</a> ({p.license})</>;
 const shot = (p: StreetPhoto) => new Date(p.at).toLocaleDateString('tr-TR', { month: 'long', year: 'numeric' });
-
-/** Kamera noktasındaki gerçek 360° fotoğraflar, tam ekran kamera görüntüsü gibi */
-export function RealView({ lat, lon, name, onMore }: { lat: number; lon: number; name: string; onMore: () => void }) {
-  const t = usePhotoTour(lat, lon, true);
-  return (
-    <div className="absolute inset-0 bg-[#120b1c] text-white">
-      <div ref={t.box} className="absolute inset-0" />
-      {t.cur && <>
-        <span className="cctv pointer-events-none absolute inset-0" />
-        <div className="absolute left-4 top-[112px] font-mono text-sm sm:top-[76px]" style={{ textShadow: '0 0 3px #000, 0 1px 2px #000' }}>
-          <div className="flex items-center gap-2"><span className="size-2 rounded-full bg-emerald-400" />GERÇEK FOTOĞRAF · {shot(t.cur)}</div>
-          <div className="mt-1">{name} · noktaya {Math.round(distM(t.cur, { lat, lon }))} m</div>
-          <div className="mt-1 font-sans text-xs opacity-90"><Credit p={t.cur} /></div>
-        </div>
-        <Controls t={t} className="bottom-[76px]" />
-      </>}
-      {(t.q.isLoading || (t.cur && !t.ready)) && <div className="absolute inset-0 grid place-items-center text-sm">Gerçek fotoğraf aranıyor…</div>}
-      {!t.q.isLoading && !t.cur && (
-        <div className="absolute inset-0 grid place-items-center p-6 text-center text-sm">
-          <div>{t.q.data?.failed.length || t.allBad ? 'Fotoğraf servisine şu an ulaşılamadı.' : 'Bu noktanın 600 m çevresinde açık lisanslı sokak fotoğrafı yok.'}<br /><button className="btn-primary mt-3" onClick={onMore}>Diğer kaynakları göster</button></div>
-        </div>
-      )}
-    </div>
-  );
-}
 
 /** Bir noktadaki gerçek sokak fotoğrafları: 360° görüntüleyici, Google ve Yandex seçenekleri */
 export function StreetPhotos({ lat, lon, heading }: { lat: number; lon: number; heading: number }) {

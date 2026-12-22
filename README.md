@@ -97,11 +97,11 @@ Overture Maps (release 2026-11-18.0): `divisions/division_area` (mahalle ve ilç
 
 `/harita`, harici servise bağlı olmayan kendi zeminini kullanır: `scripts/build_zemin.py` Overture verisinden tek bir `apps/web/src/data/zemin.pmtiles` dosyası (kara, yeşil alan, su, sokaklar, raylı hatlar, binalar, önemli yerler) ve mahalle başına yer sayılarını (`yer_ozet.json`) üretir. Dosyayı sunan sunucunun HTTP Range isteklerini desteklemesi gerekir. Seçim adreste durur: `/harita?m=<mahalle>` ya da `?d=<ilçe>`. Mor-mavi çizgiler Panoramax'taki açık lisanslı sokak fotoğraflarının geçtiği yollardır; bu katman internetten gelir.
 
-### 3D sanal görünüm ve net sınırlar
+### Mahalle dosyaları ve net sınırlar
 
-`scripts/build_3d.py`, Overture `buildings`, `transportation`, `base` ve `divisions` verisinden mahalle başına bir dosya (`apps/web/src/data/mahalle3d/`) ve ortak kenarları çakışan sınırları (`net_sinirlar.json`) üretir. Bina yerleri gerçektir; kaynakta kat sayısı olmayan binaların yüksekliği çevredeki bilinen binalardan tahmin edilir. Arazi düz kabul edilir.
+`scripts/build_3d.py`, Overture verisinden mahalle başına yol ve bina dosyası (`apps/web/src/data/mahalle3d/`; yollar haritadaki trafik renginde, binalar zemin üretiminde kullanılır) ve ortak kenarları çakışan sınırları (`net_sinirlar.json`) üretir. Kaynakta kat sayısı olmayan binaların yüksekliği tahmindir.
 
-Gerçek sokak fotoğrafları Mapillary (ücretsiz anahtar) ve Panoramax (anahtarsız) üzerinden, Google Street View ise yalnızca Google'ın gömülü görüntüleyicisiyle açılır. Anahtarlar ekrandan girilir ya da derlemede `VITE_MAPILLARY_TOKEN` ve `VITE_GOOGLE_MAPS_KEY` ile verilir; ikisi de tarayıcıda görünür, alan adıyla kısıtlanmalıdır.
+Sokak fotoğrafları (`components/StreetPhotos.tsx`) Panoramax'tan anahtarsız gelir; Mapillary ve Google Street View anahtarları ekrandan girilir ya da derlemede `VITE_MAPILLARY_TOKEN` ve `VITE_GOOGLE_MAPS_KEY` ile verilir; ikisi de tarayıcıda görünür, alan adıyla kısıtlanmalıdır.
 
 ## Sıradaki adımlar
 

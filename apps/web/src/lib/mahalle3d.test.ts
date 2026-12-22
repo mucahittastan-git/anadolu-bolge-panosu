@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
-import { decode, inPoly, junctionCams, slugOf, toLngLat, toLocal, touching } from './mahalle3d';
+import { decode, slugOf, toLngLat, toLocal, touching } from './mahalle3d';
 import { estimateLevel } from './roadTraffic';
 
 const DATA = path.resolve(__dirname, '../data');
@@ -20,12 +20,10 @@ describe('mahalle 3D verisi', () => {
     const [x, y] = toLocal(o, ...toLngLat(o, [120, -340]));
     expect(x).toBeCloseTo(120, 3); expect(y).toBeCloseTo(-340, 3);
   });
-  it('sanal kameralar mahalle içinde ve birbirinden uzak', () => {
+  it('mahalle dosyası çözülüyor', () => {
     const m = read('kadikoy-caferaga');
     expect(m.buildings.length).toBeGreaterThan(500);
-    const cams = junctionCams(m);
-    expect(cams.length).toBeGreaterThan(3);
-    for (const c of cams) expect(m.border.some((b) => inPoly(c.at, b))).toBe(true);
+    expect(m.roads.length).toBeGreaterThan(50);
   });
   it('komşular net sınırdan bulunuyor', () => {
     expect(touching(net, 'Kadıköy', 'Caferağa').map((x) => x.name)).toContain('Osmanağa');

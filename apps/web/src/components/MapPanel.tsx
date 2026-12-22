@@ -2,7 +2,7 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import clsx from 'clsx';
-import { Box, Check, ChevronRight, Copy, Pencil, Share2, X } from 'lucide-react';
+import { Check, ChevronRight, Copy, Pencil, Share2, X } from 'lucide-react';
 import { SHIFTS, SHIFT_LABEL, trLower, type Neighborhood, type Shift } from '@tms/shared';
 import type { Model } from '../api/hooks';
 import { useCameras, useDistrictTraffic } from '../api/traffic';
@@ -55,20 +55,15 @@ export function NeighborhoodPanel({ nb, models, neighbors, place, onPlace, onGo,
         </div>
         <button onClick={() => void copy('k', coord)} className="mt-2 inline-flex items-center gap-1.5 rounded-md bg-canvas px-2 py-1 text-xs font-medium tabular-nums">{coord}{copied === 'k' ? <Check size={13} className="text-emerald-600" /> : <Copy size={13} className="text-mute" />}</button>
         <div className="mt-3 flex gap-2">
-          <Link to={`/sanal?m=${nb.id}`} className="btn-primary h-11 flex-1 justify-center rounded-xl"><Box size={17} />3D gez</Link>
+          <button onClick={onEdit} className="btn-primary h-11 flex-1 justify-center rounded-xl"><Pencil size={17} />Sokaklar ve atama</button>
           <button onClick={() => void copy('l', location.href)} className="btn h-11 rounded-xl bg-canvas hover:bg-plum-50" aria-label="Bağlantıyı kopyala" title="Bağlantıyı kopyala">{copied === 'l' ? <Check size={17} className="text-emerald-600" /> : <Share2 size={17} />}</button>
-          <button onClick={onEdit} className="btn h-11 rounded-xl bg-canvas hover:bg-plum-50" aria-label="Sokak listesi ve atama" title="Sokak listesi ve atama"><Pencil size={17} /></button>
         </div>
-        <div className="mt-3 grid grid-cols-2 gap-2">
-          <button onClick={onPhoto} className="relative h-24 overflow-hidden rounded-xl bg-plum-100 text-left">
+        <div className="mt-3">
+          <button onClick={onPhoto} className="relative h-28 w-full overflow-hidden rounded-xl bg-plum-100 text-left">
             {thumb && <img src={thumb.thumb || thumb.url} alt="" className="absolute inset-0 h-full w-full object-cover" onError={(e) => { e.currentTarget.hidden = true; }} />}
             <span className="absolute inset-0 bg-gradient-to-t from-black/65 to-transparent" />
             <span className="absolute bottom-2 left-2.5 text-sm font-semibold text-white">{thumb ? 'Sokak panoraması' : photo.isLoading ? 'Aranıyor…' : 'Sokak fotoğrafı'}</span>
           </button>
-          <Link to={`/sanal?m=${nb.id}&gorunum=duvar`} className="relative h-24 overflow-hidden rounded-xl bg-plum-900">
-            <svg viewBox="0 0 160 96" className="absolute inset-0 h-full w-full" aria-hidden><rect width="160" height="96" fill="#8fb4d6" /><path d="M0 96V40h26V22h24v30h18V30h22v66zM100 96V36h20V20h22v76z" fill="#562898" /><path d="M58 96 76 50h8l22 46z" fill="#3a3a44" /><path d="M80 54v6m0 6v8m0 7v10" stroke="#fff" strokeWidth="2" /><rect x="66" y="80" width="13" height="9" rx="2" fill="#ff6000" /></svg>
-            <span className="absolute inset-0 bg-gradient-to-t from-black/65 to-transparent" /><span className="absolute bottom-2 left-2.5 text-sm font-semibold text-white">Sanal kameralar</span>
-          </Link>
         </div>
       </header>
 
