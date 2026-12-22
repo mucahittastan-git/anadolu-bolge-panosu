@@ -180,3 +180,6 @@ export const userUpdate = z.object({
   role: z.enum(ROLES).optional(),
   active: z.boolean().optional(),
 });
+
+/* ---------- Mükerrer kayıt denetimi ---------- */
+export * from './duplicates';

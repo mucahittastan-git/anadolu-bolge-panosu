@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
 import clsx from 'clsx';
 import { Trash2 } from 'lucide-react';
-import { SHIFTS, SHIFT_LABEL, type Carrier, type Region, type Shift } from '@tms/shared';
-import { useBoardActions, useModel } from '../api/hooks';
+import { findCarrierConflicts, findRegionConflict, formatPlate, SHIFTS, SHIFT_LABEL, type Carrier, type Region, type Shift } from '@tms/shared';
+import { useBoard, useBoardActions, useModel } from '../api/hooks';
 import { useCan } from '../api/auth';
 import { PALETTE } from '../lib/format';
-import { Field, Modal, ShiftIcon } from './ui';
+import { Field, Modal, ShiftIcon, Warning } from './ui';
 
 function ColorPicker({ value, onChange }: { value: string; onChange: (c: string) => void }) {
   return (
@@ -21,20 +21,25 @@ function ColorPicker({ value, onChange }: { value: string; onChange: (c: string)
 
 export function RegionDialog({ region, open, onClose }: { region?: Region | null; open: boolean; onClose: () => void }) {
   const { saveRegion, deleteRegion } = useBoardActions();
+  const board = useBoard().data;
   const [name, setName] = useState('');
   const [color, setColor] = useState(PALETTE[0]!);
-  useEffect(() => { if (open) { setName(region?.name ?? ''); setColor(region?.color ?? PALETTE[Math.floor(Math.random() * PALETTE.length)]!); } }, [open, region]);
-  const submit = async () => { await saveRegion.mutateAsync({ id: region?.id, data: { name, color } }); onClose(); };
+  useEffect(() => { if (open) { saveRegion.reset(); setName(region?.name ?? ''); setColor(region?.color ?? PALETTE[Math.floor(Math.random() * PALETTE.length)]!); } }, [open, region]);
+  const conflict = open && board ? findRegionConflict(board, name, region?.id) : null;
+  const submit = () => {
+    if (!name.trim() || conflict || saveRegion.isPending) return;
+    saveRegion.mutate({ id: region?.id, data: { name, color } }, { onSuccess: onClose });
+  };
   return (
     <Modal open={open} onClose={onClose} title={region ? 'Bölgeyi düzenle' : 'Yeni bölge'}
       footer={<>
         {region && <button className="btn-ghost text-red-600" onClick={async () => { await deleteRegion.mutateAsync(region.id); onClose(); }}><Trash2 size={16} />Sil</button>}
         <span className="flex-1" />
         <button className="btn-outline" onClick={onClose}>Vazgeç</button>
-        <button className="btn-primary" disabled={!name.trim() || saveRegion.isPending} onClick={submit}>Kaydet</button>
+        <button className="btn-primary" disabled={!name.trim() || !!conflict || saveRegion.isPending} onClick={submit}>Kaydet</button>
       </>}>
-      <form className="grid gap-4" onSubmit={(e) => { e.preventDefault(); void submit(); }}>
-        <Field label="Bölge adı"><input className="input" value={name} onChange={(e) => setName(e.target.value)} autoFocus placeholder="Örn. Kartal Sahil" /></Field>
+      <form className="grid gap-4" onSubmit={(e) => { e.preventDefault(); submit(); }}>
+        <Field label="Bölge adı" error={conflict ?? saveRegion.error?.message}><input className={clsx('input', conflict && 'border-red-500')} aria-invalid={!!conflict} value={name} onChange={(e) => setName(e.target.value)} autoFocus placeholder="Örn. Kartal Sahil" /></Field>
         <Field label="Renk"><ColorPicker value={color} onChange={setColor} /></Field>
       </form>
     </Modal>
@@ -50,6 +55,7 @@ export function CarrierDialog({ carrier, open, onClose, defaults }: {
   const [f, setF] = useState({ fullName: '', plate: '', phone: '', color: PALETTE[0]!, regionId: 0, shift: 'sabah' as Shift });
   useEffect(() => {
     if (!open) return;
+    saveCarrier.reset();
     setF({
       fullName: carrier?.fullName ?? '', plate: carrier?.plate ?? '', phone: carrier?.phone ?? '', color: carrier?.color ?? PALETTE[0]!,
       regionId: defaults?.regionId ?? model?.board.regions[0]?.id ?? 0, shift: defaults?.shift ?? 'sabah',
@@ -59,10 +65,14 @@ export function CarrierDialog({ carrier, open, onClose, defaults }: {
   const regions = model.board.regions;
   const places = carrier ? model.carrierPlaces(carrier.id) : [];
 
-  const submit = async () => {
-    const data = { fullName: f.fullName, plate: f.plate || null, phone: f.phone || null, color: f.color };
-    await saveCarrier.mutateAsync(carrier ? { id: carrier.id, data } : { data: { ...data, regionId: f.regionId || undefined, shift: f.shift } });
-    onClose();
+  const conflicts = open && edit ? findCarrierConflicts(model.board, f, carrier?.id) : [];
+  const warning = (field: 'plate' | 'phone' | 'fullName') => conflicts.find((c) => c.field === field)?.message;
+  const canSave = f.fullName.trim().length >= 2 && conflicts.length === 0 && !saveCarrier.isPending;
+
+  const submit = () => {
+    if (!canSave) return;
+    const data = { fullName: f.fullName, plate: formatPlate(f.plate), phone: f.phone || null, color: f.color };
+    saveCarrier.mutate(carrier ? { id: carrier.id, data } : { data: { ...data, regionId: f.regionId || undefined, shift: f.shift } }, { onSuccess: onClose });
   };
 
   return (
@@ -71,15 +81,18 @@ export function CarrierDialog({ carrier, open, onClose, defaults }: {
         {carrier && edit && <button className="btn-ghost text-red-600" onClick={async () => { if (confirm(`${carrier.fullName} silinsin mi? Tüm vardiya görevleri ve mahalle atamaları kalkar.`)) { await deleteCarrier.mutateAsync(carrier.id); onClose(); } }}><Trash2 size={16} />Sil</button>}
         <span className="flex-1" />
         <button className="btn-outline" onClick={onClose}>Vazgeç</button>
-        {edit && <button className="btn-primary" disabled={f.fullName.trim().length < 2 || saveCarrier.isPending} onClick={submit}>Kaydet</button>}
+        {edit && <button className="btn-primary" disabled={!canSave} onClick={submit}>Kaydet</button>}
       </>}>
-      <form className="grid gap-4" onSubmit={(e) => { e.preventDefault(); if (edit) void submit(); }}>
+      <form className="grid gap-4" onSubmit={(e) => { e.preventDefault(); if (edit) submit(); }}>
         <fieldset disabled={!edit} className="contents">
-        <Field label="Ad soyad"><input className="input" value={f.fullName} onChange={(e) => setF({ ...f, fullName: e.target.value })} autoFocus /></Field>
+        <Field label="Ad soyad" error={warning('fullName')}><input className={clsx('input', warning('fullName') && 'border-red-500')} aria-invalid={!!warning('fullName')} value={f.fullName} onChange={(e) => setF({ ...f, fullName: e.target.value })} autoFocus /></Field>
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Plaka"><input className="input uppercase" value={f.plate} onChange={(e) => setF({ ...f, plate: e.target.value.toLocaleUpperCase('tr') })} placeholder="34 ABC 123" /></Field>
-          <Field label="Telefon"><input className="input" type="tel" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} placeholder="05xx xxx xx xx" /></Field>
+          <Field label="Plaka"><input className={clsx('input uppercase', warning('plate') && 'border-red-500')} aria-invalid={!!warning('plate')} value={f.plate} onChange={(e) => setF({ ...f, plate: e.target.value.toLocaleUpperCase('tr') })} placeholder="34 ABC 123" /></Field>
+          <Field label="Telefon"><input className={clsx('input', warning('phone') && 'border-red-500')} aria-invalid={!!warning('phone')} type="tel" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} placeholder="05xx xxx xx xx" /></Field>
         </div>
+        {warning('plate') && <Warning>{warning('plate')}</Warning>}
+        {warning('phone') && <Warning>{warning('phone')}</Warning>}
+        {conflicts.length === 0 && saveCarrier.error && <Warning>{saveCarrier.error.message}</Warning>}
         <Field label="Kart rengi"><ColorPicker value={f.color} onChange={(color) => setF({ ...f, color })} /></Field>
         {!carrier && (
           <div className="grid grid-cols-2 gap-3">

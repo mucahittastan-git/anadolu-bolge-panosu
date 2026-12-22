@@ -1,6 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import clsx from 'clsx';
-import { X } from 'lucide-react';
+import { TriangleAlert, X } from 'lucide-react';
 import { initials, type Shift } from '@tms/shared';
 import { Moon, Sun } from 'lucide-react';
 
@@ -48,12 +48,20 @@ export function Modal({ open, onClose, title, children, footer, wide }: {
   );
 }
 
-export function Field({ label, children, hint }: { label: string; children: ReactNode; hint?: string }) {
+export function Warning({ children }: { children: ReactNode }) {
+  return (
+    <span role="alert" className="flex items-start gap-1.5 rounded-lg border border-red-200 bg-red-50 px-2.5 py-2 text-[13px] font-medium text-red-700">
+      <TriangleAlert size={15} className="mt-0.5 shrink-0" />{children}
+    </span>
+  );
+}
+
+export function Field({ label, children, hint, error }: { label: string; children: ReactNode; hint?: string; error?: string | null }) {
   return (
     <label className="grid gap-1.5 text-sm">
       <span className="font-medium">{label}</span>
       {children}
-      {hint && <span className="text-xs text-mute">{hint}</span>}
+      {error ? <Warning>{error}</Warning> : hint && <span className="text-xs text-mute">{hint}</span>}
     </label>
   );
 }
