@@ -6,7 +6,7 @@
  */
 export interface StreetPhoto {
   id: string; source: 'Mapillary' | 'Panoramax'; pano: boolean; lat: number; lon: number; heading: number;
-  url: string; thumb: string; at: number; sequence: string; by?: string; page: string;
+  url: string; thumb: string; at: number; sequence: string; by?: string; page: string; license: string;
 }
 
 const KEY = { mapillary: 'tms.mapillary', google: 'tms.googleMaps' } as const;
@@ -32,30 +32,41 @@ export interface MlyImage {
 }
 export const fromMapillary = (x: MlyImage): StreetPhoto => {
   const [lon, lat] = (x.computed_geometry ?? x.geometry).coordinates;
-  return { id: 'm' + x.id, source: 'Mapillary', pano: !!x.is_pano, lat, lon, heading: x.computed_compass_angle ?? x.compass_angle ?? 0, url: x.thumb_2048_url ?? '', thumb: x.thumb_256_url ?? '', at: x.captured_at, sequence: x.sequence, by: x.creator?.username, page: `https://www.mapillary.com/app/?pKey=${x.id}&focus=photo` };
+  return { id: 'm' + x.id, source: 'Mapillary', pano: !!x.is_pano, lat, lon, heading: x.computed_compass_angle ?? x.compass_angle ?? 0, url: x.thumb_2048_url ?? '', thumb: x.thumb_256_url ?? '', at: x.captured_at, sequence: x.sequence, by: x.creator?.username, page: `https://www.mapillary.com/app/?pKey=${x.id}&focus=photo`, license: 'CC BY-SA' };
 };
 export interface PnxItem {
   id: string; collection?: string; geometry: { coordinates: [number, number] };
   properties: { datetime: string; 'view:azimuth'?: number; 'pers:interior_orientation'?: { field_of_view?: number }; 'geovisio:producer'?: string };
   assets: Record<string, { href: string } | undefined>;
+  links?: { rel: string; href: string }[];
 }
 export const fromPanoramax = (x: PnxItem): StreetPhoto => {
   const [lon, lat] = x.geometry.coordinates;
-  return { id: 'p' + x.id, source: 'Panoramax', pano: x.properties['pers:interior_orientation']?.field_of_view === 360, lat, lon, heading: x.properties['view:azimuth'] ?? 0, url: (x.assets.sd ?? x.assets.hd)?.href ?? '', thumb: x.assets.thumb?.href ?? '', at: Date.parse(x.properties.datetime), sequence: x.collection ?? x.id, by: x.properties['geovisio:producer'], page: `https://api.panoramax.xyz/?focus=pic&pic=${x.id}` };
+  return { id: 'p' + x.id, source: 'Panoramax', pano: x.properties['pers:interior_orientation']?.field_of_view === 360, lat, lon, heading: x.properties['view:azimuth'] ?? 0, url: (x.assets.sd ?? x.assets.hd)?.href ?? '', thumb: x.assets.thumb?.href ?? '', at: Date.parse(x.properties.datetime), sequence: x.collection ?? x.id, by: x.properties['geovisio:producer'], page: `https://api.panoramax.xyz/?focus=pic&pic=${x.id}`, license: x.links?.find((l) => l.rel === 'license')?.href.match(/by-sa/i) ? 'CC BY-SA' : 'açık lisans' };
 };
 
 export interface PhotoResult { photos: StreetPhoto[]; failed: string[] }
 
 /** Noktanın çevresindeki fotoğraflar; 360° olanlar ve yakın olanlar önde */
-export async function findPhotos(lat: number, lon: number, radius = 180): Promise<PhotoResult> {
+async function photosWithin(lat: number, lon: number, radius: number): Promise<PhotoResult> {
   const token = getKey('mapillary'), bbox = bboxAround(lat, lon, radius), failed: string[] = [];
   const mly = token ? json<{ data: MlyImage[] }>(`https://graph.mapillary.com/images?access_token=${encodeURIComponent(token)}&bbox=${bbox}&limit=300&fields=id,is_pano,compass_angle,computed_compass_angle,captured_at,sequence,geometry,computed_geometry,thumb_2048_url,thumb_256_url,creator`)
     .then((r) => r.data.map(fromMapillary)).catch(() => { failed.push('Mapillary'); return []; }) : Promise.resolve([]);
-  const pnx = json<{ features: PnxItem[] }>(`https://api.panoramax.xyz/api/search?bbox=${bbox}&limit=200`)
+  const pnx = json<{ features: PnxItem[] }>(`https://api.panoramax.xyz/api/search?bbox=${bbox}&limit=300`)
     .then((r) => r.features.map(fromPanoramax)).catch(() => { failed.push('Panoramax'); return []; });
   const all = (await Promise.all([mly, pnx])).flat().filter((p) => p.url);
   const here = { lat, lon };
-  return { failed, photos: all.sort((a, b) => Number(b.pano) - Number(a.pano) || distM(a, here) - distM(b, here)) };
+  return { failed, photos: all.sort((x, y) => Number(y.pano) - Number(x.pano) || distM(x, here) - distM(y, here)) };
+}
+/** Yakından başlar; 360° fotoğraf çıkmazsa çemberi büyütür */
+export async function findPhotos(lat: number, lon: number): Promise<PhotoResult> {
+  let last: PhotoResult = { photos: [], failed: [] };
+  for (const r of [70, 200, 600]) {
+    const now = await photosWithin(lat, lon, r);
+    if (now.photos.length || !last.photos.length) last = now;
+    if (now.photos.some((p) => p.pano) || now.failed.includes('Panoramax')) break;
+  }
+  return last;
 }
 
 /** Seçilen fotoğrafla aynı çekim turundakiler, çekim sırasıyla: art arda oynatınca sokakta ilerlenir */

@@ -5,36 +5,92 @@ import { distM, findPhotos, getKey, googleEmbed, googleLink, sequenceOf, setKey,
 import { Pano } from '../sanal/pano';
 import { Loading } from './ui';
 
-/** Bir noktadaki gerçek sokak fotoğrafları: 360° görüntüleyici ve art arda oynatma */
-export function StreetPhotos({ lat, lon, heading }: { lat: number; lon: number; heading: number }) {
-  const qc = useQueryClient();
-  const google = getKey('google'), token = getKey('mapillary');
-  const [tab, setTab] = useState<'acik' | 'google'>(google ? 'google' : 'acik');
+/** Fotoğrafları bulur, küreye giydirir ve çekim sırasıyla oynatır */
+function usePhotoTour(lat: number, lon: number, on: boolean) {
+  const token = getKey('mapillary');
   const q = useQuery({ queryKey: ['sokak-foto', lat.toFixed(5), lon.toFixed(5), !!token], queryFn: () => findPhotos(lat, lon), staleTime: 10 * 60_000, retry: 0 });
   const [sel, setSel] = useState<StreetPhoto | null>(null);
+  const [bad, setBad] = useState<ReadonlySet<string>>(new Set());
   const [play, setPlay] = useState(true);
-  const [err, setErr] = useState(false);
-  const [keys, setKeys] = useState(false);
+  const [ready, setReady] = useState('');
   const box = useRef<HTMLDivElement>(null);
   const pano = useRef<Pano | null>(null);
-  const photos = q.data?.photos ?? [];
-  const cur = sel && photos.some((p) => p.id === sel.id) ? sel : photos[0] ?? null;
+  // Açılmayan fotoğraflar listeden düşer, sıradaki denenir
+  const photos = useMemo(() => (q.data?.photos ?? []).filter((p) => !bad.has(p.id)), [q.data, bad]);
+  const cur = photos.find((p) => p.id === sel?.id) ?? photos[0] ?? null;
   const seq = useMemo(() => (cur ? sequenceOf(photos, cur) : []), [cur, photos]);
   const at = cur ? seq.findIndex((x) => x.id === cur.id) : -1;
   const go = (d: number) => { if (seq.length) setSel(seq[(at + d + seq.length) % seq.length]!); };
-
-  const show = tab === 'acik' && !!cur;
+  const show = on && !!cur;
   useEffect(() => {
     if (!show || !box.current) return;
     const p = new Pano(box.current); pano.current = p;
     return () => { p.dispose(); pano.current = null; };
-  }, [show]);
-  useEffect(() => { if (show && cur) { setErr(false); pano.current?.show(cur.url, cur.heading, cur.pano, heading).catch(() => setErr(true)); } }, [show, cur, heading]);
+  }, [show, lat, lon]);
   useEffect(() => {
-    if (!play || !show || seq.length < 2) return;
-    const h = setTimeout(() => go(1), 3200);
+    if (!show || !cur) return;
+    let live = true;
+    pano.current?.show(cur.url, cur.heading, cur.pano, cur.heading).then(() => { if (live) setReady(cur.id); }).catch(() => { if (live) setBad((b) => new Set(b).add(cur.id)); });
+    return () => { live = false; };
+  }, [show, cur]);
+  // Tur oynarken çekim yönünde ilerlenir; durunca görüntü yavaşça çevreye döner
+  useEffect(() => { if (pano.current) pano.current.autoRotate = !play || seq.length < 2; });
+  useEffect(() => {
+    if (!play || !show || seq.length < 2 || ready !== cur?.id) return;
+    const h = setTimeout(() => go(1), 2600);
     return () => clearTimeout(h);
   });
+  return { q, photos, cur, seq, at, go, play, setPlay, setSel, box, ready: ready !== '', token, allBad: !!q.data?.photos.length && !photos.length };
+}
+type Tour = ReturnType<typeof usePhotoTour>;
+
+function Controls({ t, className }: { t: Tour; className: string }) {
+  if (t.seq.length < 2) return null;
+  return (
+    <div className={`absolute left-1/2 flex -translate-x-1/2 items-center gap-1 rounded-full bg-black/70 px-2 py-1 text-white ${className}`}>
+      <button className="p-1.5" aria-label="Önceki" onClick={() => { t.setPlay(false); t.go(-1); }}><SkipBack size={16} /></button>
+      <button className="p-1.5" aria-label={t.play ? 'Durdur' : 'Oynat'} onClick={() => t.setPlay(!t.play)}>{t.play ? <Pause size={18} /> : <Play size={18} />}</button>
+      <button className="p-1.5" aria-label="Sonraki" onClick={() => { t.setPlay(false); t.go(1); }}><SkipForward size={16} /></button>
+      <span className="px-1 text-xs tabular-nums">{t.at + 1}/{t.seq.length}</span>
+    </div>
+  );
+}
+const Credit = ({ p }: { p: StreetPhoto }) => <>© {p.by ?? 'katkıcı'}, <a className="underline" href={p.page} target="_blank" rel="noreferrer">{p.source}</a> ({p.license})</>;
+const shot = (p: StreetPhoto) => new Date(p.at).toLocaleDateString('tr-TR', { month: 'long', year: 'numeric' });
+
+/** Kamera noktasındaki gerçek 360° fotoğraflar, tam ekran kamera görüntüsü gibi */
+export function RealView({ lat, lon, name, onMore }: { lat: number; lon: number; name: string; onMore: () => void }) {
+  const t = usePhotoTour(lat, lon, true);
+  return (
+    <div className="absolute inset-0 bg-[#120b1c] text-white">
+      <div ref={t.box} className="absolute inset-0" />
+      {t.cur && <>
+        <span className="cctv pointer-events-none absolute inset-0" />
+        <div className="absolute left-4 top-[112px] font-mono text-sm sm:top-[76px]" style={{ textShadow: '0 0 3px #000, 0 1px 2px #000' }}>
+          <div className="flex items-center gap-2"><span className="size-2 rounded-full bg-emerald-400" />GERÇEK FOTOĞRAF · {shot(t.cur)}</div>
+          <div className="mt-1">{name} · noktaya {Math.round(distM(t.cur, { lat, lon }))} m</div>
+          <div className="mt-1 font-sans text-xs opacity-90"><Credit p={t.cur} /></div>
+        </div>
+        <Controls t={t} className="bottom-[76px]" />
+      </>}
+      {(t.q.isLoading || (t.cur && !t.ready)) && <div className="absolute inset-0 grid place-items-center text-sm">Gerçek fotoğraf aranıyor…</div>}
+      {!t.q.isLoading && !t.cur && (
+        <div className="absolute inset-0 grid place-items-center p-6 text-center text-sm">
+          <div>{t.q.data?.failed.length || t.allBad ? 'Fotoğraf servisine şu an ulaşılamadı.' : 'Bu noktanın 600 m çevresinde açık lisanslı sokak fotoğrafı yok.'}<br /><button className="btn-primary mt-3" onClick={onMore}>Diğer kaynakları göster</button></div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Bir noktadaki gerçek sokak fotoğrafları: 360° görüntüleyici, Google ve Yandex seçenekleri */
+export function StreetPhotos({ lat, lon, heading }: { lat: number; lon: number; heading: number }) {
+  const qc = useQueryClient();
+  const google = getKey('google');
+  const [tab, setTab] = useState<'acik' | 'google'>('acik');
+  const [keys, setKeys] = useState(false);
+  const t = usePhotoTour(lat, lon, tab === 'acik');
+  const { q, photos, cur, box, token, setSel, setPlay } = t;
 
   return (
     <div className="space-y-3">
@@ -52,16 +108,8 @@ export function StreetPhotos({ lat, lon, heading }: { lat: number; lon: number; 
         <>
           <div className="relative aspect-video overflow-hidden rounded-xl bg-black">
             <div ref={box} className="absolute inset-0" />
-            <span className="absolute left-2 top-2 rounded bg-black/70 px-2 py-0.5 text-[11px] font-medium text-white">Gerçek fotoğraf · {new Date(cur.at).toLocaleDateString('tr-TR', { month: 'long', year: 'numeric' })} · {Math.round(distM(cur, { lat, lon }))} m</span>
-            {err && <div className="absolute inset-0 grid place-items-center text-sm text-white">Fotoğraf yüklenemedi</div>}
-            {seq.length > 1 && (
-              <div className="absolute bottom-2 left-1/2 flex -translate-x-1/2 items-center gap-1 rounded-full bg-black/70 px-2 py-1 text-white">
-                <button className="p-1.5" aria-label="Önceki" onClick={() => { setPlay(false); go(-1); }}><SkipBack size={16} /></button>
-                <button className="p-1.5" aria-label={play ? 'Durdur' : 'Oynat'} onClick={() => setPlay(!play)}>{play ? <Pause size={18} /> : <Play size={18} />}</button>
-                <button className="p-1.5" aria-label="Sonraki" onClick={() => { setPlay(false); go(1); }}><SkipForward size={16} /></button>
-                <span className="px-1 text-xs tabular-nums">{at + 1}/{seq.length}</span>
-              </div>
-            )}
+            <span className="absolute left-2 top-2 rounded bg-black/70 px-2 py-0.5 text-[11px] font-medium text-white">Gerçek fotoğraf · {shot(cur)} · {Math.round(distM(cur, { lat, lon }))} m</span>
+            <Controls t={t} className="bottom-2" />
           </div>
           <div className="flex gap-1.5 overflow-x-auto pb-1">
             {photos.slice(0, 30).map((p) => (
@@ -70,11 +118,11 @@ export function StreetPhotos({ lat, lon, heading }: { lat: number; lon: number; 
               </button>
             ))}
           </div>
-          <p className="text-xs text-mute">© {cur.by ?? 'katkıcı'}, <a className="underline" href={cur.page} target="_blank" rel="noreferrer">{cur.source}</a>{cur.source === 'Mapillary' && ' (CC BY-SA)'}</p>
+          <p className="text-xs text-mute"><Credit p={cur} /></p>
         </>
       ) : (
         <div className="grid aspect-video place-items-center rounded-xl bg-canvas p-6 text-center text-sm text-mute">
-          <div>{q.data?.failed.length ? `${q.data.failed.join(' ve ')} servisine ulaşılamadı.` : 'Bu noktanın 180 m çevresinde açık lisanslı fotoğraf bulunamadı.'}
+          <div>{q.data?.failed.length ? `${q.data.failed.join(' ve ')} servisine ulaşılamadı.` : 'Bu noktanın 600 m çevresinde açık lisanslı fotoğraf bulunamadı.'}
             {!token && <><br />Mapillary anahtarı eklenince çok daha fazla fotoğraf aranır. <button className="text-plum underline" onClick={() => setKeys(true)}>Anahtar ekle</button></>}</div>
         </div>
       )}

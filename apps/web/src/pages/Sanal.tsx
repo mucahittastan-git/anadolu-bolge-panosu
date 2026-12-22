@@ -2,24 +2,25 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import clsx from 'clsx';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowUp, Camera as CameraIcon, Footprints, Glasses, Grid2x2, Image as ImageIcon, Map as MapIcon, Moon, Orbit, Sun, Video } from 'lucide-react';
+import { ArrowUp, Camera as CameraIcon, Footprints, Glasses, Grid2x2, Image as ImageIcon, KeyRound, Map as MapIcon, Moon, Orbit, Sun, Video } from 'lucide-react';
 import type { FeatureCollection, Geometry } from 'geojson';
 import { useGeo, useNeighborhoods } from '../api/hooks';
 import { useMahalle3D, useNetBorders } from '../api/mahalle3d';
 import { useCameras } from '../api/traffic';
-import { inPoly, junctionCams, loadMahalle3D, toLocal, touching, type CamSpot, type Pt } from '../lib/mahalle3d';
+import { inPoly, junctionCams, loadMahalle3D, toLngLat, toLocal, touching, type CamSpot, type Pt } from '../lib/mahalle3d';
 import { estimate, liveTraffic } from '../lib/roadTraffic';
 import { LEVELS, type Camera } from '../lib/traffic';
 import { City, type ViewMode } from '../sanal/city';
 import { CameraPlayer } from '../components/CameraView';
 import { PlaceSearch } from '../components/PlaceSearch';
-import { StreetPhotos } from '../components/StreetPhotos';
+import { RealView, StreetPhotos } from '../components/StreetPhotos';
 import { Loading, Modal } from '../components/ui';
 
 const MODES: { k: ViewMode; label: string; icon: ReactNode }[] = [
   { k: 'drone', label: 'Kuş bakışı', icon: <Orbit size={16} /> },
   { k: 'yuru', label: 'Sokakta gez', icon: <Footprints size={16} /> },
   { k: 'kamera', label: 'Kamera', icon: <Video size={16} /> },
+  { k: 'gercek', label: 'Gerçek görüntü', icon: <ImageIcon size={16} /> },
   { k: 'duvar', label: 'Kamera duvarı', icon: <Grid2x2 size={16} /> },
 ];
 const DEFAULT = { d: 'Kadıköy', n: 'Caferağa' };
@@ -116,7 +117,7 @@ export default function SanalPage() {
   useEffect(() => { if (ready) city.current!.tiles = wall.map((c) => ({ id: c.id, rect: () => tiles.current.get(c.id)?.getBoundingClientRect() })); });
 
   const pickNb = (id: number) => { setActive(null); setMode('drone'); setParams({ m: String(id) }); };
-  const openPhoto = () => { const p = city.current?.position(); if (p) setPhoto({ ...p, name: mode === 'kamera' ? cams.find((c) => c.id === active)?.name ?? '' : nb?.name ?? '' }); };
+  const openPhoto = () => { const p = city.current?.position(); if (p) setPhoto({ ...p, name: mode === 'kamera' || mode === 'gercek' ? cams.find((c) => c.id === active)?.name ?? '' : nb?.name ?? '' }); };
   const cur = cams.find((c) => c.id === active);
 
   if (!nbs.data || (!nb && net.isLoading)) return <Loading />;
@@ -142,6 +143,11 @@ export default function SanalPage() {
       )}
       {mode === 'kamera' && cur && <div className="pointer-events-none absolute inset-0"><CctvOverlay name={cur.name} no={cams.indexOf(cur) + 1} /></div>}
 
+      {mode === 'gercek' && cur && data.data && (() => {
+        const [lo, la] = toLngLat(data.data.origin, cur.at);
+        return <RealView key={cur.id} lat={la} lon={lo} name={cur.name} onMore={openPhoto} />;
+      })()}
+
       <div className="absolute left-3 right-3 top-3 z-20 flex flex-wrap items-center gap-2">
         <div className="flex items-center gap-2 rounded-xl border border-line bg-white/95 p-1.5 shadow-sm">
           <PlaceSearch className="w-44 sm:w-56" neighborhoods={nbs.data} value={q} onChange={setQ} onPick={(p) => pickNb(p.id)} />
@@ -152,7 +158,7 @@ export default function SanalPage() {
         </div>
         <div className="ml-auto flex gap-0.5 rounded-xl border border-line bg-white/95 p-1 shadow-sm">
           <button className="btn-ghost px-2.5" onClick={() => setNight(!night)} aria-label={night ? 'Gündüze geç' : 'Geceye geç'}>{night ? <Sun size={16} /> : <Moon size={16} />}</button>
-          <button className="btn-ghost px-2.5" onClick={openPhoto}><ImageIcon size={16} /><span className="max-sm:sr-only">Gerçek fotoğraf</span></button>
+          <button className="btn-ghost px-2.5" onClick={openPhoto}><KeyRound size={16} /><span className="max-xl:sr-only">Google / Yandex</span></button>
           {vr && <button className="btn-ghost px-2.5" onClick={() => void city.current?.enterVr()}><Glasses size={16} />VR</button>}
         </div>
       </div>
@@ -175,7 +181,7 @@ export default function SanalPage() {
         <button aria-label="İlerle" className="absolute bottom-6 right-6 z-10 grid size-16 select-none place-items-center rounded-full bg-white/90 shadow-lg active:bg-brand active:text-white sm:hidden"
           onPointerDown={() => { if (city.current) city.current.forward = 1; }} onPointerUp={() => { if (city.current) city.current.forward = 0; }} onPointerCancel={() => { if (city.current) city.current.forward = 0; }} onContextMenu={(e) => e.preventDefault()}><ArrowUp size={28} /></button>
       </>}
-      {mode === 'kamera' && cur && (
+      {(mode === 'kamera' || mode === 'gercek') && cur && (
         <div className="absolute inset-x-3 bottom-3 z-10 flex items-end gap-2">
           <div className="flex gap-1.5 overflow-x-auto rounded-xl bg-black/55 p-1.5">
             {cams.map((c, i) => <button key={c.id} onClick={() => setActive(c.id)} className={clsx('shrink-0 rounded-lg px-3 py-1.5 text-left text-xs text-white', c.id === active ? 'bg-brand' : 'hover:bg-white/15')}><CameraIcon size={12} className="mr-1 inline" />{i + 1}. {c.name}</button>)}

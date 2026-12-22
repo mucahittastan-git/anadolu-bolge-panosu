@@ -6,7 +6,7 @@ import { buildingsGeometry, flatPolygons, parts, ribbons, rnd } from './geometry
 import { borderMaterial, facadeMaterial, leafMaterial, poolMaterial, roadMaterial, shared, skyMaterial, trafficMaterial } from './materials';
 import { CYCLE, HALF, isGreen, Traffic } from './traffic';
 
-export type ViewMode = 'drone' | 'yuru' | 'kamera' | 'duvar';
+export type ViewMode = 'drone' | 'yuru' | 'kamera' | 'duvar' | 'gercek';
 export interface CityOptions { onPick?: (camId: string) => void }
 
 const GREENS = ['#7fae62', '#5b8a4c', '#8aa77b', '#6fa287'];
@@ -389,7 +389,7 @@ export class City {
   }
   /** Bulunulan noktanın enlem/boylamı (gerçek fotoğraf aramak için) */
   position(): { lon: number; lat: number; heading: number } {
-    const c = this.mode === 'kamera' ? this.cams.find((x) => x.id === this.active) : undefined;
+    const c = this.mode === 'kamera' || this.mode === 'gercek' ? this.cams.find((x) => x.id === this.active) : undefined;
     const p: Pt = c ? c.at : this.mode === 'yuru' ? [this.walkPos.x, -this.walkPos.z] : [this.orbit.target.x, -this.orbit.target.z];
     const [lon, lat] = toLngLat(this.m.origin, p);
     const math = c ? c.heading : this.mode === 'yuru' ? this.look.yaw + Math.PI / 2 : 0;
@@ -479,6 +479,7 @@ export class City {
   render() {
     const r = this.renderer, t = shared.time.value;
     if (r.xr.isPresenting) { this.dots(false); this.shadowAt(this.rig.position.x, this.rig.position.z, 160); r.render(this.scene, this.main); return; }
+    if (this.mode === 'gercek') return; // ekranı fotoğraf kaplar
     this.dots(this.mode === 'drone');
     // Renkli yoğunluk katmanı haritaya özgü; sokak ve kamera görüntüsü doğal kalır
     this.flow!.visible = this.flowOn && this.mode === 'drone';
