@@ -74,7 +74,6 @@ export default function MapPage() {
   const [mode, setMode] = useState<Mode>('harita');
   const [pano, setPano] = useState(true);
   const [traffic, setTraffic] = useState(false);
-  const [tilt, setTilt] = useState(false);
   const [focus, setFocus] = useState<number | null>(null);
   const [place, setPlace] = useState<PlaceKind | null>(null);
   const [hover, setHover] = useState<number | null>(null);
@@ -93,15 +92,16 @@ export default function MapPage() {
   useEffect(() => {
     if (!ready || map.current || !el.current) return;
     const mp = new maplibregl.Map({
-      container: el.current, style: baseStyle(), bounds: bboxOf(districts), fitBoundsOptions: { padding: pad() }, maxBounds: [[28.35, 40.5], [30.25, 41.6]], minZoom: 8.5, maxZoom: 19, maxPitch: 65, attributionControl: false,
+      container: el.current, style: baseStyle(), bounds: bboxOf(districts), fitBoundsOptions: { padding: pad() }, maxBounds: [[28.35, 40.5], [30.25, 41.6]], minZoom: 8.5, maxZoom: 19, maxPitch: 0, dragRotate: false, pitchWithRotate: false, attributionControl: false,
     });
     map.current = mp;
     if (import.meta.env.DEV) (window as unknown as { __map: maplibregl.Map }).__map = mp;
-    mp.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'bottom-right');
+    mp.touchZoomRotate.disableRotation();
+    mp.keyboard.disableRotation();
+    mp.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right');
     mp.addControl(new maplibregl.ScaleControl({ maxWidth: 90 }), 'bottom-right');
     mp.on('load', () => {
       addPlaceIcons(mp);
-      mp.setLight({ anchor: 'viewport', color: '#fff', intensity: 0.22, position: [1.3, 200, 35] });
       mp.addSource('nb', { type: 'geojson', data: nbs, promoteId: 'id' });
       mp.addSource('districts', { type: 'geojson', data: districts, promoteId: 'id' });
       mp.addSource('sel', { type: 'geojson', data: EMPTY });
@@ -121,7 +121,6 @@ export default function MapPage() {
       mp.addLayer({ id: 'district-line', type: 'line', source: 'districts', layout: round, paint: { 'line-color': '#6a4a9c', 'line-width': ['interpolate', ['linear'], ['zoom'], 9, 1.2, 14, 2.4] } });
       mp.addLayer({ id: 'nb-hover', type: 'fill', source: 'nb', paint: { 'fill-color': RED, 'fill-opacity': ['case', ['boolean', ['feature-state', 'hover'], false], 0.1, 0] } });
       mp.addLayer({ id: 'sel-fill', type: 'fill', source: 'sel', paint: { 'fill-color': RED, 'fill-opacity': 0.2 } });
-      mp.addLayer({ id: 'bina-3d', type: 'fill-extrusion', source: 'zemin', 'source-layer': 'bina', minzoom: 14, layout: { visibility: 'none' }, paint: { 'fill-extrusion-color': ['match', ['get', 'k'], 1, '#d4d0de', 2, '#efd9bd', 3, '#bfd6da', '#eae5dd'], 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-opacity': 0.92 } });
       mp.addLayer({ id: 'sel-casing', type: 'line', source: 'sel-line', layout: round, paint: { 'line-color': '#fff', 'line-width': 7, 'line-opacity': 0.9 } });
       mp.addLayer({ id: 'sel-line', type: 'line', source: 'sel-line', layout: round, paint: { 'line-width': 3.4, 'line-gradient': ['step', ['line-progress'], RED, 1, RED] } });
       for (const l of labelLayers()) mp.addLayer(l);
@@ -155,7 +154,7 @@ export default function MapPage() {
     const w = el.current?.clientWidth ?? 1000, h = el.current?.clientHeight ?? 700;
     return w > 860 ? { top: 70, bottom: 50, left: 430, right: 70 } : { top: 70, bottom: h * 0.46 + 20, left: 26, right: 26 };
   }
-  const fit = (features: GeoJSON.Feature[], duration = 900) => { if (features.length) map.current?.fitBounds(bboxOf({ type: 'FeatureCollection', features }), { padding: pad(), maxZoom: 16, duration, pitch: tilt ? 55 : 0 }); };
+  const fit = (features: GeoJSON.Feature[], duration = 900) => { if (features.length) map.current?.fitBounds(bboxOf({ type: 'FeatureCollection', features }), { padding: pad(), maxZoom: 16, duration }); };
 
   /* Bölge renkleri */
   useEffect(() => {
@@ -216,15 +215,6 @@ export default function MapPage() {
   }, [loaded, place, selNb]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => { if (loaded) map.current?.setLayoutProperty('pano', 'visibility', pano ? 'visible' : 'none'); }, [loaded, pano]);
-  const tilted = useRef(false);
-  useEffect(() => {
-    const mp = map.current;
-    // Açılışta seçime yaklaşan hareketi kesmemek için yalnızca değişince çalışır
-    if (!loaded || !mp || tilted.current === tilt) return;
-    tilted.current = tilt;
-    mp.setLayoutProperty('bina-3d', 'visibility', tilt ? 'visible' : 'none');
-    mp.easeTo({ pitch: tilt ? 55 : 0, bearing: tilt ? -18 : 0, ...(tilt && mp.getZoom() < 15 ? { zoom: 15.3 } : {}), duration: 900 });
-  }, [loaded, tilt]);
   useEffect(() => {
     if (!loaded) return;
     const d = detail.data, src = map.current!.getSource('trafik') as GeoJSONSource;
@@ -271,7 +261,6 @@ export default function MapPage() {
         </div>
         <div className="flex rounded-xl bg-white p-1 shadow-lg">
           {toggles.filter((t) => t.show).map((t) => <button key={t.k} aria-pressed={t.on} title={t.label} onClick={t.set} className={clsx('inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-sm', t.on ? 'bg-[#eceefe] font-semibold text-[#3d46d8]' : 'hover:bg-plum-50')}>{t.icon}<span className="max-[1100px]:sr-only">{t.label}</span></button>)}
-          <button aria-pressed={tilt} onClick={() => setTilt(!tilt)} className={clsx('h-8 rounded-lg px-3 text-sm font-semibold', tilt ? 'bg-[#eceefe] text-[#3d46d8]' : 'hover:bg-plum-50')}>3D</button>
         </div>
       </div>
 
