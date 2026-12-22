@@ -8,9 +8,12 @@ import type { Model } from '../api/hooks';
 import { useDistrictTraffic } from '../api/traffic';
 import { statusOf } from '../lib/traffic';
 import { fmt, fmt1 } from '../lib/format';
+import { useMahalle3D } from '../api/mahalle3d';
+import { nearestRoad } from '../lib/mahalle3d';
 import { findPhotos } from '../lib/streetPhotos';
 import { PLACES, type PlaceKind } from '../lib/mapStyle';
 import ozetUrl from '../data/yer_ozet.json?url';
+import { StreetLinks } from './StreetLinks';
 import { Avatar, Dot, ShiftIcon } from './ui';
 
 export function PlaceIcon({ kind, size = 44 }: { kind: PlaceKind; size?: number }) {
@@ -42,6 +45,8 @@ export function NeighborhoodPanel({ nb, models, neighbors, place, onPlace, onGo,
   const copy = async (k: string, v: string) => { try { await navigator.clipboard.writeText(v); setCopied(k); setTimeout(() => setCopied(''), 1600); } catch { /* pano izni yok */ } };
   const photo = useQuery({ queryKey: ['mahalle-foto', nb.id], queryFn: () => findPhotos(nb.lat, nb.lon), staleTime: Infinity, retry: 0 });
   const thumb = photo.data?.photos[0];
+  const roads = useMahalle3D(nb);
+  const street = useMemo(() => (roads.data ? nearestRoad(roads.data, nb.lon, nb.lat) : nb), [roads.data, nb]);
   const counts = useQuery({ queryKey: ['yer-ozet'], queryFn: async () => (await fetch(ozetUrl)).json() as Promise<Record<string, Partial<Record<PlaceKind, number>>>>, staleTime: Infinity });
   const c = counts.data?.[`${nb.districtName}|${nb.name}`];
   const coord = `${nb.lat.toFixed(6)}, ${nb.lon.toFixed(6)}`;
@@ -64,6 +69,8 @@ export function NeighborhoodPanel({ nb, models, neighbors, place, onPlace, onGo,
             <span className="absolute inset-0 bg-gradient-to-t from-black/65 to-transparent" />
             <span className="absolute bottom-2 left-2.5 text-sm font-semibold text-white">{thumb ? 'Sokak panoraması' : photo.isLoading ? 'Aranıyor…' : 'Sokak fotoğrafı'}</span>
           </button>
+          <div className="mt-2"><StreetLinks lat={street.lat} lon={street.lon} /></div>
+          <p className="mt-1.5 text-xs text-mute">Başka bir sokak için haritada o sokağa tıklayın.</p>
         </div>
       </header>
 

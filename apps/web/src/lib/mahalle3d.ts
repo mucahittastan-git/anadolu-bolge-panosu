@@ -55,6 +55,23 @@ const mLon = (lat: number) => 111_320 * Math.cos((lat * Math.PI) / 180);
 export const toLngLat = (o: { lon: number; lat: number }, [x, y]: Pt): [number, number] => [o.lon + x / mLon(o.lat), o.lat + y / M_LAT];
 export const toLocal = (o: { lon: number; lat: number }, lon: number, lat: number): Pt => [(lon - o.lon) * mLon(o.lat), (lat - o.lat) * M_LAT];
 
+/** Noktaya en yakın sokağın üzerindeki yer: panorama bağlantıları bina ortasına değil sokağa açılsın */
+export function nearestRoad(m: Mahalle3D, lon: number, lat: number): { lon: number; lat: number } {
+  const [x, y] = toLocal(m.origin, lon, lat);
+  let best = Infinity, at: Pt = [x, y];
+  for (const r of m.roads) {
+    if (r.cls < 1 || r.cls > 5) continue;
+    for (let i = 1; i < r.pts.length; i++) {
+      const [ax, ay] = r.pts[i - 1]!, [bx, by] = r.pts[i]!, dx = bx - ax, dy = by - ay;
+      const k = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1)));
+      const p: Pt = [ax + dx * k, ay + dy * k], d = Math.hypot(p[0] - x, p[1] - y);
+      if (d < best) { best = d; at = p; }
+    }
+  }
+  const [lo, la] = toLngLat(m.origin, at);
+  return { lon: lo, lat: la };
+}
+
 export interface NetBorders {
   mahalle: FeatureCollection<Geometry, { ilce: string; mahalle: string }>;
   ilce: FeatureCollection<Geometry, { ilce: string }>;

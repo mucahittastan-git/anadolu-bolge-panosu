@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import * as maplibregl from 'maplibre-gl';
 import type { ExpressionSpecification, GeoJSONSource, LngLatBoundsLike } from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
@@ -17,6 +18,7 @@ import { Loading, Modal } from '../components/ui';
 import { NeighborhoodDrawer } from '../components/NeighborhoodDrawer';
 import { PlaceSearch, type Place } from '../components/PlaceSearch';
 import { BrowsePanel, DistrictPanel, NeighborhoodPanel } from '../components/MapPanel';
+import { StreetLinks } from '../components/StreetLinks';
 import { StreetPhotos } from '../components/StreetPhotos';
 
 maplibregl.setWorkerUrl(workerUrl);
@@ -48,6 +50,24 @@ function outline(f: GeoJSON.Feature): GeoJSON.FeatureCollection {
   return { type: 'FeatureCollection', features: polys.map((p) => ({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: p[0]! } })) };
 }
 
+/** Tıklanan yere en yakın çizili sokak ve üzerindeki nokta (24 piksel içinde) */
+function roadAt(mp: maplibregl.Map, c: maplibregl.Point) {
+  let best = 24, hit: { lat: number; lon: number; name: string } | null = null;
+  for (const f of mp.queryRenderedFeatures([[c.x - 24, c.y - 24], [c.x + 24, c.y + 24]], { layers: ['yol'] })) {
+    const g = f.geometry, lines = g.type === 'LineString' ? [g.coordinates] : g.type === 'MultiLineString' ? g.coordinates : [];
+    for (const l of lines) {
+      const px = l.map((p) => mp.project(p as [number, number]));
+      for (let i = 1; i < px.length; i++) {
+        const a = px[i - 1]!, b = px[i]!, dx = b.x - a.x, dy = b.y - a.y;
+        const k = Math.max(0, Math.min(1, ((c.x - a.x) * dx + (c.y - a.y) * dy) / (dx * dx + dy * dy || 1)));
+        const x = a.x + dx * k, y = a.y + dy * k, d = Math.hypot(x - c.x, y - c.y);
+        if (d < best) { best = d; const at = mp.unproject([x, y]); hit = { lat: at.lat, lon: at.lng, name: String(f.properties.n ?? '') }; }
+      }
+    }
+  }
+  return hit;
+}
+
 export default function MapPage() {
   const { shift } = useUi();
   const m = useModel(shift), sabah = useModel('sabah'), aksam = useModel('aksam');
@@ -65,7 +85,7 @@ export default function MapPage() {
 
   // Seçim adreste durur: bağlantı paylaşılabilir, geri tuşu önceki bölgeye döner
   const selNb = m?.nbById.get(Number(params.get('m'))), selD = selNb ? undefined : m?.districts.find((d) => d.id === Number(params.get('d')));
-  const select = (p: { m?: number; d?: number }, replace = false) => { setFocus(null); setPlace(null); setHover(null); setParams(p.m ? { m: String(p.m) } : p.d ? { d: String(p.d) } : {}, { replace }); };
+  const select = (p: { m?: number; d?: number }, replace = false) => { setFocus(null); setPlace(null); setHover(null); setStreet(null); setParams(p.m ? { m: String(p.m) } : p.d ? { d: String(p.d) } : {}, { replace }); };
 
   const el = useRef<HTMLDivElement>(null);
   const map = useRef<maplibregl.Map | null>(null);
@@ -78,7 +98,11 @@ export default function MapPage() {
   const [place, setPlace] = useState<PlaceKind | null>(null);
   const [hover, setHover] = useState<number | null>(null);
   const [drawer, setDrawer] = useState<number | null>(null);
-  const [photo, setPhoto] = useState<{ lat: number; lon: number; heading: number } | null>(null);
+  const [photo, setPhoto] = useState<{ lat: number; lon: number } | null>(null);
+  /** Seçili mahallede tıklanan sokak: Google ve Yandex bağlantılı balon */
+  const [street, setStreet] = useState<{ lat: number; lon: number; name: string } | null>(null);
+  const bubble = useMemo(() => document.createElement('div'), []);
+  const selId = useRef<number | undefined>(undefined); selId.current = selNb?.id;
   const [q, setQ] = useState('');
   const detail = useMahalle3D(traffic ? selNb : undefined);
   const live = useQuery({ queryKey: ['trafik', 'mahalle3d', selNb?.id], queryFn: () => liveTraffic(detail.data!), enabled: !!detail.data && detail.data.name === selNb?.name, refetchInterval: 60_000, retry: 0 });
@@ -134,15 +158,18 @@ export default function MapPage() {
         const place = mp.queryRenderedFeatures(e.point, { layers: ['yer', 'yer-secili'] })[0];
         mp.getCanvas().style.cursor = f || onPano ? 'pointer' : '';
         setHover(f ? Number(f.id) : null);
-        const text = place ? String(place.properties.n) : onPano ? 'Sokak panoramasını aç' : f ? String(f.properties.name) : '';
+        const text = place ? String(place.properties.n) : onPano ? 'Sokak panoramasını aç' : !f ? '' : Number(f.id) === selId.current ? 'Sokak görüntüsü için tıklayın' : String(f.properties.name);
         if (text) tip.setLngLat(e.lngLat).setText(text).addTo(mp); else tip.remove();
       });
       mp.on('mouseout', () => { tip.remove(); setHover(null); });
       mp.on('click', (e) => {
         // Panorama çizgisine tıklanırsa fotoğraf, başka yere tıklanırsa mahalle açılır
-        if (mp.getZoom() > 13.5 && mp.getLayoutProperty('pano', 'visibility') !== 'none' && mp.queryRenderedFeatures(near(e.point), { layers: ['pano'] }).length) { setPhoto({ lat: e.lngLat.lat, lon: e.lngLat.lng, heading: 0 }); return; }
+        if (mp.getZoom() > 13.5 && mp.getLayoutProperty('pano', 'visibility') !== 'none' && mp.queryRenderedFeatures(near(e.point), { layers: ['pano'] }).length) { setPhoto({ lat: e.lngLat.lat, lon: e.lngLat.lng }); return; }
         const f = mp.queryRenderedFeatures(e.point, { layers: ['nb-fill'] })[0];
-        if (f) { selectRef.current({ m: Number(f.id) }); setQ(''); }
+        if (!f) return;
+        if (Number(f.id) !== selId.current) { selectRef.current({ m: Number(f.id) }); setQ(''); return; }
+        const road = roadAt(mp, e.point);
+        setStreet(road ?? { lat: e.lngLat.lat, lon: e.lngLat.lng, name: '' });
       });
       setLoaded(true);
     });
@@ -197,6 +224,15 @@ export default function MapPage() {
     return () => { cancelAnimationFrame(raf); pin?.remove(); };
   }, [loaded, selNb?.id, selD?.id, nbs, districts]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  /* Tıklanan sokağın bağlantı balonu */
+  useEffect(() => {
+    const mp = map.current;
+    if (!loaded || !mp || !street) return;
+    const p = new maplibregl.Popup({ closeOnClick: false, className: 'street-tip', maxWidth: '320px', offset: 6 }).setLngLat([street.lon, street.lat]).setDOMContent(bubble).addTo(mp);
+    p.on('close', () => setStreet((s) => (s === street ? null : s)));
+    return () => { p.remove(); };
+  }, [loaded, street, bubble]);
+
   /* Üzerine gelinen mahalle (haritada ya da listede) */
   useEffect(() => {
     const mp = map.current;
@@ -248,7 +284,7 @@ export default function MapPage() {
         <div className="hidden p-3 min-[861px]:block">{search()}</div>
         <div className="min-h-0 flex-1 overflow-y-auto max-[860px]:pt-2">
           {selNb ? <NeighborhoodPanel key={selNb.id} nb={selNb} models={models} neighbors={neighbors} place={place} onPlace={setPlace} onHover={setHover} onGo={(id) => { setQ(''); select({ m: id }); }}
-            onDistrict={() => { setQ(''); select({ d: selNb.districtId }); }} onEdit={() => setDrawer(selNb.id)} onPhoto={() => setPhoto({ lat: selNb.lat, lon: selNb.lon, heading: 0 })} onClose={clear} />
+            onDistrict={() => { setQ(''); select({ d: selNb.districtId }); }} onEdit={() => setDrawer(selNb.id)} onPhoto={() => setPhoto({ lat: selNb.lat, lon: selNb.lon })} onClose={clear} />
             : selD ? <DistrictPanel districtId={selD.id} models={models} shift={shift} focus={focus} onFocus={goFocus} onHover={setHover} onGo={(id) => { setQ(''); select({ m: id }); }} onClose={clear} />
               : <BrowsePanel m={m} carriers={mode === 'tasimaci'} focus={focus} onDistrict={(id) => select({ d: id })} onFocus={goFocus} />}
         </div>
@@ -274,6 +310,7 @@ export default function MapPage() {
       <p className="pointer-events-none absolute bottom-0.5 right-24 z-0 text-[10px] text-ink/60 max-[860px]:hidden">© OpenStreetMap katkıcıları, Overture Maps{pano && ', Panoramax'}</p>
 
       <NeighborhoodDrawer id={drawer} onClose={() => setDrawer(null)} onSelect={setDrawer} />
+      {street && createPortal(<><p className="mb-2 pr-5 text-sm font-semibold">{street.name || 'Seçilen nokta'}</p><StreetLinks lat={street.lat} lon={street.lon} /></>, bubble)}
       <Modal open={!!photo} onClose={() => setPhoto(null)} title="Sokak panoraması" wide>{photo && <StreetPhotos {...photo} />}</Modal>
     </div>
   );

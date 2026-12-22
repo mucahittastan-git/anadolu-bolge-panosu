@@ -101,7 +101,7 @@ Overture Maps (release 2026-11-18.0): `divisions/division_area` (mahalle ve ilç
 
 `scripts/build_3d.py`, Overture verisinden mahalle başına yol ve bina dosyası (`apps/web/src/data/mahalle3d/`; yollar haritadaki trafik renginde, binalar zemin üretiminde kullanılır) ve ortak kenarları çakışan sınırları (`net_sinirlar.json`) üretir. Kaynakta kat sayısı olmayan binaların yüksekliği tahmindir.
 
-Sokak fotoğrafları (`components/StreetPhotos.tsx`) Panoramax'tan anahtarsız gelir; Mapillary ve Google Street View anahtarları ekrandan girilir ya da derlemede `VITE_MAPILLARY_TOKEN` ve `VITE_GOOGLE_MAPS_KEY` ile verilir; ikisi de tarayıcıda görünür, alan adıyla kısıtlanmalıdır.
+Sokak fotoğrafları (`components/StreetPhotos.tsx`) Panoramax'tan anahtarsız gelir; derlemede `VITE_MAPILLARY_TOKEN` verilirse Mapillary de aranır. Google ve Yandex sokak görüntüleri anahtarsız dış bağlantıyla yeni sekmede açılır (`components/StreetLinks.tsx`).
 
 ## Sıradaki adımlar
 
