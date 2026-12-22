@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/beykoz-riva-CjsFaHIG.json`;export{e as default};

@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/uskudar-acibadem-BpBc-wP2.json`;export{e as default};

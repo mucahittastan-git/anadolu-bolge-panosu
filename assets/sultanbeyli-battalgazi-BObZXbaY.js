@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/sultanbeyli-battalgazi-DlxtIaEL.json`;export{e as default};

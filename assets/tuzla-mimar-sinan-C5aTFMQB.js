@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/tuzla-mimar-sinan-FfShK4lv.json`;export{e as default};

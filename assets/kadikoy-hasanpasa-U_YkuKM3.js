@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/kadikoy-hasanpasa-DMwrYeHZ.json`;export{e as default};

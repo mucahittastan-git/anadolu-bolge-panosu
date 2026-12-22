@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/beykoz-baklaci-BRLJ6Gvm.json`;export{e as default};

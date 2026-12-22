@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/beykoz-dereseki-DXpCvbqF.json`;export{e as default};

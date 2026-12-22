@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/maltepe-basibuyuk-CI2MLdqU.json`;export{e as default};

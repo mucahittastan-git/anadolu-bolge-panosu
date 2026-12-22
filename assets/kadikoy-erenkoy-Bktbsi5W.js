@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/kadikoy-erenkoy-9OVShi6d.json`;export{e as default};

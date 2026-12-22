@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/maltepe-idealtepe-C2zK-ejA.json`;export{e as default};

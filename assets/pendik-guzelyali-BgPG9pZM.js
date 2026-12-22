@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/pendik-guzelyali-BkKFwYp5.json`;export{e as default};

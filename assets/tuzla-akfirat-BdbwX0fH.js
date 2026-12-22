@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/tuzla-akfirat-DzY5rlTn.json`;export{e as default};

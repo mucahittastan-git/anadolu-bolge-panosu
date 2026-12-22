@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/sultanbeyli-necip-fazil-BuUnyu2F.json`;export{e as default};

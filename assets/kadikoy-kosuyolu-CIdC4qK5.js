@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/kadikoy-kosuyolu-BFWtTHrb.json`;export{e as default};

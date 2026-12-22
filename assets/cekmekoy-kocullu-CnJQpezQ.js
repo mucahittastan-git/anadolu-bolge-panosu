@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/cekmekoy-kocullu-BicQTyvy.json`;export{e as default};

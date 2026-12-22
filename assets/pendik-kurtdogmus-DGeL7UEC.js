@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/pendik-kurtdogmus-D5nskGNg.json`;export{e as default};

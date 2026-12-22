@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/kadikoy-egitim-DAkGx1yz.json`;export{e as default};

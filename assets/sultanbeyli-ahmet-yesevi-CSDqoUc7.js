@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/sultanbeyli-ahmet-yesevi-C7cQDifg.json`;export{e as default};

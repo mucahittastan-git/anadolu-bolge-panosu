@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/kadikoy-merdivenkoy-PkslSy-P.json`;export{e as default};

@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/kadikoy-fenerbahce-CmjQgV5e.json`;export{e as default};

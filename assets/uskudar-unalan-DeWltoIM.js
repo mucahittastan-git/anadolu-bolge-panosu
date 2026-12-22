@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/uskudar-unalan-qSjFiIi4.json`;export{e as default};

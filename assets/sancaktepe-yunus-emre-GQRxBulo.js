@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/sancaktepe-yunus-emre-BYd8ZjK7.json`;export{e as default};

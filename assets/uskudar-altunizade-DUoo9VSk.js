@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/uskudar-altunizade-BrVnqd_g.json`;export{e as default};

@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/beykoz-kanlica-BUkqbh-o.json`;export{e as default};

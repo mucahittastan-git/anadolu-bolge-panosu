@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/beykoz-pasabahce-BeQVXQMD.json`;export{e as default};

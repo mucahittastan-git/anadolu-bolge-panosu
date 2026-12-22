@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/atasehir-fetih-B_N_GaEo.json`;export{e as default};

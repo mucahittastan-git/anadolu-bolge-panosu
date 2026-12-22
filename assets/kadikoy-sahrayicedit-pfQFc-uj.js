@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/kadikoy-sahrayicedit-DwfJzg3R.json`;export{e as default};

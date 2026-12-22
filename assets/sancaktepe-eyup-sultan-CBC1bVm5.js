@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/sancaktepe-eyup-sultan-CCBpG2_Z.json`;export{e as default};

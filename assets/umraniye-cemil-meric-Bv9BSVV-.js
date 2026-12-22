@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/umraniye-cemil-meric-C4gpNH9H.json`;export{e as default};

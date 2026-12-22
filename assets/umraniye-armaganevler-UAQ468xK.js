@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/umraniye-armaganevler-Bp2dv2Uf.json`;export{e as default};

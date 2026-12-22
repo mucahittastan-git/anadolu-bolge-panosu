@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/uskudar-valide-i-atik-BazL3rzl.json`;export{e as default};

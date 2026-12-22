@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/beykoz-yalikoy-9t3JVPQO.json`;export{e as default};

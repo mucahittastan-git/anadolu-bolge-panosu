@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/beykoz-merkez-JTfv3yGl.json`;export{e as default};

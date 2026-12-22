@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/cekmekoy-catalmese-B1pxTVxQ.json`;export{e as default};

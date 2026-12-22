@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/umraniye-dumlupinar-pDnOwvUe.json`;export{e as default};

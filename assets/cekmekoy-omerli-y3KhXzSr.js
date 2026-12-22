@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/cekmekoy-omerli-DUJip1Is.json`;export{e as default};

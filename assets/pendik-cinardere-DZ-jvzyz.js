@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/pendik-cinardere-vi6-YK-A.json`;export{e as default};

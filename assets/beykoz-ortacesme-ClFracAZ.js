@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/beykoz-ortacesme-CYRT2b28.json`;export{e as default};

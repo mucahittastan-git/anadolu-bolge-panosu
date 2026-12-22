@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/beykoz-anadolu-hisari-A6lEmm1E.json`;export{e as default};

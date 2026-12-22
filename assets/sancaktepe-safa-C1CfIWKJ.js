@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/sancaktepe-safa-BeS-rDw8.json`;export{e as default};

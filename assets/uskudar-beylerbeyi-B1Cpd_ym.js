@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/uskudar-beylerbeyi-ZY0fZ1WC.json`;export{e as default};

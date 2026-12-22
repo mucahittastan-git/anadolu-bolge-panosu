@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/umraniye-atakent-CjhTTjp7.json`;export{e as default};

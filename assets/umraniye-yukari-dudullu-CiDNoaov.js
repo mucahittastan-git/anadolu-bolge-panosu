@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/umraniye-yukari-dudullu-CCvJlBvE.json`;export{e as default};

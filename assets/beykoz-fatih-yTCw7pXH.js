@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/beykoz-fatih-Bnf1YTNQ.json`;export{e as default};

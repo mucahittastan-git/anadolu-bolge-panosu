@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/tuzla-evliya-celebi-C2KunLpA.json`;export{e as default};

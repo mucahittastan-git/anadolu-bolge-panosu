@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/kartal-hurriyet-CdNuCCTc.json`;export{e as default};

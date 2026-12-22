@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/tuzla-cami-CHHwi9tK.json`;export{e as default};

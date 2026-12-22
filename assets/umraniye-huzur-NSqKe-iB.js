@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/umraniye-huzur-B_xIExpN.json`;export{e as default};

@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/sancaktepe-yenidogan-Do3-IPFh.json`;export{e as default};

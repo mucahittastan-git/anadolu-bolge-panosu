@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/kartal-esentepe-DTteDgDV.json`;export{e as default};

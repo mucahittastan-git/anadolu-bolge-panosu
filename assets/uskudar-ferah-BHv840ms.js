@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/uskudar-ferah-Chh3AunF.json`;export{e as default};

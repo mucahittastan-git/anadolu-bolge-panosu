@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/umraniye-dudullu-osb-Cu5dgZBe.json`;export{e as default};

@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/umraniye-altinsehir-BZZlNi2j.json`;export{e as default};

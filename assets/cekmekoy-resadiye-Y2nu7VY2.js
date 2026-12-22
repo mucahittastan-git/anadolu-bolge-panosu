@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/cekmekoy-resadiye-C6ksezfy.json`;export{e as default};

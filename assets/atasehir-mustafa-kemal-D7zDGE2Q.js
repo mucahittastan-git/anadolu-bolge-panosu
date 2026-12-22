@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/atasehir-mustafa-kemal-DxnVG299.json`;export{e as default};

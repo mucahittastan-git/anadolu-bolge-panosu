@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/kadikoy-dumlupinar-BIB_6aJu.json`;export{e as default};

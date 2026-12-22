@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/pendik-sapan-baglari-DkJrp58Z.json`;export{e as default};

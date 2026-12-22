@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/uskudar-kucuk-camlica-ZBewUsHm.json`;export{e as default};

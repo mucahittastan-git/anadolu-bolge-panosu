@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/umraniye-topagaci-Bxjsgnmr.json`;export{e as default};

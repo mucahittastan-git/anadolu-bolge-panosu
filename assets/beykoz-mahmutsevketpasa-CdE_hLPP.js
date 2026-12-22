@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/beykoz-mahmutsevketpasa-Csi9JaC-.json`;export{e as default};

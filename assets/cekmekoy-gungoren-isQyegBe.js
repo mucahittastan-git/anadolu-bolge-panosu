@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/cekmekoy-gungoren-U3tS2bpH.json`;export{e as default};

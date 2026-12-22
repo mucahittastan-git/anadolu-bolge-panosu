@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/umraniye-finanskent-Z2M7FeUB.json`;export{e as default};

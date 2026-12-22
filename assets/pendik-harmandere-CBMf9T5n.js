@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/pendik-harmandere-gwLyZHSS.json`;export{e as default};

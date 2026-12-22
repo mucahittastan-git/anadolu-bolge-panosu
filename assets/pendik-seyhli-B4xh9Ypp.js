@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/pendik-seyhli-BqowRw6F.json`;export{e as default};

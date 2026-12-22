@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/pendik-esenyali-HdltEowL.json`;export{e as default};

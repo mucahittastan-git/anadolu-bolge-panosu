@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/sultanbeyli-orhangazi-CyUFIsrX.json`;export{e as default};

@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/uskudar-burhaniye-BwDWOsvs.json`;export{e as default};

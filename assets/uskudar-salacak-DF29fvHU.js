@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/uskudar-salacak-Dbz3y6La.json`;export{e as default};

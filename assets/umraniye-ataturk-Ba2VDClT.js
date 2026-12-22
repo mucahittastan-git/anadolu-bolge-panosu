@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/umraniye-ataturk-DUgKXBRV.json`;export{e as default};

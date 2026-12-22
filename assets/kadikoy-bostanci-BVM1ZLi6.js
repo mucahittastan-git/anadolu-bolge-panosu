@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/kadikoy-bostanci-BZjr26pG.json`;export{e as default};

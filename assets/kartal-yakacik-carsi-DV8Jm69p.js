@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/kartal-yakacik-carsi-Q2ng_Haq.json`;export{e as default};

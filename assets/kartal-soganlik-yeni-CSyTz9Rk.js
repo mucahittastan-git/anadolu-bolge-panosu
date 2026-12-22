@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/kartal-soganlik-yeni-CWZp3tjS.json`;export{e as default};

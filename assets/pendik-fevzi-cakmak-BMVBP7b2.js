@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/pendik-fevzi-cakmak-DRnDkDxB.json`;export{e as default};

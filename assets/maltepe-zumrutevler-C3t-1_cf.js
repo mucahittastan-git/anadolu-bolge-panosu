@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/maltepe-zumrutevler-RayjRZ5K.json`;export{e as default};

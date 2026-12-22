@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/umraniye-yamanevler-mZaV-0AR.json`;export{e as default};

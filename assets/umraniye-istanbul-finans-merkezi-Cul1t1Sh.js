@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/umraniye-istanbul-finans-merkezi-yKCgUPt8.json`;export{e as default};

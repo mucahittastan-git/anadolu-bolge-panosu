@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/pendik-dogu-D_yBiXXC.json`;export{e as default};

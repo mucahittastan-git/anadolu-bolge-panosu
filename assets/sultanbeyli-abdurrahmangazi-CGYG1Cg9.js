@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/sultanbeyli-abdurrahmangazi-DN1x3Wqu.json`;export{e as default};

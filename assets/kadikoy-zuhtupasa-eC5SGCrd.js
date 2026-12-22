@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/kadikoy-zuhtupasa-CDRUz_Zg.json`;export{e as default};

@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/kadikoy-fikirtepe-BZ4ijeNt.json`;export{e as default};

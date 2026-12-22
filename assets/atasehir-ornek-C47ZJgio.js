@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/atasehir-ornek-D5HrwAEj.json`;export{e as default};

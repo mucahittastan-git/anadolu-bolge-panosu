@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/tuzla-aydintepe-DrD1n556.json`;export{e as default};

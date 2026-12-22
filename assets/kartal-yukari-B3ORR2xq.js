@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/kartal-yukari-CqNb2hOk.json`;export{e as default};

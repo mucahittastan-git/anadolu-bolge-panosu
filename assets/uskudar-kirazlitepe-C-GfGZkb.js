@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/uskudar-kirazlitepe-Cd-1tyTr.json`;export{e as default};

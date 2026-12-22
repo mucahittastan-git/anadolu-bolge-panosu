@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/uskudar-cumhuriyet-9k9UjaP7.json`;export{e as default};

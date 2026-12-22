@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/uskudar-mimar-sinan-jETQi5D_.json`;export{e as default};

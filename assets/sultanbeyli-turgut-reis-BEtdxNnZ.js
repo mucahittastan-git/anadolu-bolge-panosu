@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/sultanbeyli-turgut-reis-Cnp8-QxE.json`;export{e as default};

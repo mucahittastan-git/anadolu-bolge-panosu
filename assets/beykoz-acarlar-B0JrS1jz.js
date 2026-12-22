@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/beykoz-acarlar-BnHvt_Ct.json`;export{e as default};

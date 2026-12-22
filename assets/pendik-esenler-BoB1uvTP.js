@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/pendik-esenler-znc8Q2m2.json`;export{e as default};

@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/cekmekoy-nisantepe-aIiEAuLo.json`;export{e as default};

@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/uskudar-yavuzturk-XfvgZ-m2.json`;export{e as default};

@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/beykoz-incirkoy-YS25Eppz.json`;export{e as default};

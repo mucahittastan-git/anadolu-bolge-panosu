@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/pendik-bati-BSfAWOtu.json`;export{e as default};

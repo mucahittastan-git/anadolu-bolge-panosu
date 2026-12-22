@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/pendik-orta-DjQRmyar.json`;export{e as default};

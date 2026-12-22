@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/pendik-dumlupinar-CWC0fZwD.json`;export{e as default};

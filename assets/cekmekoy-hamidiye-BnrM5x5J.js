@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/cekmekoy-hamidiye-BlqT91HF.json`;export{e as default};

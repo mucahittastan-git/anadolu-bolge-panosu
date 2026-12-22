@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/umraniye-ihlamurkuyu-HKF_hO1U.json`;export{e as default};

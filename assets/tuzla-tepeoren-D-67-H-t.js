@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/tuzla-tepeoren-B0ZzATXU.json`;export{e as default};

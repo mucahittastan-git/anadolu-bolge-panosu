@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/cekmekoy-huseyinli-BR0cU2sq.json`;export{e as default};

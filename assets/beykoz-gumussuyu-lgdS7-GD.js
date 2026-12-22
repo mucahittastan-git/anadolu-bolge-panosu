@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/beykoz-gumussuyu-Dk5EzUFO.json`;export{e as default};

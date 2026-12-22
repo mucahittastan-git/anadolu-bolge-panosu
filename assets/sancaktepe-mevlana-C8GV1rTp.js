@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/sancaktepe-mevlana-7sZL_fVx.json`;export{e as default};

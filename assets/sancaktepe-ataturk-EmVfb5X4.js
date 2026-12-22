@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/sancaktepe-ataturk-DTI4pN-O.json`;export{e as default};

@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/kartal-cumhuriyet-DMRyzhE1.json`;export{e as default};

@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/beykoz-akbaba--jkmdcMZ.json`;export{e as default};

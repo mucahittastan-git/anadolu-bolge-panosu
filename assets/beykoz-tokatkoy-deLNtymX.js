@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/beykoz-tokatkoy-DpHZNRjB.json`;export{e as default};

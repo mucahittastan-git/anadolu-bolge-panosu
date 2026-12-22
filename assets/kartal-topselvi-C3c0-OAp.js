@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/kartal-topselvi-B4Raqr0Z.json`;export{e as default};

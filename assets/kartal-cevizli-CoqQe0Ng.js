@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/kartal-cevizli-C-80W2pM.json`;export{e as default};

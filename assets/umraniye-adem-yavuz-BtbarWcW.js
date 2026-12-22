@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/umraniye-adem-yavuz-CUFEDnek.json`;export{e as default};

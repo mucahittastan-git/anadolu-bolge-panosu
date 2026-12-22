@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/sancaktepe-abdurrahmangazi-DpykLbb2.json`;export{e as default};

@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/beykoz-zerzavatci-DFF9s33N.json`;export{e as default};

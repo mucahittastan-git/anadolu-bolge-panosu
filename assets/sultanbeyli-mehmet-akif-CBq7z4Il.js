@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/sultanbeyli-mehmet-akif-CNsFml4h.json`;export{e as default};

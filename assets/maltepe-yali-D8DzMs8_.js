@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/maltepe-yali-DVaUNt95.json`;export{e as default};

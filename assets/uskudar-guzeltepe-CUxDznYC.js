@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/uskudar-guzeltepe-CTVOhY_R.json`;export{e as default};

@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/cekmekoy-kirazlidere-DJsCqnxI.json`;export{e as default};

@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/sultanbeyli-hamidiye-DHNrznY-.json`;export{e as default};

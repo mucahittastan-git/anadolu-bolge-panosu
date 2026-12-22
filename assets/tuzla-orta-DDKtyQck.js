@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/tuzla-orta-DMEOiaMP.json`;export{e as default};

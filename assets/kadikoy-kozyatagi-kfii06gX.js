@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/kadikoy-kozyatagi-C1e-HApS.json`;export{e as default};

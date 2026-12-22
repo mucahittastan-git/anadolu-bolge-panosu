@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/atasehir-asikveysel-DytjGR5j.json`;export{e as default};

@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/maltepe-cevizli-CgZ7Dz35.json`;export{e as default};

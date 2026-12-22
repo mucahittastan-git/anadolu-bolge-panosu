@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/beykoz-ishakli-CYUDmZWu.json`;export{e as default};

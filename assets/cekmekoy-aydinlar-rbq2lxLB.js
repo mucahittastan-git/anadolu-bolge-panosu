@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/cekmekoy-aydinlar-CY-mJSkW.json`;export{e as default};

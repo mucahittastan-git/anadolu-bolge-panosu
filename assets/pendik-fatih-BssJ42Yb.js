@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/pendik-fatih-C1OYMHbv.json`;export{e as default};

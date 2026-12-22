@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/beykoz-anadolu-kavagi-D0x8k-wz.json`;export{e as default};

@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/pendik-velibaba-BzNjEGdA.json`;export{e as default};

@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/maltepe-feyzullah-DSh35Edq.json`;export{e as default};

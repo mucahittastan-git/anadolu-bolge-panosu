@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/beykoz-goztepe-B7ErtXv9.json`;export{e as default};

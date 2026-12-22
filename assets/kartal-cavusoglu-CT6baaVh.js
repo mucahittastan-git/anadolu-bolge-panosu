@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/kartal-cavusoglu-DvIlb_dU.json`;export{e as default};

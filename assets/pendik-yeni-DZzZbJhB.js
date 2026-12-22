@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/pendik-yeni-CmiWax4E.json`;export{e as default};

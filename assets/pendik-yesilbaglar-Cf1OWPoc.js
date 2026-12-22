@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/pendik-yesilbaglar-BItcIGwX.json`;export{e as default};

@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/atasehir-kayisdagi-Bcy02jVW.json`;export{e as default};

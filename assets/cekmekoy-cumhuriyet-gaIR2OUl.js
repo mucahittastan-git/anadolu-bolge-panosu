@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/cekmekoy-cumhuriyet-D7BvLgJT.json`;export{e as default};

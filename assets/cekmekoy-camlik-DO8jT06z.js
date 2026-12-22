@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/cekmekoy-camlik-Cjl8O2a6.json`;export{e as default};

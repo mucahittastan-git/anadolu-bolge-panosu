@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/kartal-petrol-is-BFxL4XfO.json`;export{e as default};

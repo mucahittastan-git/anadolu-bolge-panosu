@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/beykoz-gorele-Ct9QypmM.json`;export{e as default};

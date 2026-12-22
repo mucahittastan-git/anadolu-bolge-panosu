@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/cekmekoy-tasdelen-DafijWi8.json`;export{e as default};

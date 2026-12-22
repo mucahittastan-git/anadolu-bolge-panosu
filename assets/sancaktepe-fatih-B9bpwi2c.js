@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/sancaktepe-fatih-CUie71wE.json`;export{e as default};

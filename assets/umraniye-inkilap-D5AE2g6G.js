@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/umraniye-inkilap-u9Cg6Xci.json`;export{e as default};

@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/umraniye-parseller-CyaHpS0w.json`;export{e as default};

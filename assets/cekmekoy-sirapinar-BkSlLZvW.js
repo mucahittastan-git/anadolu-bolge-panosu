@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/cekmekoy-sirapinar-BheVSpWo.json`;export{e as default};

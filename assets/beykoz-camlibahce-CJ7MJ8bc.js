@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/beykoz-camlibahce-ok_aV5Ho.json`;export{e as default};

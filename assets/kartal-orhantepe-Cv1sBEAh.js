@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/kartal-orhantepe-oIMY6h8g.json`;export{e as default};

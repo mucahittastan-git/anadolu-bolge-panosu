@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/kadikoy-19-mayis-0lSTpT8L.json`;export{e as default};

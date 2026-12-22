@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/sancaktepe-meclis-B7CZX3Yq.json`;export{e as default};

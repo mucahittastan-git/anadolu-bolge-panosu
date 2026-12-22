@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/pendik-emirli-DEd_vFWU.json`;export{e as default};

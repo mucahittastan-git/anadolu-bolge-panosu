@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/pendik-ballica-CcI5v6QJ.json`;export{e as default};

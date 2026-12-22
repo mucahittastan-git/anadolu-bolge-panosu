@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/uskudar-aziz-mahmut-hudayi-C-Oodcon.json`;export{e as default};

@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/sancaktepe-veysel-karani-28siuj17.json`;export{e as default};

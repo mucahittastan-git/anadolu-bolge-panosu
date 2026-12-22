@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/uskudar-muratreis-rMREK09V.json`;export{e as default};

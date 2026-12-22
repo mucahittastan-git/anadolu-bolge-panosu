@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/pendik-kavakpinar-fhZ2ql2P.json`;export{e as default};

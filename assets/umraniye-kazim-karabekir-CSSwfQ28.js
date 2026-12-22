@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/umraniye-kazim-karabekir-CcPLQC0u.json`;export{e as default};

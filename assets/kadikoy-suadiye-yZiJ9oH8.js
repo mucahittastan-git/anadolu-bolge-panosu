@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/kadikoy-suadiye-D8Lcdwke.json`;export{e as default};

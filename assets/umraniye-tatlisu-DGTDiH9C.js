@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/umraniye-tatlisu-B0hJ-kHJ.json`;export{e as default};

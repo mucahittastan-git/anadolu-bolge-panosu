@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/umraniye-fatih-sultan-mehmet-CPlXWkVc.json`;export{e as default};

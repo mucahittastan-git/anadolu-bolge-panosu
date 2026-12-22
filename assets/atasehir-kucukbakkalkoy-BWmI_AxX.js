@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/atasehir-kucukbakkalkoy-DhpX68x1.json`;export{e as default};

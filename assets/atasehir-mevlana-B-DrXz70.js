@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/atasehir-mevlana-D9GJWEkU.json`;export{e as default};

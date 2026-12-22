@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/sancaktepe-kemal-turkler-Bdl39tf7.json`;export{e as default};

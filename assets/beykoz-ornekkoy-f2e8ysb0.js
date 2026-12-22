@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/beykoz-ornekkoy-BPuLyiJC.json`;export{e as default};

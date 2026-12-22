@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/atasehir-inonu-C0wgfZpw.json`;export{e as default};

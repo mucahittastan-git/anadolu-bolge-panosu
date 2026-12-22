@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/cekmekoy-sultanciftligi-B5cnjc1T.json`;export{e as default};

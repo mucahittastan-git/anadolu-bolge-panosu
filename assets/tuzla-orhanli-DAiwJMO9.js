@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/tuzla-orhanli-46AC5VXt.json`;export{e as default};

@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/beykoz-ogumce-dKUPzKOz.json`;export{e as default};

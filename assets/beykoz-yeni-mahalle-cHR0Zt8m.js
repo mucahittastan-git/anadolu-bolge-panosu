@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/beykoz-yeni-mahalle-D60GYmcN.json`;export{e as default};

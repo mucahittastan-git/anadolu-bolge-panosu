@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/umraniye-cakmak-DEPqgnKm.json`;export{e as default};

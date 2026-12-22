@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/cekmekoy-alemdag-kW4ieoR_.json`;export{e as default};

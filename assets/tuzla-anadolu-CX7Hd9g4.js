@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/tuzla-anadolu-CTaHKLrv.json`;export{e as default};

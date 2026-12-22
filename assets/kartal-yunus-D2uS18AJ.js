@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/kartal-yunus-CokgOfkR.json`;export{e as default};

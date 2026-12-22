@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/atasehir-ferhatpasa-MSeKObyG.json`;export{e as default};

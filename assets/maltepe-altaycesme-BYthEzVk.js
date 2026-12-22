@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/maltepe-altaycesme-DQpH6e2M.json`;export{e as default};

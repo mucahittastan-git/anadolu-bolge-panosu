@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/uskudar-kuleli-B0BMprlE.json`;export{e as default};

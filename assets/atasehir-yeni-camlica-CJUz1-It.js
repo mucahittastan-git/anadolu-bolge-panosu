@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/atasehir-yeni-camlica-BPMQZAfv.json`;export{e as default};

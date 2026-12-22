@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/pendik-kaynarca-BUT_ZxEq.json`;export{e as default};

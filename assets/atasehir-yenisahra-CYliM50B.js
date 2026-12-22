@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/atasehir-yenisahra-B4QeWkuW.json`;export{e as default};

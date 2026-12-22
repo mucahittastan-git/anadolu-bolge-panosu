@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/umraniye-esenevler-Bk9LPJfX.json`;export{e as default};

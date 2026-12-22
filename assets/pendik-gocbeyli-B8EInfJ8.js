@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/pendik-gocbeyli-C9YodS86.json`;export{e as default};

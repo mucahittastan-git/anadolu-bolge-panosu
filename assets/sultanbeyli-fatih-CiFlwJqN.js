@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/sultanbeyli-fatih-BPK37CPU.json`;export{e as default};

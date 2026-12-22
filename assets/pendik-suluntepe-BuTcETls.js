@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/pendik-suluntepe-DbQEo-69.json`;export{e as default};

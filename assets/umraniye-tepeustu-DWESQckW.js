@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/umraniye-tepeustu-DJ-TQWxY.json`;export{e as default};

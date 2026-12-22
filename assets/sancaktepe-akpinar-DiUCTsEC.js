@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/sancaktepe-akpinar-Bqv8ccAy.json`;export{e as default};

@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/umraniye-mehmet-akif-BeCGMYN0.json`;export{e as default};

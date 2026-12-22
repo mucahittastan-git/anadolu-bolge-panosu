@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/sultanbeyli-mimar-sinan-DEm22j6m.json`;export{e as default};

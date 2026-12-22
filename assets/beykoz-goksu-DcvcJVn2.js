@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/beykoz-goksu-DMG6DlSd.json`;export{e as default};

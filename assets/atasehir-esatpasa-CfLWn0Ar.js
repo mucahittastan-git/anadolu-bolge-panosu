@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/atasehir-esatpasa-CD5JiKuP.json`;export{e as default};

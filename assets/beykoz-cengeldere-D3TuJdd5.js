@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/beykoz-cengeldere-Ci0Le4KV.json`;export{e as default};

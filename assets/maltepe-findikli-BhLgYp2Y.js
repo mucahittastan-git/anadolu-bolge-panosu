@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/maltepe-findikli-BHReuCbO.json`;export{e as default};

@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/tuzla-aydinli-CH7SONTA.json`;export{e as default};

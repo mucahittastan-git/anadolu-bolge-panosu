@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/beykoz-poyrazkoy-BeioXizh.json`;export{e as default};

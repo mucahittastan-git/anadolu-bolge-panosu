@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/pendik-orhangazi-4M9c2hJU.json`;export{e as default};

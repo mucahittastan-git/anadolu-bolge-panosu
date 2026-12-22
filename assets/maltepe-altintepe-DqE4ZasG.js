@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/maltepe-altintepe-DxCIJ_kX.json`;export{e as default};

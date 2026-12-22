@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/pendik-sanayi-8gh_GjMZ.json`;export{e as default};

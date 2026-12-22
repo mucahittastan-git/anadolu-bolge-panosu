@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/kadikoy-caferaga-B4z4YXE8.json`;export{e as default};

@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/cekmekoy-sogukpinar-BCT4nzyb.json`;export{e as default};

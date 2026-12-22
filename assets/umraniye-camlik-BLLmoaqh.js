@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/umraniye-camlik-DumQWkB2.json`;export{e as default};

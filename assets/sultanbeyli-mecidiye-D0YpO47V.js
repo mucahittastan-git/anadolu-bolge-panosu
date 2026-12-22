@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/sultanbeyli-mecidiye-gcZGRHf4.json`;export{e as default};

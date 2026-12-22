@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/cekmekoy-mimar-sinan-BYxKtpt-.json`;export{e as default};

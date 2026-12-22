@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/beykoz-cavusbasi-ciftlik-sbNgxpIR.json`;export{e as default};

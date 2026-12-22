@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/tuzla-fatih-SagrGiQt.json`;export{e as default};

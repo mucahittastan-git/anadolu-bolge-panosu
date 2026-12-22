@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/kadikoy-osmanaga-BSX4BRr_.json`;export{e as default};

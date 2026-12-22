@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/umraniye-serifali-dFF2v9ou.json`;export{e as default};

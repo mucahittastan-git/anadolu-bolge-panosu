@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/beykoz-cumhuriyetkoy-COdfgX4I.json`;export{e as default};

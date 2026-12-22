@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/beykoz-cubuklu-DCL1x7p0.json`;export{e as default};

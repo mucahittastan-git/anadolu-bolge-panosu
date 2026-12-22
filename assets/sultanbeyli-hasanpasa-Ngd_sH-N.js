@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/sultanbeyli-hasanpasa-Cu_h5Qlp.json`;export{e as default};

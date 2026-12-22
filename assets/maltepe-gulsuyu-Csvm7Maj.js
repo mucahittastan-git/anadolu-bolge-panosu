@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/maltepe-gulsuyu-tOo4hMy7.json`;export{e as default};

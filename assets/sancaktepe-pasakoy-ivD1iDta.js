@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/sancaktepe-pasakoy-BHQ1qXT_.json`;export{e as default};

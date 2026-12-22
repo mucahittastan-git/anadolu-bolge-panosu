@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/maltepe-aydinevler-baA9xFiK.json`;export{e as default};

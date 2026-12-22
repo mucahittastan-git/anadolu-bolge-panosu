@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/atasehir-icerenkoy-BkMcrwoW.json`;export{e as default};

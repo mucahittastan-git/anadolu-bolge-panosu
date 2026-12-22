@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/uskudar-sultantepe-DXUIhaL5.json`;export{e as default};

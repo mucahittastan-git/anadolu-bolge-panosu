@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/maltepe-kucukyali-merkez-DQE4ihtJ.json`;export{e as default};

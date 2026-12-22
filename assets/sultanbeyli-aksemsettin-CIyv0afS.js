@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/sultanbeyli-aksemsettin-C5O6vDVW.json`;export{e as default};

@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/pendik-kurtkoy-BK2F9Z8x.json`;export{e as default};

@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/tuzla-istasyon-609e89RJ.json`;export{e as default};

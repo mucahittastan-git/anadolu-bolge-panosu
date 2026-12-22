@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/uskudar-mehmet-akif-ersoy-Dv7X-8Od.json`;export{e as default};

@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/kartal-orta-u-ku9qal.json`;export{e as default};

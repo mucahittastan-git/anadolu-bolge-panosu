@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/pendik-camlik-CysVl-t9.json`;export{e as default};

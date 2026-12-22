@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/umraniye-elmalikent-BdV5aC_X.json`;export{e as default};

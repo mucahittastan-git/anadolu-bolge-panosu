@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/kartal-kordonboyu-j7a8FF4n.json`;export{e as default};

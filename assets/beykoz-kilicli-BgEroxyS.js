@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/beykoz-kilicli-pyBS8z3g.json`;export{e as default};

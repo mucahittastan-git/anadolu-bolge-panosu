@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/beykoz-bozhane-CDP1bIc3.json`;export{e as default};

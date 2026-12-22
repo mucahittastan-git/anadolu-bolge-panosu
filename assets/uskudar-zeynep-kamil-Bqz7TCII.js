@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/uskudar-zeynep-kamil-DZ_2l8Yo.json`;export{e as default};

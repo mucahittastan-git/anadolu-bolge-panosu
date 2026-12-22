@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/umraniye-hekimbasi-DMwww1xS.json`;export{e as default};

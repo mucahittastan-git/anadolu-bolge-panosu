@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/sancaktepe-osmangazi-BN-XTTTl.json`;export{e as default};

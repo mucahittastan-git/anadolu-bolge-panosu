@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/atasehir-ataturk-D_8c5Ykt.json`;export{e as default};

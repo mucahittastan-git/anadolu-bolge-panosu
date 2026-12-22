@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/uskudar-bahcelievler-EfzGHwB1.json`;export{e as default};

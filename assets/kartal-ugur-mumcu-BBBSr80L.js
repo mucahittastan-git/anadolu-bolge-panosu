@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/kartal-ugur-mumcu-4OV-ry30.json`;export{e as default};

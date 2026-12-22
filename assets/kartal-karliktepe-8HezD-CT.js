@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/kartal-karliktepe-BbId_Acc.json`;export{e as default};

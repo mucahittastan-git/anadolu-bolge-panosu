@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/umraniye-tantavi-960aopsJ.json`;export{e as default};

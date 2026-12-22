@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/beykoz-kaynarca-C-DLznzG.json`;export{e as default};

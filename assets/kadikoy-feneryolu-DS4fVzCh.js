@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/kadikoy-feneryolu-C8dhBHfV.json`;export{e as default};

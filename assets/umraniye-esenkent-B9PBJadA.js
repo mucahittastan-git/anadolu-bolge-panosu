@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/umraniye-esenkent-C5J44TYX.json`;export{e as default};

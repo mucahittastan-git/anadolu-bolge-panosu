@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/uskudar-cengelkoy-Ci3QpJJ7.json`;export{e as default};

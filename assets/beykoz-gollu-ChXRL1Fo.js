@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/beykoz-gollu-DSaV4s16.json`;export{e as default};

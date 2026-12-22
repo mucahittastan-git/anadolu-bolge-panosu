@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/tuzla-postane-Cw6UAstj.json`;export{e as default};

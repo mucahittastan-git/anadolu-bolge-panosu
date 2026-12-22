@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/sancaktepe-merve-C6Ci8ZK5.json`;export{e as default};

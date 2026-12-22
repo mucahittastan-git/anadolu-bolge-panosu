@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/pendik-yenisehir-BkRcame8.json`;export{e as default};

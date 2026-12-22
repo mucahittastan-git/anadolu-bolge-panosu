@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/atasehir-barbaros-D3VlEGZB.json`;export{e as default};

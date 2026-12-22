@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/tuzla-yayla-2SLPTNyn.json`;export{e as default};

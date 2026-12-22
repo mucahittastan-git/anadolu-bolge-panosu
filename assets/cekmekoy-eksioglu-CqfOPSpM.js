@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/cekmekoy-eksioglu-BEg3QfWK.json`;export{e as default};

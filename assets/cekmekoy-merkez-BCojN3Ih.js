@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/cekmekoy-merkez-T-TW9u-B.json`;export{e as default};

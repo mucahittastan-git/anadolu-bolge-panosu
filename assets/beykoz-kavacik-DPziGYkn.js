@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/beykoz-kavacik-DXz6RVB5.json`;export{e as default};

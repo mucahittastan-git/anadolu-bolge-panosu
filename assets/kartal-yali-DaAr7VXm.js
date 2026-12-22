@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/kartal-yali-B0E1lQBp.json`;export{e as default};

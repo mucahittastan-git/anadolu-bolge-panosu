@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/sancaktepe-inonu-CdNahE6F.json`;export{e as default};

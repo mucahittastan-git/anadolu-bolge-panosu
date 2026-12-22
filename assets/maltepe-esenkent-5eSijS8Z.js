@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/maltepe-esenkent-Cf6WjCWs.json`;export{e as default};

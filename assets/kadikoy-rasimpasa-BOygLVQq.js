@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/kadikoy-rasimpasa-DCw_Gyfx.json`;export{e as default};

@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/maltepe-buyukbakkalkoy-2cR3VFxw.json`;export{e as default};

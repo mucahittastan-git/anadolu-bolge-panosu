@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/umraniye-namik-kemal-B7gSVMyW.json`;export{e as default};

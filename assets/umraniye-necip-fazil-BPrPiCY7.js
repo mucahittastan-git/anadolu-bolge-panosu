@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/umraniye-necip-fazil-C000EUvt.json`;export{e as default};

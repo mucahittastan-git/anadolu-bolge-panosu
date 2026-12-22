@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/kartal-atalar-DSilnBXH.json`;export{e as default};

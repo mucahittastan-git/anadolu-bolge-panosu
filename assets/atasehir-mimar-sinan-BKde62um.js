@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/atasehir-mimar-sinan-HoB4As-B.json`;export{e as default};

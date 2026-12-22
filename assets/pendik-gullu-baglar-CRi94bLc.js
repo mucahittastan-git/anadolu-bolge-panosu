@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/pendik-gullu-baglar-BySzAE7T.json`;export{e as default};

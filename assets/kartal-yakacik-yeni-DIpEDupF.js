@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/kartal-yakacik-yeni-DLLyRhOZ.json`;export{e as default};

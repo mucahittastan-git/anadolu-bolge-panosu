@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/maltepe-girne-CIC5KVfR.json`;export{e as default};

@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/tuzla-sifa-biJlvTp7.json`;export{e as default};

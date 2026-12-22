@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/sancaktepe-hilal-B-z2U5iB.json`;export{e as default};

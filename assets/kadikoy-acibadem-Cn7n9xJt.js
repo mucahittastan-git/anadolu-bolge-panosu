@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/kadikoy-acibadem-AuSeCOSy.json`;export{e as default};

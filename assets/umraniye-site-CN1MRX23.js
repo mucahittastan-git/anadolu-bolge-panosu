@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/umraniye-site-CkO2Oprs.json`;export{e as default};

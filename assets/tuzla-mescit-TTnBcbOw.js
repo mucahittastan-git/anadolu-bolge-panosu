@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/tuzla-mescit-El_5mkCx.json`;export{e as default};

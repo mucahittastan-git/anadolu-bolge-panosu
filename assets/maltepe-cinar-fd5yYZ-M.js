@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/maltepe-cinar-BmNDG0hX.json`;export{e as default};

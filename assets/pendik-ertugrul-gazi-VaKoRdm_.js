@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/pendik-ertugrul-gazi-DMtf1UZq.json`;export{e as default};

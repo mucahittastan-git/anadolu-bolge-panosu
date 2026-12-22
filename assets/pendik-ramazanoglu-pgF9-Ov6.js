@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/pendik-ramazanoglu-CTOy-BVE.json`;export{e as default};

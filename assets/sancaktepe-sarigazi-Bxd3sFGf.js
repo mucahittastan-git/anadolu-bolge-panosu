@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/sancaktepe-sarigazi-CdmW364_.json`;export{e as default};

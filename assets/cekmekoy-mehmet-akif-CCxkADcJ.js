@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/cekmekoy-mehmet-akif-DwGo35tj.json`;export{e as default};

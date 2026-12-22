@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/uskudar-kupluce-aALhCSO0.json`;export{e as default};

@@ -1,0 +1,1 @@
+var e=`/anadolu-bolge-panosu/assets/pendik-camcesme-BAc_nfMV.json`;export{e as default};
