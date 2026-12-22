@@ -41,7 +41,6 @@
 
 .maplibregl-ctrl-attrib { display: none; }
 .map-label { pointer-events: none; text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 2px #fff; white-space: nowrap; }
-.cctv { background: repeating-linear-gradient(0deg, rgb(0 0 0 / .10) 0 1px, transparent 1px 3px), radial-gradient(ellipse at center, transparent 55%, rgb(0 0 0 / .42)); }
 .map-pin { pointer-events: none; }
 .map-pin-in { display: flex; align-items: center; gap: 4px; transform-origin: 20px 100%; animation: igne .55s cubic-bezier(.3, 1.6, .5, 1) both; }
 .map-pin svg { filter: drop-shadow(0 3px 4px rgb(0 0 0 / .28)); flex: none; }

@@ -5,7 +5,7 @@ import clsx from 'clsx';
 import { Check, ChevronRight, Copy, Pencil, Share2, X } from 'lucide-react';
 import { SHIFTS, SHIFT_LABEL, trLower, type Neighborhood, type Shift } from '@tms/shared';
 import type { Model } from '../api/hooks';
-import { useCameras, useDistrictTraffic } from '../api/traffic';
+import { useDistrictTraffic } from '../api/traffic';
 import { statusOf } from '../lib/traffic';
 import { fmt, fmt1 } from '../lib/format';
 import { findPhotos } from '../lib/streetPhotos';
@@ -104,13 +104,12 @@ export function NeighborhoodPanel({ nb, models, neighbors, place, onPlace, onGo,
 }
 
 function TrafficRow({ districtId, name }: { districtId: number; name: string }) {
-  const tr = useDistrictTraffic(), cams = useCameras();
+  const tr = useDistrictTraffic();
   const t = tr.data?.byDistrict.get(districtId), st = t ? statusOf(t.pct) : null;
-  const n = cams.data?.filter((c) => c.districtId === districtId).length;
   return (
     <Link to={`/trafik?ilce=${districtId}`} className="flex items-center gap-3 border-t border-line px-5 py-4 hover:bg-canvas">
       <b className="grid size-11 shrink-0 place-items-center rounded-full text-sm text-white" style={{ background: st?.color ?? '#b7b0c2' }}>{t ? `%${t.pct}` : '—'}</b>
-      <span className="mr-auto"><span className="block font-medium">{name} trafiği{st && `: ${trLower(st.label)}`}</span><span className="block text-xs text-mute">{t ? `ortalama ${t.speed} km/s` : tr.error ? 'İBB verisi alınamadı' : 'yükleniyor'}{n != null && ` · ${n} kamera`}</span></span>
+      <span className="mr-auto"><span className="block font-medium">{name} trafiği{st && `: ${trLower(st.label)}`}</span><span className="block text-xs text-mute">{t ? `ortalama ${t.speed} km/s` : tr.error ? 'İBB verisi alınamadı' : 'yükleniyor'}</span></span>
       <ChevronRight size={16} className="text-mute" />
     </Link>
   );

@@ -5,7 +5,6 @@
  * - SegmentData: ~11.000 yol parçasının anlık hızı (V, km/s) ve yoğunluk sınıfı (C).
  *   C: 1 Serbest, 2 Açık, 3 Akıcı, 4 Yoğun, 5 Çok yoğun (İBB yoğunluk haritası lejantı).
  * - Segments/0: yol parçalarının geometrisi. İlçe ataması bir kez hesaplanır ve 7 gün saklanır.
- * - Camera: İBB trafik kameraları (konum, canlı yayın adresi, anlık görüntü).
  *
  * Servisler Türkiye dışından gelen bağlantıları kesebilir; bu durumda arayüz uyarı gösterir.
  */
@@ -161,46 +160,4 @@ export async function fetchDistrictTraffic(segMap: SegMap): Promise<TrafficSnaps
     byDistrict.set(id, { districtId: id, pct: Math.round((a.w / a.len) * 100), speed: Math.round(a.v / a.len), km: a.len / 1000, segments: a.n, share });
   }
   return { at: j.Date, byDistrict };
-}
-
-/* ---------- Kameralar ---------- */
-
-export interface Camera {
-  id: string; name: string; lat: number; lon: number; districtId: number | null;
-  video: string; image?: string; kind: 'trafik' | 'turistik';
-}
-
-/** İBB turistik kameralarından Anadolu Yakası'ndakiler (kamerayayin.ibb.istanbul, tarayıcıdan oynatılabiliyor) */
-const TOURIST: Omit<Camera, 'districtId'>[] = [
-  { id: 't-kizkulesi', name: 'Kız Kulesi', lat: 41.0211, lon: 29.0041, video: 'https://kamerayayin.ibb.istanbul/turistikcam/kizkulesi.stream/playlist.m3u8', kind: 'turistik' },
-  { id: 't-salacak', name: 'Salacak', lat: 41.0228, lon: 29.0083, video: 'https://kamerayayin.ibb.istanbul/turistikcam/salacak.stream/playlist.m3u8', kind: 'turistik' },
-  { id: 't-buyukcamlica', name: 'Büyük Çamlıca', lat: 41.0272, lon: 29.0686, video: 'https://kamerayayin.ibb.istanbul/turistikcam/buyukcamlica.stream/playlist.m3u8', kind: 'turistik' },
-  { id: 't-anadoluhisari', name: 'Anadolu Hisarı', lat: 41.0823, lon: 29.0669, video: 'https://kamerayayin.ibb.istanbul/turistikcam/anadoluhisari.stream/playlist.m3u8', kind: 'turistik' },
-  { id: 't-dragos', name: 'Dragos sahili', lat: 40.9035, lon: 29.1525, video: 'https://kamerayayin.ibb.istanbul/turistikcam/dragos.stream/playlist.m3u8', kind: 'turistik' },
-];
-/** Kıyıdaki turistik kameralar ilçe sınırının dışına (denize) düşerse bağlı oldukları ilçe */
-const TOURIST_DISTRICT: Record<string, string> = { 't-kizkulesi': 'Üsküdar', 't-salacak': 'Üsküdar', 't-anadoluhisari': 'Beykoz', 't-dragos': 'Kartal', 't-buyukcamlica': 'Üsküdar' };
-
-/** Trafik kamerasının anlık kareleri (İBB her kamera için 3 kare yayımlıyor) */
-export const cameraFrames = (c: Camera) => (c.image ? [0, 1, 2].map((i) => c.image!.replace(/pno=\d/, `pno=${i}`)) : []);
-export const UYM_MAP = 'https://uym.ibb.gov.tr/yharita6/';
-
-const titleCase = (s: string) => s.toLocaleLowerCase('tr-TR').replace(/(^|[\s.(/-])(\p{L})/gu, (_, p: string, c: string) => p + c.toLocaleUpperCase('tr-TR'));
-
-export async function fetchCameras(fc: FeatureCollection<Geometry, { id: number }>): Promise<Camera[]> {
-  const list = shapes(fc);
-  const raw = await getJson<{ ID: number; Name: string; XCoord: string; YCoord: string; VideoURL_SSL?: string; VideoURL?: string; Images?: string[] }[]>('/IntensityMap/v1/Camera');
-  const traffic: Camera[] = [];
-  for (const c of raw) {
-    const lon = Number(c.XCoord), lat = Number(c.YCoord);
-    if (!lat || !lon) continue;
-    const districtId = districtAt(list, lon, lat);
-    if (districtId == null) continue;
-    traffic.push({ id: 'k' + c.ID, name: titleCase(c.Name.trim().replace(/^\d+\s+/, '')), lat, lon, districtId, video: c.VideoURL_SSL || c.VideoURL || '', image: c.Images?.[0], kind: 'trafik' });
-  }
-  const have = new Set(traffic.map((c) => c.name.toLocaleLowerCase('tr-TR')));
-  const byName = new Map(fc.features.map((f) => [String((f.properties as { name?: string })?.name), Number(f.properties?.id ?? f.id)]));
-  const tourist = TOURIST.map((t) => ({ ...t, districtId: districtAt(list, t.lon, t.lat) ?? byName.get(TOURIST_DISTRICT[t.id] ?? '') ?? null }))
-    .filter((t) => t.districtId != null && !have.has(t.name.toLocaleLowerCase('tr-TR')));
-  return [...tourist, ...traffic.sort((a, b) => a.name.localeCompare(b.name, 'tr'))];
 }

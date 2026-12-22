@@ -29,7 +29,7 @@ export const router = createBrowserRouter([
       { path: 'harita', element: lazyEl(<MapPage />), handle: { title: 'Harita', shift: true } },
       { path: 'sanal', element: <Navigate to="/harita" replace /> },
       { path: 'km', element: <KmPage />, handle: { title: 'KM takibi' } },
-      { path: 'trafik', element: <TrafficPage />, handle: { title: 'Canlı trafik ve kameralar' } },
+      { path: 'trafik', element: <TrafficPage />, handle: { title: 'Canlı trafik' } },
       { path: 'etkinlik', element: <ActivityPage />, handle: { title: 'Etkinlik' } },
       { path: 'kullanicilar', element: <UsersPage />, handle: { title: 'Kullanıcılar' } },
       { path: 'ilceler', element: <DistrictsPage />, handle: { title: 'İlçeler', shift: true } },
