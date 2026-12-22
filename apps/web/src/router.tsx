@@ -16,6 +16,7 @@ import { KmPage } from './pages/Km';
 import { CourierApp } from './pages/CourierApp';
 
 const MapPage = lazy(() => import('./pages/MapPage'));
+const SanalPage = lazy(() => import('./pages/Sanal'));
 const lazyEl = (el: ReactNode) => <Suspense fallback={<Loading label="Harita yükleniyor…" />}>{el}</Suspense>;
 
 export const router = createBrowserRouter([
@@ -27,6 +28,7 @@ export const router = createBrowserRouter([
       { path: 'pano', element: <BoardPage />, handle: { title: 'Dağıtım panosu', shift: true } },
       { path: 'tasimacilar', element: <CarriersPage />, handle: { title: 'Taşımacılar' } },
       { path: 'harita', element: lazyEl(<MapPage />), handle: { title: 'Harita', shift: true } },
+      { path: 'sanal', element: lazyEl(<SanalPage />), handle: { title: '3D sanal görünüm' } },
       { path: 'km', element: <KmPage />, handle: { title: 'KM takibi' } },
       { path: 'trafik', element: <TrafficPage />, handle: { title: 'Canlı trafik ve kameralar' } },
       { path: 'etkinlik', element: <ActivityPage />, handle: { title: 'Etkinlik' } },

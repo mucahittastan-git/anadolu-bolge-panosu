@@ -100,21 +100,32 @@ function meters(pts: number[][]) {
 /** segmentId → [ilçeId, uzunluk m] ; yalnızca panodaki ilçelerin içindekiler */
 type SegMap = Record<number, [number, number]>;
 
+/** Yol parçalarının geometrisi ([enlem, boylam]); büyük olduğu için oturumda bir kez indirilir */
+let segCache: Promise<{ id: number; pts: number[][] }[]> | null = null;
+export function fetchSegments() {
+  segCache ??= getJson<{ S: number; G: string }[]>('/TrafficData/v3/Segments/0', 90000).then((list) => list.flatMap((s) => {
+    try { const pts = JSON.parse(s.G) as number[][]; return Array.isArray(pts) && pts.length >= 2 ? [{ id: s.S, pts }] : []; } catch { return []; }
+  }));
+  segCache.catch(() => { segCache = null; });
+  return segCache;
+}
+/** Yol parçası → anlık yoğunluk sınıfı (1-5) */
+export async function fetchSegmentLevels() {
+  const j = await getJson<{ Date: string; Data: { S: number; C: number }[] }>('/TrafficData/v4/SegmentData');
+  return { at: j.Date, level: new Map((j.Data ?? []).filter((x) => x.C >= 1 && x.C <= 5).map((x) => [x.S, x.C])) };
+}
+
 export async function segmentDistricts(fc: FeatureCollection<Geometry, { id: number }>): Promise<SegMap> {
   try {
     const raw = localStorage.getItem(GEO_KEY);
     if (raw) { const c = JSON.parse(raw) as { t: number; m: SegMap }; if (Date.now() - c.t < GEO_TTL) return c.m; }
   } catch { /* bozuk önbellek yok sayılır */ }
   const list = shapes(fc);
-  const segs = await getJson<{ S: number; G: string }[]>('/TrafficData/v3/Segments/0', 90000);
   const m: SegMap = {};
-  for (const s of segs) {
-    let pts: number[][];
-    try { pts = JSON.parse(s.G) as number[][]; } catch { continue; }
-    if (!Array.isArray(pts) || pts.length < 2) continue;
+  for (const { id: sid, pts } of await fetchSegments()) {
     const mid = pts[Math.floor(pts.length / 2)]!;
     const id = districtAt(list, mid[1]!, mid[0]!);
-    if (id != null) m[s.S] = [id, Math.round(meters(pts))];
+    if (id != null) m[sid] = [id, Math.round(meters(pts))];
   }
   try { localStorage.setItem(GEO_KEY, JSON.stringify({ t: Date.now(), m })); } catch { /* kota dolu olabilir */ }
   return m;

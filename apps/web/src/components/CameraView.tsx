@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Camera as CameraIcon, ExternalLink, ImageOff, Map as MapIcon } from 'lucide-react';
+import { Link } from 'react-router';
+import { Box, Camera as CameraIcon, ExternalLink, ImageOff, Map as MapIcon } from 'lucide-react';
 import { cameraFrames, UYM_MAP, type Camera } from '../lib/traffic';
 
 /** Anlık görüntü: belirli aralıkla yenilenir (İBB görüntüleri yönlendiren adres olmadan açılıyor). */
@@ -85,6 +86,7 @@ export function CameraPlayer({ cam }: { cam: Camera }) {
         </p>
       )}
       <div className="mt-2 flex flex-wrap gap-2">
+        <Link className="btn-primary h-8 text-xs" to={`/sanal?lat=${cam.lat}&lon=${cam.lon}`}><Box size={14} />Sanal kamera ve sokak fotoğrafı</Link>
         {cam.video && <a className="btn-outline h-8 text-xs" href={cam.video} target="_blank" rel="noreferrer"><ExternalLink size={14} />Yayını yeni sekmede aç</a>}
         <a className="btn-outline h-8 text-xs" href={UYM_MAP} target="_blank" rel="noreferrer"><MapIcon size={14} />İBB trafik haritası</a>
         <a className="btn-outline h-8 text-xs" href={`https://www.google.com/maps?q=${cam.lat},${cam.lon}&layer=t`} target="_blank" rel="noreferrer"><MapIcon size={14} />Google Haritalar trafik</a>

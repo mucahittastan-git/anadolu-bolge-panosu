@@ -93,6 +93,12 @@ legacy/           İlk tek dosyalık sürüm (arşiv)
 
 Overture Maps (release 2026-11-18.0): `divisions/division_area` (mahalle ve ilçe sınırları), `transportation/segment` (yollar), `base/water` (su). Mahalle sayıları İçişleri Bakanlığı envanteri ile doğrulandı: Beykoz 45, Üsküdar 33, Kadıköy 21, Ümraniye 37, Ataşehir 17, Çekmeköy 21, Sancaktepe 19, Sultanbeyli 15, Maltepe 18, Kartal 20, Pendik 36, Tuzla 17.
 
+### 3D sanal görünüm ve net sınırlar
+
+`scripts/build_3d.py`, Overture `buildings`, `transportation`, `base` ve `divisions` verisinden mahalle başına bir dosya (`apps/web/src/data/mahalle3d/`) ve ortak kenarları çakışan sınırları (`net_sinirlar.json`) üretir. Bina yerleri gerçektir; kaynakta kat sayısı olmayan binaların yüksekliği çevredeki bilinen binalardan tahmin edilir. Arazi düz kabul edilir.
+
+Gerçek sokak fotoğrafları Mapillary (ücretsiz anahtar) ve Panoramax (anahtarsız) üzerinden, Google Street View ise yalnızca Google'ın gömülü görüntüleyicisiyle açılır. Anahtarlar ekrandan girilir ya da derlemede `VITE_MAPILLARY_TOKEN` ve `VITE_GOOGLE_MAPS_KEY` ile verilir; ikisi de tarayıcıda görünür, alan adıyla kısıtlanmalıdır.
+
 ## Sıradaki adımlar
 
 - PostGIS ile sınır komşuluğunun ve mesafelerin veritabanında hesaplanması
