@@ -4,7 +4,7 @@ import { CalendarDays, Download, Info } from 'lucide-react';
 import { SHIFTS, SHIFT_LABEL, type Shift } from '@tms/shared';
 import { useBoard } from '../api/hooks';
 import { Avatar, Loading, ShiftIcon } from '../components/ui';
-import { DAYS, PINS, daysPerPerson, todayIndexIstanbul, weeklyList } from '../lib/unload';
+import { DAYS, EXEMPT, OFF_DAYS, PINS, daysPerPerson, todayIndexIstanbul, weeklyPlan } from '../lib/unload';
 
 interface Person { name: string; color: string; region: string }
 
@@ -25,10 +25,10 @@ export function UnloadPage() {
         if (!c || !c.active || people.has(c.fullName)) continue;
         people.set(c.fullName, { name: c.fullName, color: c.color, region: regions.get(a.regionId) ?? '' });
       }
-      const list = weeklyList([...people.keys()], s);
+      const list = weeklyPlan([...people.keys()], s);
       const per = daysPerPerson(list);
       const twice = [...per].filter(([, n]) => n > 1).map(([n]) => n);
-      const none = [...people.keys()].filter((n) => !per.has(n));
+      const none = [...people.keys()].filter((n) => !per.has(n) && !EXEMPT[s].includes(n));
       out[s] = { people, list, twice, none };
     }
     return out;
@@ -38,13 +38,14 @@ export function UnloadPage() {
 
   const exportXlsx = async () => {
     const XLSX = await import('xlsx');
-    const rows = DAYS.map((d, i) => ({
-      'Gün': d,
-      'Sabah 1': data.sabah.list[i]?.[0] ?? '', 'Sabah 2': data.sabah.list[i]?.[1] ?? '', 'Sabah 3': data.sabah.list[i]?.[2] ?? '',
-      'Akşam 1': data.aksam.list[i]?.[0] ?? '', 'Akşam 2': data.aksam.list[i]?.[1] ?? '', 'Akşam 3': data.aksam.list[i]?.[2] ?? '',
-    }));
+    const cell = (s: Shift, i: number, k: number) => (OFF_DAYS[s].includes(i) ? (k === 0 ? 'İzinli' : '') : data[s].list[i]?.[k] ?? '');
+    const rows = DAYS.map((d, i) => {
+      const row: Record<string, string> = { 'Gün': d };
+      for (const s of SHIFTS) for (let k = 0; k < 4; k++) row[`${SHIFT_LABEL[s]} ${k + 1}`] = cell(s, i, k);
+      return row;
+    });
     const ws = XLSX.utils.json_to_sheet(rows);
-    ws['!cols'] = [{ wch: 12 }, ...Array.from({ length: 6 }, () => ({ wch: 22 }))];
+    ws['!cols'] = [{ wch: 12 }, ...Array.from({ length: 8 }, () => ({ wch: 22 }))];
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, 'Araç indirme');
     XLSX.writeFile(wb, 'arac-indirme-listesi.xlsx');
@@ -52,6 +53,7 @@ export function UnloadPage() {
 
   const Names = ({ s, i }: { s: Shift; i: number }) => (
     <ul className="flex flex-wrap gap-1.5">
+      {OFF_DAYS[s].includes(i) && <li className="chip bg-canvas py-1 text-[13px] text-mute">İzinli</li>}
       {(data[s].list[i] ?? []).map((n) => {
         const p = data[s].people.get(n);
         return (
@@ -122,7 +124,7 @@ export function UnloadPage() {
 
       <section className="card grid gap-2 p-4 text-[13px] text-mute">
         <div className="flex items-center gap-1.5 font-semibold text-ink"><Info size={16} className="text-plum" />Liste nasıl hazırlandı?</div>
-        <p>İsimler Dağıtım panosundaki sabah ve akşam vardiyalarından alındı ({data.sabah.people.size} sabah, {data.aksam.people.size} akşam) ve bir kez rastgele karıldı. Her vardiyada haftada 21 görev var; isimler sırayla dağıtıldığı için kimse aynı gün iki kez yazılmaz ve görevler olabildiğince eşit dağılır.</p>
+        <p>İsimler Dağıtım panosundaki sabah ve akşam vardiyalarından alındı ({data.sabah.people.size} sabah, {data.aksam.people.size} akşam) ve bir kez rastgele karıldı. İsimler sırayla dağıtıldığı için kimse aynı gün iki kez yazılmaz ve görevler olabildiğince eşit dağılır.</p>
         {SHIFTS.map((s) => data[s].twice.length > 0 && (
           <p key={s}>{SHIFT_LABEL[s]} ekibinde haftada iki gün indirenler: <b className="text-ink">{data[s].twice.join(', ')}</b>.</p>
         ))}
@@ -134,8 +136,14 @@ export function UnloadPage() {
         )))}
         {SHIFTS.map((s) => {
           const four = data[s].list.map((l, i) => (l.length > 3 ? DAYS[i] : null)).filter(Boolean);
-          return four.length > 0 && <p key={s + '4'}>{SHIFT_LABEL[s]} ekibi 21 kişiden kalabalık olduğu için {four.join(', ')} günü 4 kişi indirir.</p>;
+          return four.length > 0 && <p key={s + '4'}>{SHIFT_LABEL[s]} ekibinde {four.join(', ')} günü 4 kişi indirir, böylece kimse dışarıda kalmaz.</p>;
         })}
+        {SHIFTS.map((s) => OFF_DAYS[s].length > 0 && (
+          <p key={s + 'off'}>{SHIFT_LABEL[s]} ekibi {OFF_DAYS[s].map((d) => DAYS[d]).join(', ')} günü izinli; o günün isimleri diğer günlere dağıtıldı.</p>
+        ))}
+        {SHIFTS.map((s) => EXEMPT[s].length > 0 && (
+          <p key={s + 'ex'}>{SHIFT_LABEL[s]} ekibinde araç indirmeden muaf: <b className="text-ink">{EXEMPT[s].join(', ')}</b>.</p>
+        ))}
         <p>Panoda ekibe kişi eklenir ya da çıkarılırsa liste yeniden karılır.</p>
       </section>
     </div>

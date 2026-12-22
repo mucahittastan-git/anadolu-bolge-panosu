@@ -34,6 +34,31 @@ export const PINS: Record<Shift, Record<number, string[]>> = {
   aksam: {},
 };
 
+/** İzinli günler (bu günlerde o vardiyadan araç indiren olmaz). 22 Ara: akşam ekibi Pazar izinli. */
+export const OFF_DAYS: Record<Shift, number[]> = { sabah: [], aksam: [6] };
+/** Araç indirmeden muaf tutulanlar. 22 Ara: Cuma Sezikli (akşam) listeden çıkarıldı. */
+export const EXEMPT: Record<Shift, string[]> = { sabah: [], aksam: ['Cuma Sezikli'] };
+
+/**
+ * Sabit liste + izin günleri ve muaflar. Var olan dağılım mümkün olduğunca korunur:
+ * muaf kişi çıkarılır, izinli günün isimleri önce eksik kalan günlere, sonra
+ * diğer günlere 4. kişi olarak dağıtılır.
+ */
+export function weeklyPlan(pool: readonly string[], shift: Shift, off: number[] = OFF_DAYS[shift], exempt: string[] = EXEMPT[shift]): string[][] {
+  const base = weeklyList(pool, shift);
+  const days = base.map((d, i) => (off.includes(i) ? [] : d.filter((n) => !exempt.includes(n))));
+  const present = new Set(days.flat());
+  const moved = [...new Set(off.flatMap((i) => base[i] ?? []))].filter((n) => !exempt.includes(n) && !present.has(n));
+  const working = DAYS.map((_, i) => i).filter((i) => !off.includes(i));
+  for (const n of moved) {
+    // en az kişili gün; eşitlikte haftaya dağınık sıra
+    const order = [2, 4, 0, 3, 5, 1, 6].filter((i) => working.includes(i));
+    const d = order.reduce((best, i) => (days[i]!.length < days[best]!.length ? i : best), order[0]!);
+    days[d]!.push(n);
+  }
+  return days;
+}
+
 /**
  * Haftalık liste: 7 gün × 3 kişi. Önce sabit atamalar yerleşir, kalan isimler karılıp
  * sırayla boş yerlere dağıtılır. Ekip 21'den kalabalıksa artan kişiler bazı günlere

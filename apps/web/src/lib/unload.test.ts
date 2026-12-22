@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DAYS, daysPerPerson, weeklyList } from './unload';
+import { DAYS, daysPerPerson, weeklyList, weeklyPlan } from './unload';
 
 const twenty = Array.from({ length: 20 }, (_, i) => `Kişi ${i + 1}`);
 
@@ -32,5 +32,17 @@ describe('sabit atamalar', () => {
     expect(Math.max(...m.values())).toBe(1);
     for (const d of l) { expect(d.length).toBeGreaterThanOrEqual(3); expect(new Set(d).size).toBe(d.length); }
     expect(l.flat()).toHaveLength(22);
+  });
+});
+
+describe('izin günü ve muaf', () => {
+  it('Pazar boş, muaf kişi yok, kalan herkes tam bir gün', () => {
+    const pool = [...twenty, 'Cuma Sezikli'];
+    const l = weeklyPlan(pool, 'aksam', [6], ['Cuma Sezikli']);
+    expect(l[6]).toEqual([]);
+    expect(l.flat()).not.toContain('Cuma Sezikli');
+    const m = daysPerPerson(l);
+    expect(m.size).toBe(20);
+    for (const d of l.slice(0, 6)) { expect(d.length).toBeGreaterThanOrEqual(3); expect(new Set(d).size).toBe(d.length); }
   });
 });
