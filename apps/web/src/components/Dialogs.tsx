@@ -87,8 +87,8 @@ export function CarrierDialog({ carrier, open, onClose, defaults }: {
         <fieldset disabled={!edit} className="contents">
         <Field label="Ad soyad" error={warning('fullName')}><input className={clsx('input', warning('fullName') && 'border-red-500')} aria-invalid={!!warning('fullName')} value={f.fullName} onChange={(e) => setF({ ...f, fullName: e.target.value })} autoFocus /></Field>
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Plaka"><input className={clsx('input uppercase', warning('plate') && 'border-red-500')} aria-invalid={!!warning('plate')} value={f.plate} onChange={(e) => setF({ ...f, plate: e.target.value.toLocaleUpperCase('tr') })} placeholder="34 ABC 123" /></Field>
-          <Field label="Telefon"><input className={clsx('input', warning('phone') && 'border-red-500')} aria-invalid={!!warning('phone')} type="tel" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} placeholder="05xx xxx xx xx" /></Field>
+          <Field label="Plaka"><input className={clsx('input w-full min-w-0 uppercase', warning('plate') && 'border-red-500')} aria-invalid={!!warning('plate')} value={f.plate} onChange={(e) => setF({ ...f, plate: e.target.value.toLocaleUpperCase('tr') })} placeholder="34 ABC 123" /></Field>
+          <Field label="Telefon"><input className={clsx('input w-full min-w-0', warning('phone') && 'border-red-500')} aria-invalid={!!warning('phone')} type="tel" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} placeholder="05xx xxx xx xx" /></Field>
         </div>
         {warning('plate') && <Warning>{warning('plate')}</Warning>}
         {warning('phone') && <Warning>{warning('phone')}</Warning>}
@@ -97,13 +97,13 @@ export function CarrierDialog({ carrier, open, onClose, defaults }: {
         {!carrier && (
           <div className="grid grid-cols-2 gap-3">
             <Field label="Bölge">
-              <select className="input" value={f.regionId} onChange={(e) => setF({ ...f, regionId: Number(e.target.value) })}>
+              <select className="input w-full min-w-0" value={f.regionId} onChange={(e) => setF({ ...f, regionId: Number(e.target.value) })}>
                 <option value={0}>Bölgesiz</option>
                 {regions.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
               </select>
             </Field>
             <Field label="Vardiya">
-              <select className="input" value={f.shift} onChange={(e) => setF({ ...f, shift: e.target.value as Shift })}>
+              <select className="input w-full min-w-0" value={f.shift} onChange={(e) => setF({ ...f, shift: e.target.value as Shift })}>
                 {SHIFTS.map((s) => <option key={s} value={s}>{SHIFT_LABEL[s]}</option>)}
               </select>
             </Field>

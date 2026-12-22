@@ -58,7 +58,7 @@ export function Warning({ children }: { children: ReactNode }) {
 
 export function Field({ label, children, hint, error }: { label: string; children: ReactNode; hint?: string; error?: string | null }) {
   return (
-    <label className="grid gap-1.5 text-sm">
+    <label className="grid min-w-0 grid-cols-1 gap-1.5 text-sm">
       <span className="font-medium">{label}</span>
       {children}
       {error ? <Warning>{error}</Warning> : hint && <span className="text-xs text-mute">{hint}</span>}
