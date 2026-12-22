@@ -21,3 +21,16 @@ describe('haftalık araç indirme listesi', () => {
     expect(Math.max(...m.values())).toBeLessThanOrEqual(2);
   });
 });
+
+describe('sabit atamalar', () => {
+  const sabah = [...Array.from({ length: 20 }, (_, i) => `S${i + 1}`), 'Emre Ağırbaş', 'Ahmet Kaan Morkoç'];
+  it('Salı Emre ve Kaan, 22 kişinin hepsi listede ve herkes tam bir gün', () => {
+    const l = weeklyList(sabah, 'sabah');
+    expect(l[1]).toEqual(expect.arrayContaining(['Emre Ağırbaş', 'Ahmet Kaan Morkoç']));
+    const m = daysPerPerson(l);
+    expect(m.size).toBe(22);
+    expect(Math.max(...m.values())).toBe(1);
+    for (const d of l) { expect(d.length).toBeGreaterThanOrEqual(3); expect(new Set(d).size).toBe(d.length); }
+    expect(l.flat()).toHaveLength(22);
+  });
+});

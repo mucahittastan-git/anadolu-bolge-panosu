@@ -26,18 +26,46 @@ function mulberry32(a: number) {
 }
 
 /**
- * Haftalık liste: 7 gün × 3 kişi. İsimler karılıp sırayla dağıtılır, böylece
- * herkes neredeyse eşit sayıda gün alır ve aynı gün bir kişi iki kez yazılmaz.
+ * Sabit atamalar: kullanıcının belirttiği gün/kişi eşleşmeleri (gün sırası: Pazartesi = 0).
+ * 22 Ara: sabah ekibinde Salı günü Emre Ağırbaş ve Ahmet Kaan Morkoç araç indirdi, bu güne sabitlendi.
  */
-export function weeklyList(pool: readonly string[], shift: Shift): string[][] {
+export const PINS: Record<Shift, Record<number, string[]>> = {
+  sabah: { 1: ['Emre Ağırbaş', 'Ahmet Kaan Morkoç'] },
+  aksam: {},
+};
+
+/**
+ * Haftalık liste: 7 gün × 3 kişi. Önce sabit atamalar yerleşir, kalan isimler karılıp
+ * sırayla boş yerlere dağıtılır. Ekip 21'den kalabalıksa artan kişiler bazı günlere
+ * 4. kişi olarak sıkıştırılır; kalabalık değilse herkes bir gün aldıktan sonra baştan dönülür.
+ * Aynı gün bir kişi iki kez yazılmaz.
+ */
+export function weeklyList(pool: readonly string[], shift: Shift, pins: Record<number, string[]> = PINS[shift]): string[][] {
   const names = [...new Set(pool)].sort((a, b) => a.localeCompare(b, 'tr'));
   if (!names.length) return DAYS.map(() => []);
+  const days: string[][] = DAYS.map((_, i) => (pins[i] ?? []).filter((n) => names.includes(n)).slice(0, PER_DAY + 1));
+  const pinned = new Set(days.flat());
+  // karma sırası sabit atamalardan bağımsız: atama eklemek diğer isimlerin sırasını bozmasın
   const r = mulberry32(hash(`arac-indirme|${shift}|${names.join('|')}`));
   const order = names.slice();
   for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [order[i], order[j]] = [order[j]!, order[i]!]; }
-  const per = Math.min(PER_DAY, order.length);
+  const free = order.filter((n) => !pinned.has(n));
+  const per = Math.min(PER_DAY, names.length);
+  // gün başına hedef kişi sayısı: 3, artan kişi varsa sabit ataması olmayan günlere sırayla +1
+  const target = days.map((d) => Math.max(per, d.length));
+  const open = target.reduce((a, t, i) => a + t - days[i]!.length, 0);
+  // artan kişiler: önce sabit ataması olmayan günlere, haftaya dağınık sırayla 4. kişi
+  const spread = [2, 4, 6, 0, 3, 5, 1].sort((x, y) => Number(days[x]!.length > 0) - Number(days[y]!.length > 0));
+  for (let extra = free.length - open, i = 0; extra > 0; i++, extra--) target[spread[i % spread.length]!]!++;
   let k = 0;
-  return DAYS.map(() => Array.from({ length: per }, () => order[k++ % order.length]!));
+  for (let d = 0; d < DAYS.length; d++) {
+    let guard = 0;
+    while (days[d]!.length < target[d]! && guard++ < names.length * 2) {
+      const n = free.length ? free[k++ % free.length]! : names[k++ % names.length]!;
+      if (!days[d]!.includes(n)) days[d]!.push(n);
+    }
+  }
+  return days;
 }
 
 /** Kişi başına haftada kaç gün */

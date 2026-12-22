@@ -4,7 +4,7 @@ import { CalendarDays, Download, Info } from 'lucide-react';
 import { SHIFTS, SHIFT_LABEL, type Shift } from '@tms/shared';
 import { useBoard } from '../api/hooks';
 import { Avatar, Loading, ShiftIcon } from '../components/ui';
-import { DAYS, daysPerPerson, todayIndexIstanbul, weeklyList } from '../lib/unload';
+import { DAYS, PINS, daysPerPerson, todayIndexIstanbul, weeklyList } from '../lib/unload';
 
 interface Person { name: string; color: string; region: string }
 
@@ -70,7 +70,7 @@ export function UnloadPage() {
         <span className="grid size-10 place-items-center rounded-xl bg-brand-50 text-brand"><CalendarDays size={20} /></span>
         <div className="mr-auto min-w-0 leading-tight">
           <b className="font-display text-lg">Haftalık araç indirme listesi</b>
-          <p className="text-[13px] text-mute">Her gün sabah ve akşam ekibinden 3'er kişi. Liste her hafta aynıdır, aynı günlerde aynı isimler çıkar.</p>
+          <p className="text-[13px] text-mute">Her gün sabah ve akşam ekibinden 3'er kişi (kalabalık ekipte bazı günler 4). Liste her hafta aynıdır, aynı günlerde aynı isimler çıkar.</p>
         </div>
         <button className="btn-primary" onClick={() => void exportXlsx()}><Download size={16} />Excel'e aktar</button>
       </section>
@@ -129,6 +129,13 @@ export function UnloadPage() {
         {SHIFTS.map((s) => data[s].none.length > 0 && (
           <p key={s + 'n'}>{SHIFT_LABEL[s]} ekibinde kişi sayısı 21'den fazla olduğu için listeye girmeyenler: <b className="text-ink">{data[s].none.join(', ')}</b>.</p>
         ))}
+        {SHIFTS.flatMap((s) => Object.entries(PINS[s]).map(([d, ns]) => (
+          <p key={s + d}>{SHIFT_LABEL[s]} ekibinde {DAYS[+d]} günü sabit: <b className="text-ink">{ns.join(', ')}</b>.</p>
+        )))}
+        {SHIFTS.map((s) => {
+          const four = data[s].list.map((l, i) => (l.length > 3 ? DAYS[i] : null)).filter(Boolean);
+          return four.length > 0 && <p key={s + '4'}>{SHIFT_LABEL[s]} ekibi 21 kişiden kalabalık olduğu için {four.join(', ')} günü 4 kişi indirir.</p>;
+        })}
         <p>Panoda ekibe kişi eklenir ya da çıkarılırsa liste yeniden karılır.</p>
       </section>
     </div>
