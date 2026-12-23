@@ -4,6 +4,7 @@
  */
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import { plateKey } from '@tms/shared';
 import history from '../data/km_ornek.json';
 
 export type Phase = 'start' | 'end';
@@ -28,7 +29,6 @@ export interface KmRecord {
 
 /* ---------- yardımcılar ---------- */
 export const upperTr = (s: string) => s.trim().toLocaleUpperCase('tr-TR');
-export const plateKey = (p: string | null | undefined) => (p ?? '').replace(/\s+/g, '').toLocaleUpperCase('tr-TR');
 export const todayIst = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanbul' }).format(new Date());
 export const fmtKm = (n: number | null | undefined) => (n == null ? '—' : new Intl.NumberFormat('tr-TR').format(n));
 export const fmtDate = (d: string) => new Date(d + 'T12:00:00').toLocaleDateString('tr-TR', { day: 'numeric', month: 'short', weekday: 'short' });

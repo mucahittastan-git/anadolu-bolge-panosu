@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import clsx from 'clsx';
 import { AlertTriangle, Camera, Check, Clock, Gauge, Keyboard, LoaderCircle, LogOut, Pencil, Play, ScanLine, Square, SquarePlus, X } from 'lucide-react';
-import { SHIFT_LABEL } from '@tms/shared';
+import { plateKey, SHIFT_LABEL } from '@tms/shared';
 import { useKmPeople, type KmPerson } from '../api/km';
 import {
-  checkEnd, checkStart, compressImage, fmtDate, fmtKm, fmtTime, lastKm, matchPhoto, maxGap, plateKey, RULES, savePhoto, todayIst, useKmStore,
+  checkEnd, checkStart, compressImage, fmtDate, fmtKm, fmtTime, lastKm, matchPhoto, maxGap, RULES, savePhoto, todayIst, useKmStore,
   type Check as KmCheck, type KmRecord, type Phase,
 } from '../lib/km';
 import type { OdoPick } from '../lib/odoPick';

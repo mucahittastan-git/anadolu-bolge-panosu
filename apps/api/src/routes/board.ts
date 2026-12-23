@@ -2,11 +2,12 @@ import type { FastifyPluginAsync } from 'fastify';
 import { and, asc, eq, inArray, ne, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import {
-  assignmentCreate, assignmentMove, carrierInput, neighborhoodAssign, regionInput, SHIFT_LABEL,
+  assignmentCreate, assignmentMove, carrierInput, findCarrierConflicts, findRegionConflict, findShiftConflict, formatPlate,
+  neighborhoodAssign, regionInput, SHIFT_LABEL,
   type Assignment, type Board, type Shift,
 } from '@tms/shared';
-import { schema as s, type Tx } from '../db/client.js';
-import { badRequest, HttpError, notFound } from '../lib/errors.js';
+import { schema as s, type Db, type Tx } from '../db/client.js';
+import { badRequest, conflict, HttpError, notFound } from '../lib/errors.js';
 import { currentUser } from '../lib/context.js';
 
 const idParam = z.object({ id: z.coerce.number().int().positive() });
@@ -23,6 +24,30 @@ async function renumber(tx: Tx, regionId: number, shift: Shift, orderedIds?: num
   for (const [i, id] of ids.entries()) await tx.update(s.assignments).set({ position: i }).where(eq(s.assignments.id, id));
 }
 
+async function readBoard(db: Db | Tx): Promise<Board> {
+  const regions = await db.select({ id: s.regions.id, name: s.regions.name, color: s.regions.color, position: s.regions.position })
+    .from(s.regions).orderBy(asc(s.regions.position), asc(s.regions.id));
+  const carriers = await db.select({ id: s.carriers.id, fullName: s.carriers.fullName, plate: s.carriers.plate, phone: s.carriers.phone, color: s.carriers.color, active: s.carriers.active })
+    .from(s.carriers).orderBy(asc(s.carriers.fullName));
+  const rows = await db.select().from(s.assignments).orderBy(asc(s.assignments.position), asc(s.assignments.id));
+  const owned = await db.select({ a: s.assignmentNeighborhoods.assignmentId, n: s.assignmentNeighborhoods.neighborhoodId }).from(s.assignmentNeighborhoods);
+  const byA = new Map<number, number[]>();
+  for (const o of owned) (byA.get(o.a) ?? byA.set(o.a, []).get(o.a)!).push(o.n);
+  const assignments: Assignment[] = rows.map((r) => ({
+    id: r.id, carrierId: r.carrierId, regionId: r.regionId, shift: r.shift, position: r.position, neighborhoodIds: byA.get(r.id) ?? [],
+  }));
+  return { regions, carriers, assignments };
+}
+
+/**
+ * Mükerrer kayıt denetimi için panoyu kilitleyerek okur. Kilit transaction bitene kadar sürer;
+ * aynı anda gelen iki istek aynı plakayı kaydedemez.
+ */
+async function lockedBoard(tx: Tx) {
+  await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext('tms.mukerrer-denetimi'))`);
+  return readBoard(tx);
+}
+
 export const boardRoutes: FastifyPluginAsync = async (app) => {
   const db = app.db;
   /** Yazma işlemini transaction içinde çalıştırır, sonra açık panolara duyurur. */
@@ -32,27 +57,14 @@ export const boardRoutes: FastifyPluginAsync = async (app) => {
     return result;
   };
 
-  app.get('/board', async (): Promise<Board> => {
-    const [regions, carriers, rows, owned] = await Promise.all([
-      db.select({ id: s.regions.id, name: s.regions.name, color: s.regions.color, position: s.regions.position })
-        .from(s.regions).orderBy(asc(s.regions.position), asc(s.regions.id)),
-      db.select({ id: s.carriers.id, fullName: s.carriers.fullName, plate: s.carriers.plate, phone: s.carriers.phone, color: s.carriers.color, active: s.carriers.active })
-        .from(s.carriers).orderBy(asc(s.carriers.fullName)),
-      db.select().from(s.assignments).orderBy(asc(s.assignments.position), asc(s.assignments.id)),
-      db.select({ a: s.assignmentNeighborhoods.assignmentId, n: s.assignmentNeighborhoods.neighborhoodId }).from(s.assignmentNeighborhoods),
-    ]);
-    const byA = new Map<number, number[]>();
-    for (const o of owned) (byA.get(o.a) ?? byA.set(o.a, []).get(o.a)!).push(o.n);
-    const assignments: Assignment[] = rows.map((r) => ({
-      id: r.id, carrierId: r.carrierId, regionId: r.regionId, shift: r.shift, position: r.position, neighborhoodIds: byA.get(r.id) ?? [],
-    }));
-    return { regions, carriers, assignments };
-  });
+  app.get('/board', () => readBoard(db));
 
   /* ---------- Bölgeler ---------- */
   app.post('/regions', async (req, reply) => {
     const body = regionInput.parse(req.body);
     const row = await write('region', async (tx) => {
+      const dup = findRegionConflict(await lockedBoard(tx), body.name);
+      if (dup) throw conflict(dup);
       const [{ max }] = (await tx.execute<{ max: number }>(sql`SELECT coalesce(max(position), -1)::int AS max FROM regions`)).rows as [{ max: number }];
       const [r] = await tx.insert(s.regions).values({ ...body, position: max + 1 }).returning();
       await log(tx, 'region.create', `"${body.name}" bölgesi eklendi`, r);
@@ -65,6 +77,8 @@ export const boardRoutes: FastifyPluginAsync = async (app) => {
     const { id } = idParam.parse(req.params);
     const body = regionInput.partial().parse(req.body);
     return write('region', async (tx) => {
+      const dup = findRegionConflict(await lockedBoard(tx), body.name, id);
+      if (dup) throw conflict(dup);
       const [r] = await tx.update(s.regions).set(body).where(eq(s.regions.id, id)).returning();
       if (!r) throw notFound('Bölge');
       await log(tx, 'region.update', `"${r.name}" bölgesi güncellendi`, body);
@@ -99,7 +113,9 @@ export const boardRoutes: FastifyPluginAsync = async (app) => {
     const body = carrierInput.extend({ regionId: z.number().int().positive().optional(), shift: z.enum(['sabah', 'aksam']).optional() }).parse(req.body);
     const { regionId, shift, ...data } = body;
     const row = await write('carrier', async (tx) => {
-      const [c] = await tx.insert(s.carriers).values({ ...data, plate: data.plate || null, phone: data.phone || null }).returning();
+      const dup = findCarrierConflicts(await lockedBoard(tx), data);
+      if (dup.length) throw conflict(dup.map((d) => d.message).join('. '));
+      const [c] = await tx.insert(s.carriers).values({ ...data, plate: formatPlate(data.plate), phone: data.phone || null }).returning();
       if (regionId && shift) {
         const [{ max }] = (await tx.execute<{ max: number }>(sql`SELECT coalesce(max(position), -1)::int AS max FROM assignments WHERE region_id = ${regionId} AND shift = ${shift}`)).rows as [{ max: number }];
         await tx.insert(s.assignments).values({ carrierId: c!.id, regionId, shift, position: max + 1 });
@@ -113,7 +129,11 @@ export const boardRoutes: FastifyPluginAsync = async (app) => {
   app.patch('/carriers/:id', async (req) => {
     const { id } = idParam.parse(req.params);
     const body = carrierInput.partial().parse(req.body);
+    if (body.plate !== undefined) body.plate = formatPlate(body.plate);
+    if (body.phone !== undefined) body.phone = body.phone || null;
     return write('carrier', async (tx) => {
+      const dup = findCarrierConflicts(await lockedBoard(tx), body, id);
+      if (dup.length) throw conflict(dup.map((d) => d.message).join('. '));
       const [c] = await tx.update(s.carriers).set(body).where(eq(s.carriers.id, id)).returning();
       if (!c) throw notFound('Taşımacı');
       await log(tx, 'carrier.update', `${c.fullName} güncellendi`, body);
@@ -138,6 +158,8 @@ export const boardRoutes: FastifyPluginAsync = async (app) => {
     const row = await write('assignment', async (tx) => {
       const [c] = await tx.select().from(s.carriers).where(eq(s.carriers.id, body.carrierId));
       if (!c) throw notFound('Taşımacı');
+      const dup = findShiftConflict(await lockedBoard(tx), body.carrierId, body.shift);
+      if (dup) throw conflict(dup);
       const [{ max }] = (await tx.execute<{ max: number }>(sql`SELECT coalesce(max(position), -1)::int AS max FROM assignments WHERE region_id = ${body.regionId} AND shift = ${body.shift}`)).rows as [{ max: number }];
       const [a] = await tx.insert(s.assignments).values({ ...body, position: max + 1 }).returning();
       await log(tx, 'assignment.create', `${c.fullName} ${SHIFT_LABEL[body.shift]} vardiyasına eklendi`, a);

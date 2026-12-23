@@ -118,6 +118,37 @@ describe('pano', () => {
     expect((await call({ method: 'POST', url: '/api/carriers', payload: { fullName: 'x', color: 'mor' } })).statusCode).toBe(400);
   });
 
+  it('mükerrer plaka, telefon, ad ve bölge kaydedilmez; uyarıda araç sahibi yazar', async () => {
+    const post = (payload: Record<string, unknown>) => call({ method: 'POST', url: '/api/carriers', payload: { color: '#ff6000', ...payload } });
+    const b = await board();
+    const owner = b.carriers.find((c) => c.plate)!;
+    const place = b.assignments.find((a) => a.carrierId === owner.id)!;
+    const regionName = b.regions.find((r) => r.id === place.regionId)!.name;
+
+    const plate = await post({ fullName: 'Başka Kişi', plate: owner.plate!.replace(/ /g, '').toLowerCase() });
+    expect(plate.statusCode).toBe(409);
+    expect(plate.json<{ error: string }>().error).toContain(`Bu plaka zaten sistemde kayıtlı. Araç sahibi: ${owner.fullName}`);
+    expect(plate.json<{ error: string }>().error).toContain(regionName);
+    expect((await post({ fullName: `  ${owner.fullName.toLocaleLowerCase('tr')} ` })).statusCode).toBe(409);
+
+    const first = await post({ fullName: 'Telefonlu Kişi', plate: '34zzz987', phone: '0532 111 22 33' });
+    expect(first.json<{ plate: string }>().plate).toBe('34 ZZZ 987');
+    expect((await post({ fullName: 'Öbür Kişi', phone: '+90 (532) 111-22-33' })).statusCode).toBe(409);
+
+    const id = first.json<{ id: number }>().id;
+    const patch = (payload: Record<string, unknown>) => call({ method: 'PATCH', url: `/api/carriers/${id}`, payload });
+    expect((await patch({ plate: owner.plate })).statusCode).toBe(409);
+    expect((await patch({ plate: '34 ZZZ 987', color: '#123456' })).statusCode).toBe(200);
+    expect((await call({ method: 'POST', url: '/api/regions', payload: { name: b.regions[0]!.name.toLocaleUpperCase('tr'), color: '#123456' } })).statusCode).toBe(409);
+    expect((await board()).carriers).toHaveLength(b.carriers.length + 1);
+  });
+
+  it('aynı anda gelen iki istekten yalnızca biri plakayı kaydeder', async () => {
+    const res = await Promise.all(['Yarış Bir', 'Yarış İki'].map((fullName) =>
+      call({ method: 'POST', url: '/api/carriers', payload: { fullName, plate: '34 YRS 01', color: '#ff6000' } })));
+    expect(res.map((r) => r.statusCode).sort()).toEqual([201, 409]);
+  });
+
   it('CSV dışa aktarma', async () => {
     const res = await call('/api/export.csv?shift=sabah');
     expect(res.headers['content-type']).toContain('text/csv');
