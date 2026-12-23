@@ -13,6 +13,7 @@ import { touching, toGeoJson, type NetBorders } from '../lib/mahalle3d';
 import { estimate, liveTraffic } from '../lib/roadTraffic';
 import { LEVELS } from '../lib/traffic';
 import { addPlaceIcons, baseStyle, labelLayers, registerTiles, type PlaceKind } from '../lib/mapStyle';
+import { isUzak } from '../lib/uzakBolgeler';
 import { useUi } from '../store/ui';
 import { Loading, Modal } from '../components/ui';
 import { NeighborhoodDrawer } from '../components/NeighborhoodDrawer';
@@ -138,6 +139,7 @@ export default function MapPage() {
       ] } });
       const round = { 'line-cap': 'round', 'line-join': 'round' } as const;
       mp.addLayer({ id: 'nb-fill', type: 'fill', source: 'nb', paint: { 'fill-color': '#000', 'fill-opacity': 0 } });
+      mp.addLayer({ id: 'uzak', type: 'fill', source: 'nb', filter: ['==', ['get', 'id'], -1], paint: { 'fill-color': '#5f5870', 'fill-opacity': 0.34 } });
       mp.addLayer({ id: 'pano', type: 'line', source: 'pano', 'source-layer': 'sequences', minzoom: 11, layout: round, paint: { 'line-color': '#5a62ea', 'line-opacity': ['interpolate', ['linear'], ['zoom'], 11, 0.35, 13, 0.75], 'line-width': ['interpolate', ['linear'], ['zoom'], 11, 0.8, 14, 2, 17, 4] } });
       mp.addLayer({ id: 'trafik', type: 'line', source: 'trafik', layout: round, paint: { 'line-color': ['match', ['get', 't'], ...LEVELS.flatMap((l) => [l.c, l.color]), '#77b791'] as unknown as ExpressionSpecification, 'line-width': ['interpolate', ['exponential', 1.6], ['zoom'], 12, ['match', ['get', 'c'], [5], 0.8, 2.2], 17, ['match', ['get', 'c'], [5], 4, 9]] } });
       mp.addLayer({ id: 'nb-line', type: 'line', source: 'nb', minzoom: 10.5, layout: round, paint: { 'line-color': '#8f7fae', 'line-dasharray': [2.5, 2], 'line-opacity': ['interpolate', ['linear'], ['zoom'], 10.5, 0.25, 13, 0.75], 'line-width': ['interpolate', ['linear'], ['zoom'], 11, 0.6, 15, 1.5] } });
@@ -224,6 +226,14 @@ export default function MapPage() {
     return () => { cancelAnimationFrame(raf); pin?.remove(); };
   }, [loaded, selNb?.id, selD?.id, nbs, districts]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  /* İlçe ya da mahallesi seçiliyken dağıtım yapılmayan uzak mahalleler gri görünür */
+  const uzakD = selNb?.districtId ?? selD?.id;
+  useEffect(() => {
+    if (!loaded || !m) return;
+    const ids = m.neighborhoods.filter((n) => n.districtId === uzakD && isUzak(n)).map((n) => n.id);
+    map.current?.setFilter('uzak', ['in', ['get', 'id'], ['literal', ids]]);
+  }, [loaded, m, uzakD]);
+
   /* Tıklanan sokağın bağlantı balonu */
   useEffect(() => {
     const mp = map.current;
@@ -282,10 +292,10 @@ export default function MapPage() {
       <aside aria-label="Bölge bilgisi" className={clsx('absolute z-20 flex flex-col overflow-hidden bg-white shadow-xl max-[860px]:inset-x-2 max-[860px]:bottom-2 max-[860px]:rounded-2xl min-[861px]:left-3 min-[861px]:top-3 min-[861px]:w-[384px] min-[861px]:rounded-2xl',
         selNb || selD ? 'max-[860px]:h-[46%] min-[861px]:bottom-3' : 'max-h-[calc(100%-24px)] max-[860px]:max-h-[46%]')}>
         <div className="hidden p-3 min-[861px]:block">{search()}</div>
-        <div className="min-h-0 flex-1 overflow-y-auto max-[860px]:pt-2">
+        <div key={params.toString()} className="min-h-0 flex-1 overflow-y-auto max-[860px]:pt-2">
           {selNb ? <NeighborhoodPanel key={selNb.id} nb={selNb} models={models} neighbors={neighbors} place={place} onPlace={setPlace} onHover={setHover} onGo={(id) => { setQ(''); select({ m: id }); }}
             onDistrict={() => { setQ(''); select({ d: selNb.districtId }); }} onEdit={() => setDrawer(selNb.id)} onPhoto={() => setPhoto({ lat: selNb.lat, lon: selNb.lon })} onClose={clear} />
-            : selD ? <DistrictPanel districtId={selD.id} models={models} shift={shift} focus={focus} onFocus={goFocus} onHover={setHover} onGo={(id) => { setQ(''); select({ m: id }); }} onClose={clear} />
+            : selD ? <DistrictPanel key={selD.id} districtId={selD.id} models={models} shift={shift} focus={focus} onFocus={goFocus} onHover={setHover} onGo={(id) => { setQ(''); select({ m: id }); }} onClose={clear} />
               : <BrowsePanel m={m} carriers={mode === 'tasimaci'} focus={focus} onDistrict={(id) => select({ d: id })} onFocus={goFocus} />}
         </div>
       </aside>

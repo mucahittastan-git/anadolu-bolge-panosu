@@ -2,7 +2,7 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import clsx from 'clsx';
-import { Check, ChevronRight, Copy, Pencil, Share2, X } from 'lucide-react';
+import { Check, ChevronDown, ChevronRight, Copy, MapPinOff, Pencil, Share2, X } from 'lucide-react';
 import { SHIFTS, SHIFT_LABEL, trLower, type Neighborhood, type Shift } from '@tms/shared';
 import type { Model } from '../api/hooks';
 import { useDistrictTraffic } from '../api/traffic';
@@ -12,6 +12,7 @@ import { useMahalle3D } from '../api/mahalle3d';
 import { nearestRoad } from '../lib/mahalle3d';
 import { findPhotos } from '../lib/streetPhotos';
 import { PLACES, type PlaceKind } from '../lib/mapStyle';
+import { isUzak } from '../lib/uzakBolgeler';
 import ozetUrl from '../data/yer_ozet.json?url';
 import { StreetLinks } from './StreetLinks';
 import { Avatar, Dot, ShiftIcon } from './ui';
@@ -55,7 +56,8 @@ export function NeighborhoodPanel({ nb, models, neighbors, place, onPlace, onGo,
       <header className="px-5 pb-4 pt-3">
         <div className="flex items-start gap-2">
           <div className="mr-auto min-w-0"><h2 className="text-2xl font-semibold leading-tight">{nb.name} Mahallesi</h2>
-            <button onClick={onDistrict} className="mt-0.5 text-sm text-mute hover:text-plum hover:underline">{nb.districtName}, İstanbul</button></div>
+            <button onClick={onDistrict} className="mt-0.5 text-sm text-mute hover:text-plum hover:underline">{nb.districtName}, İstanbul</button>
+            {isUzak(nb) && <p className="mt-1.5 flex w-fit items-center gap-1.5 rounded-md bg-[#eceaf0] px-2 py-1 text-xs font-medium"><MapPinOff size={13} />Uzak bölge: dağıtım yapılmıyor</p>}</div>
           <button className="btn-ghost -mr-2 size-9 shrink-0 justify-center p-0" onClick={onClose} aria-label="Seçimi kapat"><X size={18} /></button>
         </div>
         <button onClick={() => void copy('k', coord)} className="mt-2 inline-flex items-center gap-1.5 rounded-md bg-canvas px-2 py-1 text-xs font-medium tabular-nums">{coord}{copied === 'k' ? <Check size={13} className="text-emerald-600" /> : <Copy size={13} className="text-mute" />}</button>
@@ -129,6 +131,8 @@ export function DistrictPanel({ districtId, models, shift, focus, onFocus, onGo,
 }) {
   const base = models.sabah, d = base.districts.find((x) => x.id === districtId)!;
   const list = useMemo(() => base.neighborhoods.filter((n) => n.districtId === districtId), [base, districtId]);
+  const uzak = list.filter(isUzak), yakin = list.filter((n) => !isUzak(n));
+  const [uzakOpen, setUzakOpen] = useState(false);
   const team = (s: Shift) => teamOf(models[s], d);
   return (
     <>
@@ -136,6 +140,14 @@ export function DistrictPanel({ districtId, models, shift, focus, onFocus, onGo,
         <div className="mr-auto"><h2 className="flex items-center gap-2 text-2xl font-semibold"><Dot color={d.color} />{d.name}</h2><p className="text-sm text-mute">{d.neighborhoodCount} mahalle · {fmt(d.streetCount)} cadde ve sokak · {fmt(d.roadKm)} km</p></div>
         <button className="btn-ghost -mr-2 size-9 justify-center p-0" onClick={onClose} aria-label="Seçimi kapat"><X size={18} /></button>
       </header>
+      {uzak.length > 0 && <div className="px-5 pb-4">
+        <button aria-expanded={uzakOpen} aria-controls="uzak-liste" onClick={() => setUzakOpen(!uzakOpen)} className="flex w-full items-center gap-3 rounded-xl border border-line bg-[#eceaf0] px-3 py-2.5 text-left hover:border-plum/40">
+          <MapPinOff size={18} className="shrink-0" />
+          <span className="mr-auto"><span className="block font-medium">Uzak bölgeler ({uzak.length})</span><span className="block text-xs text-mute">Dağıtım yapılmıyor, haritada gri</span></span>
+          <ChevronDown size={18} className={clsx('shrink-0 text-mute transition-transform', uzakOpen && 'rotate-180')} />
+        </button>
+        {uzakOpen && <div id="uzak-liste" className="px-2 pt-2"><NbList list={uzak} onGo={onGo} onHover={onHover} /></div>}
+      </div>}
       <TrafficRow districtId={d.id} name={d.name} />
       <Section title="Ekip">
         <div className="grid grid-cols-2 gap-3">{SHIFTS.map((s) => { const t = team(s); return (
@@ -146,7 +158,7 @@ export function DistrictPanel({ districtId, models, shift, focus, onFocus, onGo,
             ); })}{!t.length && <li className="text-xs text-mute">Ekip yok</li>}</ul></div>
         ); })}</div>
       </Section>
-      <Section title="Mahalleler"><NbList list={list} onGo={onGo} onHover={onHover} /></Section>
+      <Section title={uzak.length ? `Diğer mahalleler (${yakin.length})` : 'Mahalleler'}><NbList list={yakin} onGo={onGo} onHover={onHover} /></Section>
     </>
   );
 }
