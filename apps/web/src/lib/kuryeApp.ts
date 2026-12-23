@@ -64,6 +64,9 @@ export function workerReady(): Promise<void> {
 async function registerWorker() {
   try {
     const reg = await navigator.serviceWorker.register(`${BASE}kurye-sw.js`, { scope: `${BASE}kurye` });
+    // Devralmadan önce inen her şey (geç yüklenen yazı tipleri dahil) listeye girsin
+    await workerReady();
+    await document.fonts.ready;
     const worker = reg.active ?? reg.waiting ?? reg.installing;
     const urls = performance.getEntriesByType('resource').map((r) => r.name);
     worker?.postMessage({ type: 'cache', urls });
