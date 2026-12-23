@@ -7,9 +7,10 @@ import {
   allRecords, analyse, exportXlsx, FLAG_LABEL, fmtDate, fmtKm, fmtTime, loadPhoto, todayIst, useKmStore, type Flag, type Row,
 } from '../lib/km';
 import { DataTable, type Col } from '../components/DataTable';
-import { Avatar, ClearFilters, Loading, Modal, Stat } from '../components/ui';
+import { Avatar, ClearFilters, Hero, Loading, Modal, Plate } from '../components/ui';
+import { Sayac } from '../components/Tambur';
 import { DEMO } from '../lib/demo';
-import { useKmResume } from '../lib/kuryeApp';
+import { APP_NAME, useKmResume } from '../lib/kuryeApp';
 
 type Period = 'bugun' | 'dun' | '7gun' | 'ay' | 'tumu';
 const PERIODS: { v: Period; label: string }[] = [
@@ -75,7 +76,7 @@ export function KmPage() {
       <span className="inline-flex items-center gap-1.5">
         <span className="tabular-nums">{fmtKm(km)}</span>
         {at && <span className="text-[11px] text-mute">{fmtTime(at)}</span>}
-        {ph && <button onClick={(e) => { e.stopPropagation(); setPhoto({ row: r, phase }); }} className="rounded p-0.5 text-plum hover:bg-plum-50 max-md:p-2" aria-label="Fotoğrafı gör"><ImageIcon className="size-3.5 max-md:size-5" /></button>}
+        {ph && <button onClick={(e) => { e.stopPropagation(); setPhoto({ row: r, phase }); }} className="rounded p-0.5 text-brand hover:bg-brand-50 max-md:p-2" aria-label="Fotoğrafı gör"><ImageIcon className="size-3.5 max-md:size-5" /></button>}
       </span>
     );
   };
@@ -92,7 +93,7 @@ export function KmPage() {
     { key: 'kim', header: 'Taşımacı', sort: (r) => r.who, cell: (r) => { const p = people.byWho.get(r.who); return (
       <span className="flex items-center gap-2"><Avatar name={p?.fullName ?? r.who} color={p?.color ?? '#999'} size={24} /><span className="min-w-0"><span className="block truncate font-medium">{p?.fullName ?? r.who}</span><span className="block text-[11px] text-mute">{people.meta(r.who).region}</span></span></span>
     ); } },
-    { key: 'plaka', header: 'Plaka', sort: (r) => r.plate, cell: (r) => <span className="whitespace-nowrap text-[13px]">{r.plate}</span> },
+    { key: 'plaka', header: 'Plaka', sort: (r) => r.plate, cell: (r) => <Plate plate={r.plate} /> },
     { key: 'vardiya', header: 'Vardiya', sort: (r) => people.meta(r.who).shift, cell: (r) => people.meta(r.who).shift },
     { key: 'bas', header: 'Başlangıç KM', align: 'right', sort: (r) => r.startKm ?? -1, cell: (r) => kmCell(r, 'start') },
     { key: 'bit', header: 'Bitiş KM', align: 'right', sort: (r) => r.endKm ?? -1, cell: (r) => kmCell(r, 'end') },
@@ -136,37 +137,36 @@ export function KmPage() {
 
   const courierUrl = `${import.meta.env.BASE_URL}kurye`;
   return (
-    <div className="mx-auto max-w-[1400px] space-y-4 p-5 max-md:space-y-3 max-md:p-3">
-      <div className="flex flex-wrap items-center gap-2 rounded-xl border border-plum/20 bg-plum-50 px-4 py-3 text-sm">
-        <Smartphone size={18} className="text-plum" />
-        <span className="mr-auto">Taşımacılar yalnızca kurye ekranını kullanır, bu listeyi görmez. Gösterge fotoğrafındaki KM otomatik okunur; fotoğraf ve KM olmadan slot başlamaz ya da bitmez.</span>
-        <a className="btn-primary h-8" href={courierUrl} target="_blank" rel="noreferrer"><Smartphone size={15} />Kurye ekranını aç</a>
-      </div>
-
-      <div className="grid grid-cols-2 gap-3 max-md:gap-2 max-sm:[&>:last-child]:col-span-2 sm:grid-cols-3 lg:grid-cols-5">
-        <Stat label="Slot başlatan" value={stats.started} />
-        <Stat label="Slot bitiren" value={stats.ended} sub={stats.started - stats.ended > 0 ? `${stats.started - stats.ended} açık / eksik` : 'hepsi kapalı'} />
-        <Stat label="Toplam km" value={fmtKm(stats.km)} />
-        <Stat label="Uyarılı kayıt" value={stats.flagged} accent={stats.flagged ? '#c62828' : undefined} />
-        <Stat label="Bugün KM girmeyen" value={stats.waiting} sub="yalnızca bugün" />
+    <>
+    <Hero label={`Toplam yol, ${PERIODS.find((p) => p.v === period)!.label.toLocaleLowerCase('tr-TR')}`} sayac={<Sayac km={stats.km} digits={5} className="text-[72px] max-md:text-[min(60px,15.5vw)]" />}
+      stats={[
+        { label: 'Slot başlatan', value: stats.started },
+        { label: 'Slot bitiren', sub: stats.started - stats.ended > 0 ? `${stats.started - stats.ended} açık ya da eksik` : undefined, value: stats.ended },
+        { label: 'Uyarılı kayıt', value: stats.flagged, alert: stats.flagged > 0 },
+        { label: 'Bugün KM girmeyen', value: stats.waiting },
+      ]} />
+    <div className="mx-auto max-w-[1600px] space-y-4 p-5 max-md:space-y-3 max-md:p-3">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-mute">
+        <p className="mr-auto max-w-[90ch]">Taşımacılar KM'lerini {APP_NAME} uygulamasından girer, bu listeyi görmez. KM gösterge fotoğrafından okunur; fotoğraf olmadan slot başlamaz ya da bitmez.</p>
+        <a className="btn-outline text-ink" href={courierUrl} target="_blank" rel="noreferrer"><Smartphone size={15} />Taşımacı uygulamasını aç</a>
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
         <div className="flex rounded-lg border border-line bg-white p-0.5 max-md:w-full" role="group" aria-label="Dönem">
-          {PERIODS.map((p) => <button key={p.v} onClick={() => setPeriod(p.v)} className={clsx(SEG, period === p.v ? 'bg-plum text-white' : 'hover:bg-plum-50')}>{p.label}</button>)}
+          {PERIODS.map((p) => <button key={p.v} onClick={() => setPeriod(p.v)} className={clsx(SEG, period === p.v ? 'bg-ink text-white' : 'hover:bg-brand-50')}>{p.label}</button>)}
         </div>
         <div className="flex rounded-lg border border-line bg-white p-0.5 max-md:w-full" role="group" aria-label="Vardiya">
-          <button onClick={() => setShift(null)} className={clsx(SEG, shift == null ? 'bg-plum text-white' : 'hover:bg-plum-50')}>Tümü</button>
-          {SHIFTS.map((s) => <button key={s} onClick={() => setShift(s)} className={clsx(SEG, shift === s ? 'bg-plum text-white' : 'hover:bg-plum-50')}>{SHIFT_LABEL[s]}</button>)}
+          <button onClick={() => setShift(null)} className={clsx(SEG, shift == null ? 'bg-ink text-white' : 'hover:bg-brand-50')}>Tümü</button>
+          {SHIFTS.map((s) => <button key={s} onClick={() => setShift(s)} className={clsx(SEG, shift === s ? 'bg-ink text-white' : 'hover:bg-brand-50')}>{SHIFT_LABEL[s]}</button>)}
         </div>
         <label className="relative max-md:w-full">
           <Search size={15} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-mute" />
           <input className="input h-9 w-56 pl-8 max-md:h-11 max-md:w-full max-md:text-base" placeholder="Ad, plaka veya bölge" value={q} onChange={(e) => setQ(e.target.value)} />
         </label>
-        <label className="flex items-center gap-1.5 text-sm max-md:min-h-11"><input type="checkbox" checked={onlyFlags} onChange={(e) => setOnlyFlags(e.target.checked)} className="accent-[#ff6000] max-md:size-5" />Yalnızca uyarılılar</label>
+        <label className="flex items-center gap-1.5 text-sm max-md:min-h-11"><input type="checkbox" checked={onlyFlags} onChange={(e) => setOnlyFlags(e.target.checked)} className="accent-brand max-md:size-5" />Yalnızca uyarılılar</label>
         <ClearFilters active={active} onClear={clear} />
         <span className="ml-auto" />
-        <button className="btn-outline h-9 max-md:h-11" onClick={() => void exportXlsx(filtered.filter((r) => r.startKm != null || r.endKm != null || r.izin), (r) => people.meta(r.who), `${PERIODS.find((p) => p.v === period)!.label.toLocaleUpperCase('tr-TR').replace(/\s+/g, '-')}-${today}`)}>
+        <button className="btn-primary h-9 max-md:h-11" onClick={() => void exportXlsx(filtered.filter((r) => r.startKm != null || r.endKm != null || r.izin), (r) => people.meta(r.who), `${PERIODS.find((p) => p.v === period)!.label.toLocaleUpperCase('tr-TR').replace(/\s+/g, '-')}-${today}`)}>
           <Download size={15} />Excel'e aktar
         </button>
         {DEMO && <button className="btn-ghost h-9 text-mute max-md:h-11" onClick={() => { if (confirm('Prototipte girilen KM kayıtları silinsin mi? Excel geçmişi kalır.')) reset(); }}><RotateCcw size={15} />Sıfırla</button>}
@@ -178,11 +178,12 @@ export function KmPage() {
 
       <PhotoModal sel={photo} name={photo ? people.byWho.get(photo.row.who)?.fullName ?? photo.row.who : ''} onClose={() => setPhoto(null)} />
     </div>
+    </>
   );
 }
 
 function Flags({ r, today }: { r: Row; today: string }) {
-  if (r.izin) return <span className="chip bg-plum-50 text-plum">İzinli</span>;
+  if (r.izin) return <span className="chip bg-brand-50 text-brand">İzinli</span>;
   if (r.startKm == null && r.endKm == null) return <span className="chip bg-canvas text-mute">{r.date === today ? 'KM bekleniyor' : 'Kayıt yok'}</span>;
   return (
     <span className="flex flex-wrap gap-1">

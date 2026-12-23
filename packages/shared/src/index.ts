@@ -8,7 +8,6 @@ export const ROAD_TYPES = ['bulvar', 'cadde', 'sokak', 'yol'] as const;
 export type RoadType = (typeof ROAD_TYPES)[number];
 export const ROAD_TYPE_LABEL: Record<RoadType, string> = { bulvar: 'Bulvar', cadde: 'Cadde', sokak: 'Sokak', yol: 'Yol' };
 
-export const BRAND = { orange: '#ff6000', purple: '#562898' } as const;
 
 /* ---------- Varlıklar ---------- */
 export interface District {

@@ -43,7 +43,7 @@ export function DataTable<T>({ rows, cols, rowKey, onRowClick, pageSize = 100, i
       <div className={clsx(card && 'max-md:hidden')}>
       <TableShell cols={cols} sort={sort} onSort={(key) => { setSort((s) => (s?.key === key ? { key, dir: s.dir === 1 ? -1 : 1 } : { key, dir: 1 })); setPage(1); }}>
         {view.map((r) => (
-          <tr key={rowKey(r)} onClick={onRowClick ? () => onRowClick(r) : undefined} className={clsx('border-t border-line', onRowClick && 'cursor-pointer hover:bg-plum-50/60')}>
+          <tr key={rowKey(r)} onClick={onRowClick ? () => onRowClick(r) : undefined} className={clsx('border-t border-line', onRowClick && 'cursor-pointer hover:bg-brand-50/60')}>
             {cols.map((c) => <td key={c.key} className={clsx('px-3 py-2 align-top', c.align === 'right' && 'text-right tabular-nums', c.className)}>{c.cell(r)}</td>)}
           </tr>
         ))}

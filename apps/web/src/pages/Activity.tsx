@@ -6,7 +6,7 @@ export function ActivityPage() {
   const a = useActivity();
   if (!a.data) return <Loading />;
   return (
-    <div className="mx-auto max-w-3xl p-5">
+    <div className="mx-auto max-w-[1600px] p-5">
       <p className="mb-3 text-sm text-mute">Panoda yapılan son 40 değişiklik. Başka bir ekranda yapılan değişiklikler de buraya ve panoya anında düşer.</p>
       {a.data.length === 0 ? <Empty title="Henüz hareket yok" /> : (
         <ol className="card divide-y divide-line">

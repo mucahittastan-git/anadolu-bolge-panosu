@@ -37,7 +37,7 @@ export function TrafficPage() {
   const an = idx.data?.TI_An, st = an != null ? statusOf(an) : null;
 
   return (
-    <div className="mx-auto max-w-5xl space-y-4 p-5">
+    <div className="mx-auto max-w-[1600px] space-y-4 p-5">
       <section className="card grid gap-5 p-5 md:grid-cols-[1fr_auto] md:items-end md:gap-10">
         <div>
           <h2 className="text-sm font-medium text-mute">Anadolu Yakası şu an</h2>
@@ -108,7 +108,7 @@ function Row({ id, name, color, t, loading, open, onToggle }: { id: number; name
       <button onClick={onToggle} aria-expanded={open} className={clsx(COLS, 'w-full px-4 py-3 text-left hover:bg-canvas', open && 'bg-canvas')}>
         <span className="flex min-w-0 items-center gap-2.5 font-semibold"><Dot color={color} />{name}</span>
         <span className="inline-flex items-center gap-1.5 text-sm max-md:hidden">{st ? <><Dot color={st.color} />{st.label}</> : <span className="text-mute">{loading ? 'yükleniyor…' : 'veri yok'}</span>}</span>
-        <span className={clsx('flex h-2.5 gap-0.5 overflow-hidden rounded-full bg-plum-50 max-md:order-last max-md:col-span-3 max-md:mt-2', loading && 'animate-pulse')}>
+        <span className={clsx('flex h-2.5 gap-0.5 overflow-hidden rounded-full bg-brand-50 max-md:order-last max-md:col-span-3 max-md:mt-2', loading && 'animate-pulse')}>
           {t && LEVELS.map((l) => (t.share[l.c] ? <span key={l.c} style={{ width: `${t.share[l.c]! * 100}%`, background: l.color }} /> : null))}
         </span>
         <span className="text-right text-sm tabular-nums max-md:hidden">{t ? `${t.speed} km/s` : '—'}</span>

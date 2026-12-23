@@ -51,8 +51,8 @@ export function PlaceSearch({ neighborhoods, districts, value, onChange, onPick,
         <ul id="yer-listesi" role="listbox" className="absolute left-0 top-10 z-30 max-h-80 w-72 max-w-[85vw] overflow-auto rounded-xl border border-line bg-white py-1 shadow-xl">
           {hits.map((p, k) => (
             <li key={p.kind + p.id} role="option" aria-selected={k === i}>
-              <button className={clsx('flex w-full items-center gap-2 px-3 py-2 text-left', k === i && 'bg-plum-50')} onMouseEnter={() => move(k)} onMouseDown={(e) => e.preventDefault()} onClick={() => pick(p)}>
-                <MapPin size={15} className={p.kind === 'ilce' ? 'text-plum' : 'text-brand'} />
+              <button className={clsx('flex w-full items-center gap-2 px-3 py-2 text-left', k === i && 'bg-brand-50')} onMouseEnter={() => move(k)} onMouseDown={(e) => e.preventDefault()} onClick={() => pick(p)}>
+                <MapPin size={15} className={p.kind === 'ilce' ? 'text-brand' : 'text-brand'} />
                 <span className="font-medium">{p.name}</span><span className="ml-auto text-xs text-mute">{p.kind === 'ilce' ? 'ilçe' : p.district}</span>
               </button>
             </li>

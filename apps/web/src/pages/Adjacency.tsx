@@ -55,7 +55,7 @@ export function AdjacencyPage() {
     } },
   ];
   return (
-    <div className="mx-auto max-w-7xl p-5">
+    <div className="mx-auto max-w-[1600px] p-5">
       <p className="mb-3 text-sm text-mute">İlçe sınırını paylaşan mahalle çiftleri (en az 80 m ortak sınır). Sınır komşularını aynı taşımacıya vermek rotayı kısaltabilir.</p>
       <div className="mb-3"><DistrictPills districts={m.districts} value={d1} onChange={(v) => { setD1(v); setD2(''); }} counts={counts} /></div>
       <Toolbar>

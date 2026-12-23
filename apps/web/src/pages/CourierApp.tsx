@@ -59,7 +59,7 @@ const Plate = ({ children, big }: { children: React.ReactNode; big?: boolean }) 
   </span>
 );
 
-const CTA = 'flex h-14 w-full items-center justify-center gap-2 rounded-xl bg-(--kurye-sari) text-lg font-semibold text-ink transition-colors active:brightness-95';
+const CTA = 'flex h-14 w-full items-center justify-center gap-2 rounded-xl bg-sari text-lg font-semibold text-ink transition-colors active:brightness-95';
 const OFF = 'disabled:bg-(--kurye-pasif) disabled:text-mute';
 
 /** Taşımacı plakasını yazarak girer; başka taşımacıların adı ya da plakası gösterilmez */
@@ -118,7 +118,7 @@ function InstallCard() {
     <div className="flex items-center gap-3 rounded-xl border border-line bg-white p-3">
       <img src={`${import.meta.env.BASE_URL}kurye-icon-192.png`} alt="" className="size-11 shrink-0 rounded-[10px]" />
       <div className="min-w-0 flex-1 text-sm"><b className="block font-semibold">Uygulama gibi kullan</b><span className="text-xs text-mute">Ana ekrandan tam ekran açılır.</span></div>
-      <button className="btn-primary h-11" onClick={() => (prompt ? prompt() : setOpen(true))}><SquarePlus size={16} />Ekle</button>
+      <button className="btn h-11 bg-brand text-white hover:bg-brand-600" onClick={() => (prompt ? prompt() : setOpen(true))}><SquarePlus size={16} />Ekle</button>
       <Modal open={open} onClose={() => setOpen(false)} title="Ana ekrana ekle">
         <ol className="list-decimal space-y-2 pl-5 text-sm">
           {IS_IOS ? <>
@@ -196,7 +196,7 @@ function Home({ person, onExit }: { person: KmPerson; onExit: () => void }) {
 }
 
 const FixButton = ({ onClick, children }: { onClick: () => void; children: React.ReactNode }) => (
-  <button onClick={onClick} className="mt-2 flex min-h-11 w-full items-center justify-center gap-1.5 text-sm font-medium text-plum"><Pencil size={14} />{children}</button>
+  <button onClick={onClick} className="mt-2 flex min-h-11 w-full items-center justify-center gap-1.5 text-sm font-medium text-brand"><Pencil size={14} />{children}</button>
 );
 
 /** Slotun yolu: başlangıç, yolda, bitiş */
@@ -306,7 +306,7 @@ function KmForm({ phase, person, all, rec, prev, fix, onDone }: {
           ) : (
             <button onClick={() => fileRef.current?.click()} disabled={busy}
               className="grid w-full place-items-center gap-1 rounded-xl bg-ink py-7 text-white active:bg-ink/90">
-              <Camera size={32} className="text-(--kurye-sari)" /><span className="text-lg font-semibold">{busy ? 'Hazırlanıyor…' : 'Göstergenin fotoğrafını çek'}</span>
+              <Camera size={32} className="text-sari" /><span className="text-lg font-semibold">{busy ? 'Hazırlanıyor…' : 'Göstergenin fotoğrafını çek'}</span>
               <span className="px-4 text-sm text-white/80">KM fotoğraftan otomatik okunur, yakından ve net çek</span>
             </button>
           )}
@@ -349,7 +349,7 @@ function KmForm({ phase, person, all, rec, prev, fix, onDone }: {
 
 function OcrStatus({ ocr, typed, photos, rejected }: { ocr: Ocr; typed: number | null; photos: number; rejected: boolean }) {
   if (!ocr) return null;
-  if (ocr === 'okunuyor') return <p role="status" className="mt-1.5 flex items-center gap-1.5 text-sm font-medium text-plum"><LoaderCircle size={14} className="animate-spin" />Fotoğraftaki KM okunuyor… İlk kullanımda biraz sürebilir.</p>;
+  if (ocr === 'okunuyor') return <p role="status" className="mt-1.5 flex items-center gap-1.5 text-sm font-medium text-brand"><LoaderCircle size={14} className="animate-spin" />Fotoğraftaki KM okunuyor… İlk kullanımda biraz sürebilir.</p>;
   if (ocr === 'okunamadi') return <Msg tone="warn">{photos < 2 ? 'KM fotoğraftan okunamadı. Daha yakından yeniden çek.' : 'KM yine okunamadı. Elle yazabilirsin; kayıt sorumlunun kontrolüne düşer.'}</Msg>;
   if (rejected) return null;   // nedeni kural mesajında yazıyor
   if (typed !== ocr.km) return <p className="mt-1.5 flex items-center gap-1.5 text-sm font-medium text-amber-800"><Pencil size={14} />Fotoğraftan okunan: {fmtKm(ocr.km)}. Elle değiştirdin.</p>;
@@ -365,7 +365,7 @@ function ConfirmSheet({ retype, km, photo, label, onCancel, onOk }: { retype: bo
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40" role="dialog" aria-modal aria-label="KM onayı">
       <div className="w-full max-w-[430px] rounded-t-3xl bg-white p-4 pb-[max(16px,env(safe-area-inset-bottom))]">
-        <div className="mb-3 flex items-center"><h3 className="mr-auto text-lg font-semibold">KM'ni onayla</h3><button onClick={onCancel} className="rounded-full p-1.5 hover:bg-plum-50" aria-label="Vazgeç"><X size={18} /></button></div>
+        <div className="mb-3 flex items-center"><h3 className="mr-auto text-lg font-semibold">KM'ni onayla</h3><button onClick={onCancel} className="rounded-full p-1.5 hover:bg-brand-50" aria-label="Vazgeç"><X size={18} /></button></div>
         <img src={photo} alt="" className="mb-3 max-h-[42dvh] w-full rounded-xl bg-ink object-contain" />
         {retype ? <>
         <p className="text-sm text-mute">Fotoğraftaki rakamlara bakarak KM'ni bir kez daha yaz.</p>

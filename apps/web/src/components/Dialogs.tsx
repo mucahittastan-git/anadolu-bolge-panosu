@@ -12,7 +12,7 @@ function ColorPicker({ value, onChange }: { value: string; onChange: (c: string)
     <div className="flex flex-wrap items-center gap-1.5">
       {PALETTE.map((c) => (
         <button key={c} type="button" onClick={() => onChange(c)} aria-label={c} aria-pressed={value === c}
-          className={clsx('size-7 rounded-full ring-offset-2', value === c && 'ring-2 ring-plum')} style={{ background: c }} />
+          className={clsx('size-7 rounded-full ring-offset-2', value === c && 'ring-2 ring-brand')} style={{ background: c }} />
       ))}
       <input type="color" value={value} onChange={(e) => onChange(e.target.value)} className="size-7 cursor-pointer rounded-full border-0 bg-transparent p-0" aria-label="Özel renk" />
     </div>

@@ -17,7 +17,7 @@ export const PLACES = {
   akaryakit: { label: 'Akaryakıt', color: '#8b6fe0', icon: 'M3 22h12 M4 9h10 M14 22V4a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v18 M14 13h2a2 2 0 0 1 2 2v2a2 2 0 0 0 4 0V9.8L18 5' },
   otopark: { label: 'Otopark', color: '#3b6fe0', icon: 'M9 20V5h5a4.5 4.5 0 0 1 0 9H9' },
   oto: { label: 'Oto servis', color: '#7d86a3', icon: 'M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94z' },
-  kargo: { label: 'Kargo', color: '#ff6000', icon: 'M21 8l-9-5-9 5v8l9 5 9-5z M3 8l9 5 9-5 M12 13v8' },
+  kargo: { label: 'Kargo', color: '#0b7a83', icon: 'M21 8l-9-5-9 5v8l9 5 9-5z M3 8l9 5 9-5 M12 13v8' },
   hastane: { label: 'Hastane', color: '#ef7467', icon: 'M7 5v14 M17 5v14 M7 12h10' },
   eczane: { label: 'Eczane', color: '#7cb342', icon: 'M12 5v14 M5 12h14' },
   okul: { label: 'Okul', color: '#8d93a5', icon: 'M22 10 12 5 2 10l10 5z M6 12v5c3 3 9 3 12 0v-5' },
@@ -52,7 +52,7 @@ export function addPlaceIcons(mp: maplibregl.Map) {
   }
 }
 
-const FONT = ['Inter Variable'], BOLD = ['Inter Variable', 'Semibold'];
+const FONT = ['Barlow'], BOLD = ['Barlow', 'Semibold'];
 const cls = <T extends string | number>(a: T, b: T, c: T, d: T, e: T): ExpressionSpecification => ['match', ['get', 'c'], [0, 1], a, 2, b, [3, 4], c, 6, e, d];
 const width = (k: number): ExpressionSpecification => ['interpolate', ['exponential', 1.6], ['zoom'],
   9, cls(1.6 * k, 0.9 * k, 0.5, 0.2, 0.1), 12, cls(3.6 * k, 2.4 * k, 1.5 * k, 0.6, 0.4), 14, cls(7 * k, 5.4 * k, 4 * k, 2 * k, 1.1), 17, cls(24 * k, 20 * k, 17 * k, 11 * k, 5)];
@@ -88,9 +88,9 @@ export function labelLayers(): LayerSpecification[] {
       paint: { 'text-color': ['match', ['get', 'k'], ...Object.entries(PLACES).flatMap(([k, v]) => [k, v.color]), '#666'] as unknown as ExpressionSpecification, 'text-halo-color': '#fff', 'text-halo-width': 1.5 } },
     { id: 'mah-adi', type: 'symbol', source: 'adlar', minzoom: 11.6, filter: ['==', ['get', 't'], 'm'],
       layout: { 'text-field': ['upcase', ['get', 'n']], 'text-font': BOLD, 'text-size': ['interpolate', ['linear'], ['zoom'], 11.5, 9, 15, 13], 'text-letter-spacing': 0.07, 'text-max-width': 8, 'text-padding': 4 },
-      paint: { 'text-color': '#8d8799', 'text-halo-color': '#fff', 'text-halo-width': 1.6 } },
+      paint: { 'text-color': '#5f7270', 'text-halo-color': '#fff', 'text-halo-width': 1.6 } },
     { id: 'ilce-adi', type: 'symbol', source: 'adlar', maxzoom: 13, filter: ['==', ['get', 't'], 'i'],
-      layout: { 'text-field': ['upcase', ['get', 'n']], 'text-font': ['Space Grotesk Variable', 'Bold'], 'text-size': ['interpolate', ['linear'], ['zoom'], 9, 12, 12.5, 19], 'text-letter-spacing': 0.1 },
-      paint: { 'text-color': '#4a3a66', 'text-halo-color': '#fff', 'text-halo-width': 2 } },
+      layout: { 'text-field': ['upcase', ['get', 'n']], 'text-font': ['Barlow Condensed', 'Semibold'], 'text-size': ['interpolate', ['linear'], ['zoom'], 9, 12, 12.5, 19], 'text-letter-spacing': 0.1 },
+      paint: { 'text-color': '#0a2a2d', 'text-halo-color': '#fff', 'text-halo-width': 2 } },
   ];
 }

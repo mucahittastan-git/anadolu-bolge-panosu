@@ -20,7 +20,7 @@ export function UsersPage() {
   const [pw, setPw] = useState<User | null>(null);
   if (!users.data) return <Loading />;
   return (
-    <div className="mx-auto max-w-4xl p-5">
+    <div className="mx-auto max-w-[1600px] p-5">
       <div className="mb-3 flex items-center gap-2">
         <p className="mr-auto text-sm text-mute">Panele yalnızca burada eklediğiniz kişiler girebilir.</p>
         <button className="btn-primary" onClick={() => setAdd(true)}><UserPlus size={16} />Kullanıcı ekle</button>
@@ -37,7 +37,7 @@ export function UsersPage() {
               onChange={(e) => update.mutate({ id: u.id, role: e.target.value as Role })}>
               {ROLES.map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}
             </select>
-            <label className="flex items-center gap-1.5 text-sm"><input type="checkbox" className="accent-plum" checked={u.active} disabled={u.id === me?.id}
+            <label className="flex items-center gap-1.5 text-sm"><input type="checkbox" className="accent-brand" checked={u.active} disabled={u.id === me?.id}
               onChange={(e) => update.mutate({ id: u.id, active: e.target.checked })} />Aktif</label>
             <button className="btn-ghost h-8" onClick={() => setPw(u)}><KeyRound size={15} />Şifre</button>
             {u.id !== me?.id && <button className="btn-ghost h-8 text-red-600" aria-label={`${u.displayName} sil`}

@@ -139,18 +139,18 @@ export default function MapPage() {
       ] } });
       const round = { 'line-cap': 'round', 'line-join': 'round' } as const;
       mp.addLayer({ id: 'nb-fill', type: 'fill', source: 'nb', paint: { 'fill-color': '#000', 'fill-opacity': 0 } });
-      mp.addLayer({ id: 'uzak', type: 'fill', source: 'nb', filter: ['==', ['get', 'id'], -1], paint: { 'fill-color': '#5f5870', 'fill-opacity': 0.34 } });
+      mp.addLayer({ id: 'uzak', type: 'fill', source: 'nb', filter: ['==', ['get', 'id'], -1], paint: { 'fill-color': '#4d605e', 'fill-opacity': 0.34 } });
       mp.addLayer({ id: 'pano', type: 'line', source: 'pano', 'source-layer': 'sequences', minzoom: 11, layout: round, paint: { 'line-color': '#5a62ea', 'line-opacity': ['interpolate', ['linear'], ['zoom'], 11, 0.35, 13, 0.75], 'line-width': ['interpolate', ['linear'], ['zoom'], 11, 0.8, 14, 2, 17, 4] } });
       mp.addLayer({ id: 'trafik', type: 'line', source: 'trafik', layout: round, paint: { 'line-color': ['match', ['get', 't'], ...LEVELS.flatMap((l) => [l.c, l.color]), '#77b791'] as unknown as ExpressionSpecification, 'line-width': ['interpolate', ['exponential', 1.6], ['zoom'], 12, ['match', ['get', 'c'], [5], 0.8, 2.2], 17, ['match', ['get', 'c'], [5], 4, 9]] } });
-      mp.addLayer({ id: 'nb-line', type: 'line', source: 'nb', minzoom: 10.5, layout: round, paint: { 'line-color': '#8f7fae', 'line-dasharray': [2.5, 2], 'line-opacity': ['interpolate', ['linear'], ['zoom'], 10.5, 0.25, 13, 0.75], 'line-width': ['interpolate', ['linear'], ['zoom'], 11, 0.6, 15, 1.5] } });
+      mp.addLayer({ id: 'nb-line', type: 'line', source: 'nb', minzoom: 10.5, layout: round, paint: { 'line-color': '#6d9a9c', 'line-dasharray': [2.5, 2], 'line-opacity': ['interpolate', ['linear'], ['zoom'], 10.5, 0.25, 13, 0.75], 'line-width': ['interpolate', ['linear'], ['zoom'], 11, 0.6, 15, 1.5] } });
       mp.addLayer({ id: 'district-casing', type: 'line', source: 'districts', layout: round, paint: { 'line-color': '#fff', 'line-width': 4, 'line-opacity': 0.8 } });
-      mp.addLayer({ id: 'district-line', type: 'line', source: 'districts', layout: round, paint: { 'line-color': '#6a4a9c', 'line-width': ['interpolate', ['linear'], ['zoom'], 9, 1.2, 14, 2.4] } });
+      mp.addLayer({ id: 'district-line', type: 'line', source: 'districts', layout: round, paint: { 'line-color': '#0b5c63', 'line-width': ['interpolate', ['linear'], ['zoom'], 9, 1.2, 14, 2.4] } });
       mp.addLayer({ id: 'nb-hover', type: 'fill', source: 'nb', paint: { 'fill-color': RED, 'fill-opacity': ['case', ['boolean', ['feature-state', 'hover'], false], 0.1, 0] } });
       mp.addLayer({ id: 'sel-fill', type: 'fill', source: 'sel', paint: { 'fill-color': RED, 'fill-opacity': 0.2 } });
       mp.addLayer({ id: 'sel-casing', type: 'line', source: 'sel-line', layout: round, paint: { 'line-color': '#fff', 'line-width': 7, 'line-opacity': 0.9 } });
       mp.addLayer({ id: 'sel-line', type: 'line', source: 'sel-line', layout: round, paint: { 'line-width': 3.4, 'line-gradient': ['step', ['line-progress'], RED, 1, RED] } });
       for (const l of labelLayers()) mp.addLayer(l);
-      mp.addLayer({ id: 'yer-secili', type: 'symbol', source: 'zemin', 'source-layer': 'yer', filter: ['==', ['get', 'k'], ''], layout: { 'icon-image': ['concat', 'yer-', ['get', 'k']], 'icon-size': 1.15, 'icon-allow-overlap': true, 'text-field': ['get', 'n'], 'text-font': ['Inter Variable', 'Semibold'], 'text-size': 11.5, 'text-anchor': 'top', 'text-offset': [0, 1.2], 'text-max-width': 9, 'text-optional': true }, paint: { 'text-color': '#2b2633', 'text-halo-color': '#fff', 'text-halo-width': 1.8 } });
+      mp.addLayer({ id: 'yer-secili', type: 'symbol', source: 'zemin', 'source-layer': 'yer', filter: ['==', ['get', 'k'], ''], layout: { 'icon-image': ['concat', 'yer-', ['get', 'k']], 'icon-size': 1.15, 'icon-allow-overlap': true, 'text-field': ['get', 'n'], 'text-font': ['Barlow', 'Semibold'], 'text-size': 11.5, 'text-anchor': 'top', 'text-offset': [0, 1.2], 'text-max-width': 9, 'text-optional': true }, paint: { 'text-color': '#11201f', 'text-halo-color': '#fff', 'text-halo-width': 1.8 } });
 
       const tip = new maplibregl.Popup({ closeButton: false, closeOnClick: false, className: 'map-tip', offset: 14 });
       const near = (p: maplibregl.Point): [maplibregl.PointLike, maplibregl.PointLike] => [[p.x - 5, p.y - 5], [p.x + 5, p.y + 5]];
@@ -189,7 +189,7 @@ export default function MapPage() {
   useEffect(() => {
     const mp = map.current;
     if (!loaded || !mp || !m) return;
-    const pairs = m.neighborhoods.flatMap((n) => { const a = m.owner.get(n.id); return [n.id, mode === 'ilce' ? m.districts.find((d) => d.id === n.districtId)!.color : (a && m.carrierById.get(a.carrierId)?.color) || '#b9b2c4']; });
+    const pairs = m.neighborhoods.flatMap((n) => { const a = m.owner.get(n.id); return [n.id, mode === 'ilce' ? m.districts.find((d) => d.id === n.districtId)!.color : (a && m.carrierById.get(a.carrierId)?.color) || '#b4c2c0']; });
     mp.setPaintProperty('nb-fill', 'fill-color', ['match', ['get', 'id'], ...pairs, '#ccc'] as unknown as ExpressionSpecification);
     const a = focus != null ? m.board.assignments.find((x) => x.id === focus) : undefined;
     mp.setPaintProperty('nb-fill', 'fill-opacity', a ? ['case', ['in', ['get', 'id'], ['literal', a.neighborhoodIds]], 0.6, 0.04] : selNb ? 0.02
@@ -303,16 +303,16 @@ export default function MapPage() {
       <div className="absolute inset-x-2 top-2 z-10 min-[861px]:hidden"><div className="rounded-xl bg-white p-1.5 shadow-lg">{search()}</div></div>
       <div className="absolute right-3 top-3 z-10 flex flex-wrap justify-end gap-2 max-[860px]:right-2 max-[860px]:top-[62px]">
         <div className="flex rounded-xl bg-white p-1 shadow-lg" role="group" aria-label="Harita renkleri">
-          {MODES.map(([k, l]) => <button key={k} aria-pressed={mode === k} onClick={() => setMode(k)} className={clsx('h-8 rounded-lg px-3 text-sm', mode === k ? 'bg-plum font-semibold text-white' : 'hover:bg-plum-50')}>{l}</button>)}
+          {MODES.map(([k, l]) => <button key={k} aria-pressed={mode === k} onClick={() => setMode(k)} className={clsx('h-8 rounded-lg px-3 text-sm', mode === k ? 'bg-ink font-semibold text-white' : 'hover:bg-brand-50')}>{l}</button>)}
         </div>
         <div className="flex rounded-xl bg-white p-1 shadow-lg">
-          {toggles.filter((t) => t.show).map((t) => <button key={t.k} aria-pressed={t.on} title={t.label} onClick={t.set} className={clsx('inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-sm', t.on ? 'bg-[#eceefe] font-semibold text-[#3d46d8]' : 'hover:bg-plum-50')}>{t.icon}<span className="max-[1100px]:sr-only">{t.label}</span></button>)}
+          {toggles.filter((t) => t.show).map((t) => <button key={t.k} aria-pressed={t.on} title={t.label} onClick={t.set} className={clsx('inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-sm', t.on ? 'bg-brand-50 font-semibold text-brand' : 'hover:bg-brand-50')}>{t.icon}<span className="max-[1100px]:sr-only">{t.label}</span></button>)}
         </div>
       </div>
 
       {traffic && selNb && <div className="absolute bottom-3 left-1/2 z-10 rounded-full bg-white px-3 py-1.5 text-xs shadow-lg max-[860px]:hidden">Trafik: {live.data?.source === 'canli' ? 'İBB canlı verisi' : 'saate göre tahmin'}</div>}
       {fa && (
-        <div className="absolute bottom-3 left-1/2 z-10 flex -translate-x-1/2 items-center gap-2 rounded-full bg-plum px-3 py-1.5 text-sm text-white shadow-lg max-[860px]:hidden">
+        <div className="absolute bottom-3 left-1/2 z-10 flex -translate-x-1/2 items-center gap-2 rounded-full bg-brand px-3 py-1.5 text-sm text-white shadow-lg max-[860px]:hidden">
           <Crosshair size={15} />{m.carrierById.get(fa.carrierId)?.fullName} · {fa.neighborhoodIds.length} mahalle
           <button onClick={() => setFocus(null)} aria-label="Odağı kaldır" className="rounded-full p-0.5 hover:bg-white/20"><X size={14} /></button>
         </div>

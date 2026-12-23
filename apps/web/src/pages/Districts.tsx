@@ -25,7 +25,7 @@ export function DistrictsPage() {
   ];
   const tot = m.districts.reduce((s, d) => ({ mh: s.mh + d.neighborhoodCount, sk: s.sk + d.streetCount }), { mh: 0, sk: 0 });
   return (
-    <div className="mx-auto max-w-7xl p-5">
+    <div className="mx-auto max-w-[1600px] p-5">
       <p className="mb-3 text-sm text-mute">{m.districts.length} ilçe · {tot.mh} mahalle · {fmt(tot.sk)} cadde ve sokak. Bir ilçeye tıklayınca dağıtım panosu o ilçeye göre açılır.</p>
       <DataTable rows={m.districts} cols={cols} rowKey={(d) => d.id} onRowClick={(d) => { setDistrictFilter(d.id); void nav('/pano'); }} />
     </div>

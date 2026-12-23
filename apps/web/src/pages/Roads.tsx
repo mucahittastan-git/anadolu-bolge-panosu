@@ -33,7 +33,7 @@ export function RoadsPage({ kind }: { kind: 'cadde' | 'sokak' }) {
   ];
   const data = roads.data;
   return (
-    <div className="mx-auto max-w-7xl p-5">
+    <div className="mx-auto max-w-[1600px] p-5">
       <Toolbar>
         <div className="relative"><Search size={15} className="absolute left-2.5 top-2.5 text-mute" /><input className="input w-64 pl-8" placeholder={kind === 'cadde' ? 'Cadde ara' : 'Sokak ara'} value={q} onChange={(e) => setQ(e.target.value)} /></div>
         <select className="input" value={districtId} onChange={(e) => { setDistrictId(e.target.value ? Number(e.target.value) : ''); setNeighborhoodId(''); }} aria-label="İlçe">

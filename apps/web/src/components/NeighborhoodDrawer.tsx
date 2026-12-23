@@ -62,7 +62,7 @@ export function NeighborhoodDrawer({ id, onClose, onSelect }: { id: number | nul
               <h3 className="text-sm font-semibold">Komşu mahalleler <span className="font-normal text-mute">(ilçe dışı dahil)</span></h3>
               <div className="flex flex-wrap gap-1.5">
                 {d.neighbors.map((n) => (
-                  <button key={n.id} className="chip border border-line bg-white hover:border-plum/40" onClick={() => onSelect?.(n.id)}>
+                  <button key={n.id} className="chip border border-line bg-white hover:border-brand/40" onClick={() => onSelect?.(n.id)}>
                     {n.name}<span className="text-mute">· {n.districtName}</span>
                   </button>
                 ))}
@@ -75,7 +75,7 @@ export function NeighborhoodDrawer({ id, onClose, onSelect }: { id: number | nul
             <ul className="divide-y divide-line rounded-lg border border-line text-sm">
               {d.roads.slice(0, 200).map((r) => (
                 <li key={r.id} className="flex items-center gap-2 px-3 py-1.5">
-                  <Dot color={r.type === 'sokak' || r.type === 'yol' ? '#c9bfd6' : '#ff6000'} className="size-2" />
+                  <Dot color={r.type === 'sokak' || r.type === 'yol' ? '#c3cfcd' : '#0b5c63'} className="size-2" />
                   <span className="mr-auto">{r.name}</span>
                   <span className="text-xs text-mute">{ROAD_TYPE_LABEL[r.type as RoadType]} · {fmt(r.lengthM)} m</span>
                 </li>

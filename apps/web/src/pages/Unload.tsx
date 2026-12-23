@@ -58,7 +58,7 @@ export function UnloadPage() {
         const p = data[s].people.get(n);
         return (
           <li key={n} className="flex min-w-0 items-center gap-2 rounded-lg border border-line bg-white py-1 pl-1 pr-2.5" title={p?.region}>
-            <Avatar name={n} color={p?.color ?? '#562898'} size={24} />
+            <Avatar name={n} color={p?.color ?? '#0b5c63'} size={24} />
             <span className="truncate text-[13px] font-medium">{n}</span>
           </li>
         );
@@ -67,7 +67,7 @@ export function UnloadPage() {
   );
 
   return (
-    <div className="mx-auto grid max-w-6xl gap-4 p-5 max-md:gap-3 max-md:p-3">
+    <div className="mx-auto grid max-w-[1600px] gap-4 p-5 max-md:gap-3 max-md:p-3">
       <section className="card flex flex-wrap items-center gap-x-4 gap-y-3 px-5 py-4 max-md:px-4">
         <span className="grid size-10 place-items-center rounded-xl bg-brand-50 text-brand"><CalendarDays size={20} /></span>
         <div className="mr-auto min-w-0 leading-tight">
@@ -93,7 +93,7 @@ export function UnloadPage() {
               <tr key={d} className={clsx(i === today && 'bg-brand-50')}>
                 <td className="px-4 py-3 align-top">
                   <div className="font-semibold">{d}</div>
-                  {i === today && <span className="chip mt-1 bg-brand text-white">Bugün</span>}
+                  {i === today && <span className="chip mt-1 bg-sari text-ink">Bugün</span>}
                 </td>
                 {SHIFTS.map((s) => <td key={s} className="px-4 py-3 align-top"><Names s={s} i={i} /></td>)}
               </tr>
@@ -108,7 +108,7 @@ export function UnloadPage() {
           <section key={d} className={clsx('card p-3.5', i === today && 'border-brand bg-brand-50')}>
             <div className="mb-2 flex items-center gap-2">
               <b className="font-display text-base">{d}</b>
-              {i === today && <span className="chip bg-brand text-white">Bugün</span>}
+              {i === today && <span className="chip bg-sari text-ink">Bugün</span>}
             </div>
             <div className="grid gap-2.5">
               {SHIFTS.map((s) => (
@@ -123,7 +123,7 @@ export function UnloadPage() {
       </div>
 
       <section className="card grid gap-2 p-4 text-[13px] text-mute">
-        <div className="flex items-center gap-1.5 font-semibold text-ink"><Info size={16} className="text-plum" />Liste nasıl hazırlandı?</div>
+        <div className="flex items-center gap-1.5 font-semibold text-ink"><Info size={16} className="text-brand" />Liste nasıl hazırlandı?</div>
         <p>İsimler Dağıtım panosundaki sabah ve akşam vardiyalarından alındı ({data.sabah.people.size} sabah, {data.aksam.people.size} akşam) ve bir kez rastgele karıldı. İsimler sırayla dağıtıldığı için kimse aynı gün iki kez yazılmaz ve görevler olabildiğince eşit dağılır.</p>
         {SHIFTS.map((s) => data[s].twice.length > 0 && (
           <p key={s}>{SHIFT_LABEL[s]} ekibinde haftada iki gün indirenler: <b className="text-ink">{data[s].twice.join(', ')}</b>.</p>

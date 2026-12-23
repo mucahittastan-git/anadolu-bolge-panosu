@@ -30,7 +30,7 @@ export function NeighborhoodsPage() {
     { key: 'w', header: 'Taşımacı', sort: (n) => who(n)?.fullName ?? 'ö', cell: (n) => { const c = who(n); return c ? <span className="flex items-center gap-1.5"><Avatar name={c.fullName} color={c.color} size={22} />{c.fullName}</span> : <span className="text-mute">atanmamış</span>; } },
   ];
   return (
-    <div className="mx-auto max-w-7xl p-5">
+    <div className="mx-auto max-w-[1600px] p-5">
       <Toolbar>
         <div className="relative"><Search size={15} className="absolute left-2.5 top-2.5 text-mute" /><input className="input w-56 pl-8" placeholder="Mahalle ara" value={q} onChange={(e) => setQ(e.target.value)} /></div>
         <select className="input" value={districtFilter ?? ''} onChange={(e) => setDistrictFilter(e.target.value ? Number(e.target.value) : null)} aria-label="İlçe">

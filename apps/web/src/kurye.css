@@ -1,50 +1,8 @@
-/* Taşımacının KM giriş uygulamasının kendi görünümü. Yönetim panosunun renklerini kullanmaz, yalnızca .kurye içinde geçerlidir. */
-@import '@fontsource/barlow/latin-400.css';
-@import '@fontsource/barlow/latin-ext-400.css';
-@import '@fontsource/barlow/latin-500.css';
-@import '@fontsource/barlow/latin-ext-500.css';
-@import '@fontsource/barlow/latin-600.css';
-@import '@fontsource/barlow/latin-ext-600.css';
-@import '@fontsource/barlow-condensed/latin-600.css';
-@import '@fontsource/barlow-condensed/latin-ext-600.css';
-
+/* Taşımacının KM giriş uygulaması. Renkler, yazı tipi ve sayaç index.css'te, yönetim panosuyla ortaktır. */
 .kurye {
-  --font-sans: 'Barlow', system-ui, sans-serif;
-  --font-display: 'Barlow Condensed', 'Barlow', system-ui, sans-serif;
-  --color-brand: #0b5c63;      /* petrol: üst bölüm, vurgular */
-  --color-brand-50: #e2f0ef;
-  --color-brand-600: #084a50;
-  --color-plum: #0b5c63;       /* ortak bileşenlerdeki ikincil renk de petrole döner */
-  --color-plum-50: #e2f0ef;
-  --color-plum-100: #cbe3e1;
-  --color-plum-700: #084a50;
-  --color-plum-900: #0a2a2d;
-  --color-ink: #11201f;        /* tambur siyahı */
-  --color-mute: #4d605e;
-  --color-line: #d3dfdd;
-  --color-canvas: #f1f6f5;
-  --kurye-sari: #ffc629;       /* ana düğme ve km etiketi */
   --kurye-pasif: #c3cfcd;
-  font-family: var(--font-sans);
   font-size: 15px;
-  color: var(--color-ink);
 }
 
 /* Sayfa aşağı çekilince üst bölümün devamı görünsün */
-body:has(.kurye) { background: #0b5c63; }
-
-/* Sayaç tamburu: rakamlar gerçek gösterge gibi dönerek yerine oturur */
-.tambur { display: inline-flex; gap: 0.07em; font-family: var(--font-display); font-weight: 600; line-height: 1.32; }
-.tambur > span {
-  position: relative; display: block; overflow: hidden; width: 0.74em; height: 1.32em; border-radius: 0.1em;
-  background: #11201f; color: #fff; text-align: center;
-}
-.tambur > span::after {
-  content: ''; position: absolute; inset: 0; border-radius: inherit;
-  background: linear-gradient(#000a, #0000 30%, #ffffff14 48%, #0000 66%, #000a);
-}
-.tambur > .birim { width: auto; padding: 0 0.26em; background: var(--kurye-sari); color: #11201f; }
-.tambur > .birim::after { content: none; }
-.tambur i { display: block; font-style: normal; transition: transform 0.9s cubic-bezier(0.2, 0.8, 0.2, 1); }
-.tambur i b { display: block; height: 1.32em; font-weight: inherit; }
-@media (prefers-reduced-motion: reduce) { .tambur i { transition: none; } }
+body:has(.kurye) { background: var(--color-brand); }

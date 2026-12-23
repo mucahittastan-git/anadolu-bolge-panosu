@@ -1,4 +1,4 @@
-# Anadolu TMS · Bölge dağılım paneli
+# Kontak · Bölge dağılım ve KM takip paneli
 
 İstanbul Anadolu Yakası'ndaki 12 ilçe ve 299 mahalle için kurye bölge planlama paneli. Bölgeler, Sabah/Akşam ekipleri, sürükle bırak taşımacı kartları, mahalle atamaları, harita ve coğrafi listeler.
 
@@ -7,7 +7,7 @@
 | Katman | Teknoloji | Neden |
 |---|---|---|
 | Arayüz | React 19, TypeScript, Vite | Bileşen tabanlı, hızlı geliştirme, tip güvenliği |
-| Stil | Tailwind CSS 4 | HepsiJET renkleri (#ff6000, #562898) tema değişkeni olarak |
+| Stil | Tailwind CSS 4 | Kontak renkleri (petrol #0b5c63, siyah #11201f, sarı #ffc629) `src/index.css` içinde tema değişkeni olarak |
 | Sunucu durumu | TanStack Query | Önbellek, iyimser güncelleme, otomatik tazeleme |
 | Sürükle bırak | dnd-kit | Erişilebilir (klavye desteği), kartlar ve mahalleler için |
 | Harita | MapLibre GL | Vektör harita, harici harita servisine ihtiyaç duymaz |

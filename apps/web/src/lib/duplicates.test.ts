@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { findCarrierConflicts, formatPlate, phoneKey, plateKey, type Board } from '@tms/shared';
 
-const carrier = (id: number, fullName: string, plate: string | null, phone: string | null = null) => ({ id, fullName, plate, phone, color: '#ff6000', active: true });
+const carrier = (id: number, fullName: string, plate: string | null, phone: string | null = null) => ({ id, fullName, plate, phone, color: '#0b7a83', active: true });
 const board: Board = {
-  regions: [{ id: 1, name: 'Kartal Bölgesi', color: '#ff6000', position: 0 }],
+  regions: [{ id: 1, name: 'Kartal Bölgesi', color: '#0b7a83', position: 0 }],
   carriers: [carrier(1, 'Işıl İnce', '34 KIL 123', '0532 111 22 33'), carrier(2, 'Ali Can', '34 ABC 45'), carrier(3, 'Eski Mükerrer', '34 ABC 45')],
   assignments: [{ id: 1, carrierId: 1, regionId: 1, shift: 'sabah', position: 0, neighborhoodIds: [] }],
 };
