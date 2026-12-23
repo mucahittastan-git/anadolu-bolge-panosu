@@ -15,6 +15,7 @@ import { TrafficPage } from './pages/Traffic';
 import { KmPage } from './pages/Km';
 import { CourierApp } from './pages/CourierApp';
 import { KURYE_APP } from './lib/kuryeApp';
+import { UnloadPage } from './pages/Unload';
 
 const MapPage = lazy(() => import('./pages/MapPage'));
 const lazyEl = (el: ReactNode) => <Suspense fallback={<Loading label="Harita yükleniyor…" />}>{el}</Suspense>;
@@ -31,6 +32,7 @@ export const router = createBrowserRouter(KURYE_APP ? [
       { path: 'pano', element: <BoardPage />, handle: { title: 'Dağıtım panosu', shift: true } },
       { path: 'tasimacilar', element: <CarriersPage />, handle: { title: 'Taşımacılar' } },
       { path: 'harita', element: lazyEl(<MapPage />), handle: { title: 'Harita', shift: true } },
+      { path: 'arac-indirme', element: <UnloadPage />, handle: { title: 'Araç indirme listesi' } },
       { path: 'km', element: <KmPage />, handle: { title: 'KM takibi' } },
       { path: 'trafik', element: <TrafficPage />, handle: { title: 'Canlı trafik ve kameralar' } },
       { path: 'etkinlik', element: <ActivityPage />, handle: { title: 'Etkinlik' } },
