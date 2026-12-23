@@ -178,7 +178,7 @@ export async function compressImage(file: File, max = 900): Promise<string> {
 }
 
 /* ---------- Excel'e aktar ---------- */
-export async function exportXlsx(rows: Row[], meta: (r: Row) => { shift: string; region: string }, fileLabel: string) {
+export async function exportXlsx(rows: Row[], meta: (r: Row) => { shift: string; region: string }, fileLabel: string, share = false) {
   const XLSX = await import('xlsx');
   const data = rows.map((r) => {
     const m = meta(r);
@@ -204,5 +204,13 @@ export async function exportXlsx(rows: Row[], meta: (r: Row) => { shift: string;
   ws['!cols'] = [24, 11, 11, 13, 13, 8, 9, 22, 10, 10, 12, 28, 40, 11, 10].map((w) => ({ wch: w }));
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, 'KM Takip');
-  XLSX.writeFile(wb, `BT-KM-TAKIP-${fileLabel}.xlsx`);
+  const name = `BT-KM-TAKIP-${fileLabel}.xlsx`;
+  // Ana ekrandan açılan uygulamada (özellikle iPhone) dosya indirme güvenilir değil; paylaşım penceresi açılır
+  if (share) {
+    const file = new File([XLSX.write(wb, { type: 'array', bookType: 'xlsx' }) as ArrayBuffer], name, { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+    if (navigator.canShare?.({ files: [file] })) {
+      try { await navigator.share({ files: [file] }); return; } catch (e) { if ((e as Error).name === 'AbortError') return; }
+    }
+  }
+  XLSX.writeFile(wb, name);
 }

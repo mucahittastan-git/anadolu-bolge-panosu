@@ -1,5 +1,5 @@
 import { lazy, Suspense, type ReactNode } from 'react';
-import { createBrowserRouter } from 'react-router';
+import { createBrowserRouter, Navigate } from 'react-router';
 import { Layout } from './components/Layout';
 import { Loading } from './components/ui';
 import { OverviewPage } from './pages/Overview';
@@ -14,11 +14,16 @@ import { UsersPage } from './pages/Users';
 import { TrafficPage } from './pages/Traffic';
 import { KmPage } from './pages/Km';
 import { CourierApp } from './pages/CourierApp';
+import { KmApp } from './pages/KmApp';
+import { KM_APP } from './lib/kmApp';
 
 const MapPage = lazy(() => import('./pages/MapPage'));
 const lazyEl = (el: ReactNode) => <Suspense fallback={<Loading label="Harita yükleniyor…" />}>{el}</Suspense>;
 
-export const router = createBrowserRouter([
+export const router = createBrowserRouter(KM_APP ? [
+  { path: '/km', element: <KmApp /> },
+  { path: '*', element: <Navigate to="/km" replace /> },
+] : [
   { path: '/kurye', element: <CourierApp /> },
   {
     path: '/', element: <Layout />,

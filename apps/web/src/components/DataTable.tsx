@@ -16,9 +16,11 @@ export interface Col<T> {
 const cmp = (a: string | number, b: string | number) => (typeof a === 'number' && typeof b === 'number' ? a - b : trCompare(String(a), String(b)));
 
 /** İstemci tarafı sıralama ve sayfalama yapan tablo. */
-export function DataTable<T>({ rows, cols, rowKey, onRowClick, pageSize = 100, initialSort, empty = 'Kayıt yok' }: {
+export function DataTable<T>({ rows, cols, rowKey, onRowClick, pageSize = 100, initialSort, empty = 'Kayıt yok', card }: {
   rows: T[]; cols: Col<T>[]; rowKey: (r: T) => string | number; onRowClick?: (r: T) => void; pageSize?: number;
   initialSort?: { key: string; dir: 1 | -1 }; empty?: string;
+  /** Verilirse dar ekranda tablo yerine bu kartlar gösterilir */
+  card?: (r: T) => ReactNode;
 }) {
   const [sort, setSort] = useState(initialSort ?? null);
   const [page, setPage] = useState(1);
@@ -32,6 +34,13 @@ export function DataTable<T>({ rows, cols, rowKey, onRowClick, pageSize = 100, i
   const view = sorted.slice((p - 1) * pageSize, p * pageSize);
   return (
     <div className="card overflow-hidden">
+      {card && (
+        <ul className="divide-y divide-line md:hidden">
+          {view.map((r) => <li key={rowKey(r)} className="p-3">{card(r)}</li>)}
+          {view.length === 0 && <li className="px-3 py-10 text-center text-mute">{empty}</li>}
+        </ul>
+      )}
+      <div className={clsx(card && 'max-md:hidden')}>
       <TableShell cols={cols} sort={sort} onSort={(key) => { setSort((s) => (s?.key === key ? { key, dir: s.dir === 1 ? -1 : 1 } : { key, dir: 1 })); setPage(1); }}>
         {view.map((r) => (
           <tr key={rowKey(r)} onClick={onRowClick ? () => onRowClick(r) : undefined} className={clsx('border-t border-line', onRowClick && 'cursor-pointer hover:bg-plum-50/60')}>
@@ -40,6 +49,7 @@ export function DataTable<T>({ rows, cols, rowKey, onRowClick, pageSize = 100, i
         ))}
         {view.length === 0 && <tr><td colSpan={cols.length} className="px-3 py-10 text-center text-mute">{empty}</td></tr>}
       </TableShell>
+      </div>
       <Pager page={p} pages={pages} total={sorted.length} onPage={setPage} />
     </div>
   );

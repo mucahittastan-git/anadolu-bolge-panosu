@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import clsx from 'clsx';
-import { Check, Download, Image as ImageIcon, RotateCcw, Search, Smartphone, X } from 'lucide-react';
+import { Check, Download, Image as ImageIcon, RotateCcw, Search, Smartphone, SquarePlus, X } from 'lucide-react';
 import { SHIFTS, SHIFT_LABEL, type Shift } from '@tms/shared';
 import { useKmPeople } from '../api/km';
 import {
@@ -9,16 +9,20 @@ import {
 import { DataTable, type Col } from '../components/DataTable';
 import { Avatar, ClearFilters, Loading, Modal, Stat } from '../components/ui';
 import { DEMO } from '../lib/demo';
+import { IS_IOS, KM_APP, useInstallPrompt, useKmInstallable, useKmResume } from '../lib/kmApp';
 
 type Period = 'bugun' | 'dun' | '7gun' | 'ay' | 'tumu';
 const PERIODS: { v: Period; label: string }[] = [
   { v: 'bugun', label: 'Bugün' }, { v: 'dun', label: 'Dün' }, { v: '7gun', label: 'Son 7 gün' }, { v: 'ay', label: 'Bu ay' }, { v: 'tumu', label: 'Tümü' },
 ];
 const SEVERE: Flag[] = ['eksik-bitis', 'eksik-baslangic', 'geri-sayim', 'kopukluk', 'sira-disi'];
+const SEG = 'h-8 rounded-md px-3 text-[13px] font-medium whitespace-nowrap max-md:h-10 max-md:flex-1 max-md:px-1';
 const shiftDay = (d: string, n: number) => new Date(new Date(d + 'T12:00:00').getTime() + n * 864e5).toISOString().slice(0, 10);
 
 export function KmPage() {
+  useKmResume();
   const people = useKmPeople();
+  useKmInstallable(!!people);
   const app = useKmStore((s) => s.records);
   const setReview = useKmStore((s) => s.setReview);
   const reset = useKmStore((s) => s.reset);
@@ -72,10 +76,17 @@ export function KmPage() {
       <span className="inline-flex items-center gap-1.5">
         <span className="tabular-nums">{fmtKm(km)}</span>
         {at && <span className="text-[11px] text-mute">{fmtTime(at)}</span>}
-        {ph && <button onClick={(e) => { e.stopPropagation(); setPhoto({ row: r, phase }); }} className="rounded p-0.5 text-plum hover:bg-plum-50" aria-label="Fotoğrafı gör"><ImageIcon size={14} /></button>}
+        {ph && <button onClick={(e) => { e.stopPropagation(); setPhoto({ row: r, phase }); }} className="rounded p-0.5 text-plum hover:bg-plum-50 max-md:p-2" aria-label="Fotoğrafı gör"><ImageIcon className="size-3.5 max-md:size-5" /></button>}
       </span>
     );
   };
+
+  const reviewCell = (r: Row) => r.startKm == null && r.endKm == null ? null : (
+    <span className="inline-flex gap-1 max-md:gap-2">
+      <button title="Onayla" aria-label="Onayla" aria-pressed={r.review === 'onay'} onClick={(e) => { e.stopPropagation(); setReview(r.key, r.review === 'onay' ? null : 'onay'); }} className={clsx('grid size-7 place-items-center rounded-lg border max-md:size-11', r.review === 'onay' ? 'border-green-600 bg-green-600 text-white' : 'border-line hover:border-green-600')}><Check className="size-3.5 max-md:size-5" /></button>
+      <button title="İtiraz" aria-label="İtiraz" aria-pressed={r.review === 'itiraz'} onClick={(e) => { e.stopPropagation(); setReview(r.key, r.review === 'itiraz' ? null : 'itiraz'); }} className={clsx('grid size-7 place-items-center rounded-lg border max-md:size-11', r.review === 'itiraz' ? 'border-red-600 bg-red-600 text-white' : 'border-line hover:border-red-600')}><X className="size-3.5 max-md:size-5" /></button>
+    </span>
+  );
 
   const cols: Col<Row>[] = [
     { key: 'tarih', header: 'Tarih', sort: (r) => r.date, cell: (r) => <span className="whitespace-nowrap">{fmtDate(r.date)}</span> },
@@ -89,24 +100,52 @@ export function KmPage() {
     { key: 'fark', header: 'Fark', align: 'right', sort: (r) => r.diff ?? -1, cell: (r) => r.diff != null ? <b className={clsx('tabular-nums', r.flags.includes('sira-disi') && 'text-red-700')}>{fmtKm(r.diff)}</b> : '' },
     { key: 'gap', header: 'Önceki bitişe göre', align: 'right', sort: (r) => r.gap ?? -9e9, cell: (r) => r.gap != null ? <span className={clsx('tabular-nums', (r.gap < 0 || r.gap > 30) && 'font-semibold text-red-700')}>{r.gap > 0 ? '+' : ''}{fmtKm(r.gap)}</span> : '' },
     { key: 'durum', header: 'Durum', sort: (r) => r.flags.length, cell: (r) => <Flags r={r} today={today} /> },
-    { key: 'onay', header: 'Kontrol', cell: (r) => r.startKm == null && r.endKm == null ? null : (
-      <span className="inline-flex gap-1">
-        <button title="Onayla" onClick={(e) => { e.stopPropagation(); setReview(r.key, r.review === 'onay' ? null : 'onay'); }} className={clsx('grid size-7 place-items-center rounded-lg border', r.review === 'onay' ? 'border-green-600 bg-green-600 text-white' : 'border-line hover:border-green-600')}><Check size={14} /></button>
-        <button title="İtiraz" onClick={(e) => { e.stopPropagation(); setReview(r.key, r.review === 'itiraz' ? null : 'itiraz'); }} className={clsx('grid size-7 place-items-center rounded-lg border', r.review === 'itiraz' ? 'border-red-600 bg-red-600 text-white' : 'border-line hover:border-red-600')}><X size={14} /></button>
-      </span>
-    ) },
+    { key: 'onay', header: 'Kontrol', cell: reviewCell },
   ];
+
+  /** Telefonda tablo satırı yerine kart */
+  const card = (r: Row) => {
+    const p = people.byWho.get(r.who);
+    const m = people.meta(r.who);
+    return (
+      <div className="space-y-2.5">
+        <div className="flex items-start gap-2.5">
+          <Avatar name={p?.fullName ?? r.who} color={p?.color ?? '#999'} size={36} />
+          <div className="min-w-0 flex-1">
+            <div className="truncate font-semibold">{p?.fullName ?? r.who}</div>
+            <div className="text-xs text-mute">{[r.plate, m.shift, m.region].filter(Boolean).join(' · ')}</div>
+          </div>
+          <span className="shrink-0 text-xs text-mute">{fmtDate(r.date)}</span>
+        </div>
+        {(r.startKm != null || r.endKm != null) && !r.izin && (
+          <dl className="grid grid-cols-[1fr_1fr_auto] gap-2 rounded-xl bg-canvas px-3 py-2">
+            <div><dt className="text-[11px] text-mute">Başlangıç</dt><dd className="font-medium">{kmCell(r, 'start')}</dd></div>
+            <div><dt className="text-[11px] text-mute">Bitiş</dt><dd className="font-medium">{kmCell(r, 'end')}</dd></div>
+            <div className="text-right"><dt className="text-[11px] text-mute">Fark</dt><dd className={clsx('font-display text-base font-semibold tabular-nums', r.flags.includes('sira-disi') && 'text-red-700')}>{r.diff != null ? `${fmtKm(r.diff)} km` : '—'}</dd></div>
+          </dl>
+        )}
+        <div className="flex items-center gap-2">
+          <div className="min-w-0 flex-1 space-y-1">
+            <Flags r={r} today={today} />
+            {r.gap != null && (r.gap < 0 || r.gap > 30) && <div className="text-xs text-red-700">Önceki bitişe göre {r.gap > 0 ? '+' : ''}{fmtKm(r.gap)} km</div>}
+          </div>
+          {reviewCell(r)}
+        </div>
+      </div>
+    );
+  };
 
   const courierUrl = `${import.meta.env.BASE_URL}kurye`;
   return (
-    <div className="mx-auto max-w-[1400px] space-y-4 p-5">
-      <div className="flex flex-wrap items-center gap-2 rounded-xl border border-plum/20 bg-plum-50 px-4 py-3 text-sm">
+    <div className="mx-auto max-w-[1400px] space-y-4 p-5 max-md:space-y-3 max-md:p-3">
+      {!KM_APP && <InstallCard />}
+      {!KM_APP && <div className="flex flex-wrap items-center gap-2 rounded-xl border border-plum/20 bg-plum-50 px-4 py-3 text-sm">
         <Smartphone size={18} className="text-plum" />
         <span className="mr-auto">Taşımacılar KM'yi telefondaki kurye ekranından girer: fotoğraf ve başlangıç KM olmadan slot başlamaz, bitiş KM olmadan slot bitmez.</span>
         <a className="btn-primary h-8" href={courierUrl} target="_blank" rel="noreferrer"><Smartphone size={15} />Kurye ekranını aç</a>
-      </div>
+      </div>}
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+      <div className="grid grid-cols-2 gap-3 max-md:gap-2 max-sm:[&>:last-child]:col-span-2 sm:grid-cols-3 lg:grid-cols-5">
         <Stat label="Slot başlatan" value={stats.started} />
         <Stat label="Slot bitiren" value={stats.ended} sub={stats.started - stats.ended > 0 ? `${stats.started - stats.ended} açık / eksik` : 'hepsi kapalı'} />
         <Stat label="Toplam km" value={fmtKm(stats.km)} />
@@ -115,31 +154,57 @@ export function KmPage() {
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <div className="flex rounded-lg border border-line bg-white p-0.5" role="group" aria-label="Dönem">
-          {PERIODS.map((p) => <button key={p.v} onClick={() => setPeriod(p.v)} className={clsx('h-8 rounded-md px-3 text-[13px] font-medium', period === p.v ? 'bg-plum text-white' : 'hover:bg-plum-50')}>{p.label}</button>)}
+        <div className="flex rounded-lg border border-line bg-white p-0.5 max-md:w-full" role="group" aria-label="Dönem">
+          {PERIODS.map((p) => <button key={p.v} onClick={() => setPeriod(p.v)} className={clsx(SEG, period === p.v ? 'bg-plum text-white' : 'hover:bg-plum-50')}>{p.label}</button>)}
         </div>
-        <div className="flex rounded-lg border border-line bg-white p-0.5" role="group" aria-label="Vardiya">
-          <button onClick={() => setShift(null)} className={clsx('h-8 rounded-md px-3 text-[13px] font-medium', shift == null ? 'bg-plum text-white' : 'hover:bg-plum-50')}>Tümü</button>
-          {SHIFTS.map((s) => <button key={s} onClick={() => setShift(s)} className={clsx('h-8 rounded-md px-3 text-[13px] font-medium', shift === s ? 'bg-plum text-white' : 'hover:bg-plum-50')}>{SHIFT_LABEL[s]}</button>)}
+        <div className="flex rounded-lg border border-line bg-white p-0.5 max-md:w-full" role="group" aria-label="Vardiya">
+          <button onClick={() => setShift(null)} className={clsx(SEG, shift == null ? 'bg-plum text-white' : 'hover:bg-plum-50')}>Tümü</button>
+          {SHIFTS.map((s) => <button key={s} onClick={() => setShift(s)} className={clsx(SEG, shift === s ? 'bg-plum text-white' : 'hover:bg-plum-50')}>{SHIFT_LABEL[s]}</button>)}
         </div>
-        <label className="relative">
+        <label className="relative max-md:w-full">
           <Search size={15} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-mute" />
-          <input className="input h-9 w-56 pl-8" placeholder="Ad, plaka veya bölge" value={q} onChange={(e) => setQ(e.target.value)} />
+          <input className="input h-9 w-56 pl-8 max-md:h-11 max-md:w-full max-md:text-base" placeholder="Ad, plaka veya bölge" value={q} onChange={(e) => setQ(e.target.value)} />
         </label>
-        <label className="flex items-center gap-1.5 text-sm"><input type="checkbox" checked={onlyFlags} onChange={(e) => setOnlyFlags(e.target.checked)} className="accent-[#ff6000]" />Yalnızca uyarılılar</label>
+        <label className="flex items-center gap-1.5 text-sm max-md:min-h-11"><input type="checkbox" checked={onlyFlags} onChange={(e) => setOnlyFlags(e.target.checked)} className="accent-[#ff6000] max-md:size-5" />Yalnızca uyarılılar</label>
         <ClearFilters active={active} onClear={clear} />
         <span className="ml-auto" />
-        <button className="btn-outline h-9" onClick={() => void exportXlsx(filtered.filter((r) => r.startKm != null || r.endKm != null || r.izin), (r) => people.meta(r.who), `${PERIODS.find((p) => p.v === period)!.label.toLocaleUpperCase('tr-TR').replace(/\s+/g, '-')}-${today}`)}>
+        <button className="btn-outline h-9 max-md:h-11" onClick={() => void exportXlsx(filtered.filter((r) => r.startKm != null || r.endKm != null || r.izin), (r) => people.meta(r.who), `${PERIODS.find((p) => p.v === period)!.label.toLocaleUpperCase('tr-TR').replace(/\s+/g, '-')}-${today}`, KM_APP)}>
           <Download size={15} />Excel'e aktar
         </button>
-        {DEMO && <button className="btn-ghost h-9 text-mute" onClick={() => { if (confirm('Prototipte girilen KM kayıtları silinsin mi? Excel geçmişi kalır.')) reset(); }}><RotateCcw size={15} />Sıfırla</button>}
+        {DEMO && <button className="btn-ghost h-9 text-mute max-md:h-11" onClick={() => { if (confirm('Prototipte girilen KM kayıtları silinsin mi? Excel geçmişi kalır.')) reset(); }}><RotateCcw size={15} />Sıfırla</button>}
       </div>
 
-      <DataTable rows={filtered} cols={cols} rowKey={(r) => r.key} initialSort={{ key: 'tarih', dir: -1 }} pageSize={60} empty="Bu filtreyle kayıt yok" />
+      <DataTable rows={filtered} cols={cols} rowKey={(r) => r.key} initialSort={{ key: 'tarih', dir: -1 }} pageSize={60} empty="Bu filtreyle kayıt yok" card={card} />
 
       <p className="text-xs text-mute">Kurallar: başlangıç KM, aynı aracın önceki bitiş KM'sinden küçük olamaz; arada 30 km'den fazla fark varsa kurye açıklama yazar. Bitiş KM başlangıçtan büyük olmalı; 400 km üstü kabul edilmez; 5 km altı ya da kişinin ortalamasının iki katından fazlası açıklama ister. KM iki kez yazılır, fotoğraf zorunludur. 1-15 Aralık kayıtları gösterim için üretilmiş örnek veridir.</p>
 
       <PhotoModal sel={photo} name={photo ? people.byWho.get(photo.row.who)?.fullName ?? photo.row.who : ''} onClose={() => setPhoto(null)} />
+    </div>
+  );
+}
+
+/** Telefonda: KM takibini ana ekrana ekleme düğmesi ve adımları */
+function InstallCard() {
+  const prompt = useInstallPrompt();
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="flex items-center gap-3 rounded-xl border border-line bg-white p-3 md:hidden">
+      <img src={`${import.meta.env.BASE_URL}km-icon-192.png`} alt="" className="size-11 shrink-0" />
+      <div className="min-w-0 flex-1 text-sm"><b className="block font-semibold">Uygulama gibi kullan</b><span className="text-xs text-mute">Yalnızca KM takibi, tam ekran açılır.</span></div>
+      <button className="btn-primary h-11" onClick={() => (prompt ? prompt() : setOpen(true))}><SquarePlus size={16} />Ekle</button>
+      <Modal open={open} onClose={() => setOpen(false)} title="Ana ekrana ekle">
+        <ol className="list-decimal space-y-2 pl-5 text-sm">
+          {IS_IOS ? <>
+            <li>Tarayıcının <b>Paylaş</b> düğmesine dokun (kare içinde yukarı ok).</li>
+            <li>Listeyi kaydırıp <b>Ana Ekrana Ekle</b> satırını seç.</li>
+            <li><b>Web uygulaması olarak aç</b> seçeneği görünüyorsa açık bırak, <b>Ekle</b>ye dokun.</li>
+          </> : <>
+            <li>Bu sayfayı <b>Chrome</b> ile aç ve sağ üstteki <b>üç nokta</b> menüsüne dokun.</li>
+            <li><b>Ana ekrana ekle</b> ya da <b>Uygulamayı yükle</b> satırını seç.</li>
+            <li><b>Yükle</b> düğmesiyle onayla.</li>
+          </>}
+        </ol>
+      </Modal>
     </div>
   );
 }
