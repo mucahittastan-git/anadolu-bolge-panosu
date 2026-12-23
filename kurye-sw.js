@@ -1,5 +1,5 @@
 /* Taşımacı KM giriş uygulamasının servis çalışanı: yalnızca /kurye kapsamında çalışır, internet yokken son görülen sürümü açar. */
-const CACHE = 'kurye-v1';
+const CACHE = 'kurye-v2';
 const MAX_ENTRIES = 60;
 const BASE = new URL('./', self.location.href);
 const PAGE = new URL('kurye', BASE).href;
