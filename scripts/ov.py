@@ -1,7 +1,8 @@
 import sys, pyarrow.fs as fs, pyarrow.parquet as pq, pyarrow as pa, concurrent.futures as cf
 theme,typ,out=sys.argv[1],sys.argv[2],sys.argv[3]
 cols=sys.argv[4].split(',')
-X0,X1,Y0,Y1=28.98,29.50,40.78,41.26
+import os
+X0,X1,Y0,Y1=map(float,os.environ.get("BB","28.98,29.50,40.78,41.26").split(","))
 s3=fs.S3FileSystem(anonymous=True,region='us-west-2')
 base=f'overturemaps-us-west-2/release/2026-11-18.0/theme={theme}/type={typ}'
 files=[i.path for i in s3.get_file_info(fs.FileSelector(base)) if i.path.endswith('.parquet') or 'part' in i.path]

@@ -41,3 +41,16 @@
 
 .maplibregl-ctrl-attrib { display: none; }
 .map-label { pointer-events: none; text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 2px #fff; white-space: nowrap; }
+.map-pin { pointer-events: none; }
+.map-pin-in { display: flex; align-items: center; gap: 4px; transform-origin: 20px 100%; animation: igne .55s cubic-bezier(.3, 1.6, .5, 1) both; }
+.map-pin svg { filter: drop-shadow(0 3px 4px rgb(0 0 0 / .28)); flex: none; }
+.map-pin span { background: #fff; border-radius: 8px; padding: 3px 9px; font-weight: 650; font-size: 14px; white-space: nowrap; box-shadow: 0 2px 8px rgb(0 0 0 / .2); margin-bottom: 10px; }
+@keyframes igne { from { transform: translateY(-46px) scale(.6); opacity: 0; } }
+.map-tip { pointer-events: none; }
+.map-tip .maplibregl-popup-content { padding: 4px 9px; border-radius: 8px; font: 600 12px var(--font-sans); box-shadow: 0 2px 10px rgb(0 0 0 / .18); }
+.map-tip .maplibregl-popup-tip { display: none; }
+.street-tip { z-index: 5; }
+.street-tip .maplibregl-popup-content { padding: 12px; border-radius: 14px; font-family: var(--font-sans); box-shadow: 0 6px 24px rgb(0 0 0 / .22); }
+.street-tip .maplibregl-popup-close-button { width: 32px; height: 32px; font-size: 18px; }
+@media (prefers-reduced-motion: reduce) { .map-pin-in { animation: none; } }
+@media (max-width: 860px) { .maplibregl-ctrl-bottom-right { bottom: 47%; } }
