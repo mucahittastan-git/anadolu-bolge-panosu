@@ -4,7 +4,7 @@ import { AlertTriangle, Camera, Check, Clock, Gauge, LoaderCircle, LogOut, Penci
 import { SHIFT_LABEL } from '@tms/shared';
 import { useKmPeople, type KmPerson } from '../api/km';
 import {
-  checkEnd, checkStart, compressImage, fmtDate, fmtKm, fmtTime, lastKm, plateKey, savePhoto, todayIst, useKmStore,
+  checkEnd, checkStart, compressImage, fmtDate, fmtKm, fmtTime, lastKm, matchPhoto, maxGap, plateKey, RULES, savePhoto, todayIst, useKmStore,
   type Check as KmCheck, type KmRecord, type Phase,
 } from '../lib/km';
 import type { OdoPick } from '../lib/odoPick';
@@ -193,16 +193,21 @@ function KmForm({ phase, person, all, rec, prev, fix, onDone }: {
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
   const [ocr, setOcr] = useState<Ocr>(null);
+  const [photos, setPhotos] = useState(0);
   const shot = useRef(0);
   const typed = useRef(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const km = raw ? Number(raw) : null;
   const read = ocr && typeof ocr === 'object' ? ocr : null;
-  const edited = !!read && km !== read.km;
-  const check: KmCheck | null = km == null ? null : phase === 'start'
-    ? checkStart(all, person.who, person.plate, rec?.date ?? today, km)
-    : checkEnd(all, rec!, km);
-  const missing = !photo ? 'Kilometre göstergesinin fotoğrafını çek.' : ocr === 'okunuyor' && km == null ? 'Fotoğraf okunuyor…' : km == null ? `${phase === 'start' ? 'Başlangıç' : 'Bitiş'} KM'ni yaz.` : check && !check.ok ? check.error : check?.needNote && note.trim().length < 5 ? 'Açıklama yaz (en az 5 harf).' : null;
+  const date = rec?.date ?? today;
+  const rule = (v: number) => (phase === 'start' ? checkStart(all, person.who, person.plate, date, v) : checkEnd(all, rec!, v));
+  const match = km == null || !photo || !ocr || ocr === 'okunuyor' ? null : matchPhoto(km, read, !!read && rule(read.km).ok, photos);
+  const edited = !!match?.edited;
+  const byRule = km == null ? null : rule(km);
+  const check: KmCheck | null = !byRule?.ok || !match ? byRule
+    : !match.ok ? { ok: false, error: match.error, needNote: false }
+    : match.unverified && km !== read?.km ? { ...byRule, warn: byRule.warn ?? 'KM fotoğrafla doğrulanamadı, sorumlun kontrol edecek. Nedenini kısaca yaz.', needNote: true } : byRule;
+  const missing = !photo ? 'Kilometre göstergesinin fotoğrafını çek.' : ocr === 'okunuyor' ? 'Fotoğraf okunuyor…' : km == null ? `${phase === 'start' ? 'Başlangıç' : 'Bitiş'} KM'ni yaz.` : check && !check.ok ? check.error : check?.needNote && note.trim().length < 5 ? 'Açıklama yaz (en az 5 harf).' : null;
   const label = fix ? 'KM’yi düzelt' : phase === 'start' ? 'Slot başlat' : 'Slot bitir';
 
   const onFile = async (f?: File) => {
@@ -213,9 +218,10 @@ function KmForm({ phase, person, all, rec, prev, fix, onDone }: {
     try {
       setPhoto(await compressImage(f));
       setOcr('okunuyor');
-      const r = await loadOdo().then((o) => o.readOdometer(url, phase === 'start' ? prev?.km ?? null : rec?.startKm ?? null)).catch(() => null);
+      const r = await loadOdo().then((o) => o.readOdometer(url, phase === 'start' ? prev?.km ?? null : rec?.startKm ?? null, phase === 'start' && prev ? maxGap(prev.date, date) : RULES.maxSlot)).catch(() => null);
       if (n !== shot.current) return;
       setOcr(r ?? 'okunamadi');
+      setPhotos((x) => x + 1);
       if (r && !typed.current) setRaw(String(r.km));
     } catch { setPhoto(null); } finally { URL.revokeObjectURL(url); setBusy(false); }
   };
@@ -227,8 +233,8 @@ function KmForm({ phase, person, all, rec, prev, fix, onDone }: {
     const now = new Date().toISOString();
     const base: KmRecord = rec ?? { key, who: person.who, date: today, plate: person.plate, startKm: null, endKm: null, source: 'uygulama' };
     upsert(phase === 'start'
-      ? { ...base, source: 'uygulama', izin: false, startKm: km, startAt: (fix && base.startAt) || now, startPhoto: photoKey, startNote: note.trim() || undefined, startEdited: edited || fix }
-      : { ...base, source: 'uygulama', endKm: km, endAt: (fix && base.endAt) || now, endPhoto: photoKey, endNote: note.trim() || undefined, endEdited: edited || fix });
+      ? { ...base, source: 'uygulama', izin: false, startKm: km, startAt: (fix && base.startAt) || now, startPhoto: photoKey, startNote: note.trim() || undefined, startEdited: edited || fix, startUnverified: match?.unverified }
+      : { ...base, source: 'uygulama', endKm: km, endAt: (fix && base.endAt) || now, endPhoto: photoKey, endNote: note.trim() || undefined, endEdited: edited || fix, endUnverified: match?.unverified });
     setConfirm(false);
     onDone?.();
   };
@@ -261,7 +267,7 @@ function KmForm({ phase, person, all, rec, prev, fix, onDone }: {
               value={raw} onChange={(e) => { typed.current = true; setRaw(e.target.value.replace(/\D/g, '').slice(0, 7)); }} />
             <span className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-mute">km</span>
           </div>
-          {photo && <OcrStatus ocr={ocr} edited={edited} />}
+          {photo && <OcrStatus ocr={ocr} typed={km} photos={photos} rejected={!!read && km === read.km && !check?.ok} />}
           <div className="mt-1 text-xs text-mute">
             {phase === 'start'
               ? prev ? <>Aracın son KM'si: <b className="text-ink">{fmtKm(prev.km)}</b> ({fmtDate(prev.date)})</> : 'Bu araç için ilk kayıt.'
@@ -288,11 +294,12 @@ function KmForm({ phase, person, all, rec, prev, fix, onDone }: {
   );
 }
 
-function OcrStatus({ ocr, edited }: { ocr: Ocr; edited: boolean }) {
+function OcrStatus({ ocr, typed, photos, rejected }: { ocr: Ocr; typed: number | null; photos: number; rejected: boolean }) {
   if (!ocr) return null;
   if (ocr === 'okunuyor') return <p role="status" className="mt-1.5 flex items-center gap-1.5 text-xs font-medium text-plum"><LoaderCircle size={14} className="animate-spin" />Fotoğraftaki KM okunuyor… İlk kullanımda biraz sürebilir.</p>;
-  if (ocr === 'okunamadi') return <Msg tone="warn">KM fotoğraftan okunamadı. Elle yaz ya da daha yakından yeniden çek.</Msg>;
-  if (edited) return <p className="mt-1.5 flex items-center gap-1.5 text-xs font-medium text-amber-800"><Pencil size={14} />Fotoğraftan okunan: {fmtKm(ocr.km)}. Elle değiştirdin.</p>;
+  if (ocr === 'okunamadi') return <Msg tone="warn">{photos < 2 ? 'KM fotoğraftan okunamadı. Daha yakından yeniden çek.' : 'KM yine okunamadı. Elle yazabilirsin; kayıt sorumlunun kontrolüne düşer.'}</Msg>;
+  if (rejected) return null;   // nedeni kural mesajında yazıyor
+  if (typed !== ocr.km) return <p className="mt-1.5 flex items-center gap-1.5 text-xs font-medium text-amber-800"><Pencil size={14} />Fotoğraftan okunan: {fmtKm(ocr.km)}. Elle değiştirdin.</p>;
   if (!ocr.sure) return <Msg tone="warn">Fotoğraftan okundu ama net değil. Rakamları tek tek kontrol et.</Msg>;
   return <p role="status" className="mt-1.5 flex items-center gap-1.5 text-xs font-medium text-green-700"><ScanLine size={14} />Fotoğraftan okundu. Yanlışsa düzelt.</p>;
 }

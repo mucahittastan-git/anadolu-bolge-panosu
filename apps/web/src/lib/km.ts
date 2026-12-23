@@ -21,6 +21,7 @@ export interface KmRecord {
   startPhoto?: string; endPhoto?: string;   // IndexedDB anahtarı
   startNote?: string; endNote?: string;
   startEdited?: boolean; endEdited?: boolean;   // fotoğraftan okunandan farklı yazıldı ya da sonradan düzeltildi
+  startUnverified?: boolean; endUnverified?: boolean;   // KM fotoğraftan net okunamadı, yazılan değer kontrol edilmeli
   source: 'excel' | 'uygulama';
   review?: Review;
 }
@@ -44,7 +45,8 @@ export const RULES = {
   maxDaily: 400,          // bir slotta bunun üstü açıklama ister
   minDaily: 5,            // bunun altı açıklama ister
   gapInfo: 30,            // son KM ile başlangıç arası bundan fazlaysa listede "iş dışı kullanım" görünür (engel değil)
-  gapWarn: 3000,          // bunun üstü büyük olasılıkla yazım hatası; kurye uyarılır, engellenmez
+  maxPerDay: 1000,        // iki kayıt arasında, geçen her gün için kabul edilen en fazla km; üstü "bu araca ait değil"
+  maxSlot: 1000,          // bir slotta kabul edilen en fazla km
 };
 
 interface Store {
@@ -97,14 +99,19 @@ export interface Check { ok: boolean; error?: string; warn?: string; info?: stri
 const bad = (error: string): Check => ({ ok: false, error, needNote: false });
 const valid = (km: number | null): km is number => km != null && Number.isInteger(km) && km > 0 && km <= 3_000_000;
 
-/** Başlangıç, aracın son KM'sinden az olamaz. Fazla olabilir: araç taşımacının kendisinindir, iş dışında da kullanılır. */
+const OWN_PHOTO = 'Kendi aracının göstergesini çek.';
+
+/** Son kayıttan bu yana geçen güne göre kabul edilen en fazla artış. Uzun yol sığsın diye geniş tutulur. */
+export const maxGap = (from: string, to: string) => RULES.maxPerDay * Math.max(1, Math.round((Date.parse(to) - Date.parse(from)) / 864e5));
+
+/** Başlangıç, aracın son KM'sinden az olamaz. Fazla olabilir: araç taşımacının kendisinindir, iş dışında da kullanılır; ama maxGap'i aşan KM başka bir aracındır. */
 export function checkStart(all: KmRecord[], who: string, plate: string, date: string, km: number | null): Check {
   if (!valid(km)) return bad('Geçerli bir kilometre yaz.');
   const prev = lastKm(all, who, plate, date);
   if (!prev) return { ok: true, needNote: false };
   const gap = km - prev.km;
-  if (gap < 0) return bad(`Aracın son KM'si ${fmtKm(prev.km)} (${fmtDate(prev.date)}). Başlangıç bundan az olamaz, fotoğrafa bakıp düzelt.`);
-  if (gap > RULES.gapWarn) return { ok: true, warn: `Son KM'den ${fmtKm(gap)} km fazla. Bir hane yanlış olabilir, fotoğrafa bakıp kontrol et.`, needNote: false };
+  if (gap < 0) return bad(`Bu KM bu araca ait değil. Aracın son KM'si ${fmtKm(prev.km)} (${fmtDate(prev.date)}), bundan az olamaz. ${OWN_PHOTO}`);
+  if (gap > maxGap(prev.date, date)) return bad(`Bu KM bu araca ait değil. Aracın son KM'sinden (${fmtKm(prev.km)}, ${fmtDate(prev.date)}) çok fazla. ${OWN_PHOTO}`);
   return { ok: true, info: gap > 0 ? `Son KM'den ${fmtKm(gap)} km fazla (iş dışı kullanım).` : undefined, needNote: false };
 }
 
@@ -112,7 +119,8 @@ export function checkEnd(all: KmRecord[], rec: KmRecord, km: number | null): Che
   if (!valid(km)) return bad('Geçerli bir kilometre yaz.');
   if (rec.startKm == null) return bad('Önce başlangıç KM girilmeli.');
   const diff = km - rec.startKm;
-  if (diff < 0) return bad(`Bitiş KM, başlangıçtan (${fmtKm(rec.startKm)}) az olamaz. Fotoğrafa bakıp düzelt.`);
+  if (diff < 0) return bad(`Bu KM bu araca ait değil. Bitiş KM, başlangıçtan (${fmtKm(rec.startKm)}) az olamaz. ${OWN_PHOTO}`);
+  if (diff > RULES.maxSlot) return bad(`Bu KM bu araca ait değil. Başlangıçtan (${fmtKm(rec.startKm)}) çok fazla. ${OWN_PHOTO}`);
   if (diff > RULES.maxDaily) return { ok: true, warn: `Bir slotta ${fmtKm(diff)} km çok fazla. KM'yi kontrol et; doğruysa nedenini yaz.`, needNote: true };
   if (diff < RULES.minDaily) return { ok: true, warn: `Bugün yalnızca ${diff} km görünüyor. Nedenini kısaca yaz.`, needNote: true };
   const avg = avgDaily(all.filter((r) => r.key !== rec.key), rec.who);
@@ -120,11 +128,42 @@ export function checkEnd(all: KmRecord[], rec: KmRecord, km: number | null): Che
   return { ok: true, needNote: false };
 }
 
+/* ---------- fotoğraf ile yazılan KM'nin uyuşması ---------- */
+/** İki KM arasında en az kaç hane farkı var (değişen, eksik ya da fazla hane) */
+function digitDistance(a: number, b: number): number {
+  const s = String(a), t = String(b);
+  let row = Array.from({ length: t.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= s.length; i++) {
+    const next = [i];
+    for (let j = 1; j <= t.length; j++) next.push(Math.min(row[j]! + 1, next[j - 1]! + 1, row[j - 1]! + (s[i - 1] === t[j - 1] ? 0 : 1)));
+    row = next;
+  }
+  return row[t.length]!;
+}
+
+export interface PhotoMatch { ok: boolean; error?: string; edited: boolean; unverified: boolean }
+
+/**
+ * Yazılan KM fotoğraftakiyle uyuşuyor mu? Fotoğraftan bağımsız bir KM yazmak engellenir; OCR hatası için pay bırakılır:
+ * net okumada tek hane düzeltilebilir, ikinci fotoğrafta da okunamazsa elle yazılabilir ama kayıt "doğrulanmadı" olur.
+ * @param fits fotoğraftan okunan KM, aracın geçmişine uyuyor mu
+ */
+export function matchPhoto(km: number, read: { km: number; sure: boolean } | null, fits: boolean, photos: number): PhotoMatch {
+  const no = (error: string): PhotoMatch => ({ ok: false, error, edited: false, unverified: false });
+  if (!read) return photos >= 2 ? { ok: true, edited: false, unverified: true } : no('KM fotoğraftan okunamadı. Daha yakından yeniden çek.');
+  if (km === read.km) return { ok: true, edited: false, unverified: !read.sure };
+  const near = digitDistance(km, read.km) <= 1;
+  if (near && fits) return { ok: true, edited: true, unverified: !read.sure };
+  // Fotoğraftaki KM araca uymuyorsa ya da yazılan çok farklıysa bir kez daha çekilmeden düzeltme kabul edilmez
+  if ((near && photos >= 2) || (!read.sure && photos >= (fits ? 2 : 3))) return { ok: true, edited: true, unverified: true };
+  return no(`Yazdığın KM fotoğraftakiyle (${fmtKm(read.km)}) uyuşmuyor. Göstergeyi yakından yeniden çek.`);
+}
+
 /* ---------- TMS uyarıları ---------- */
-export type Flag = 'eksik-baslangic' | 'eksik-bitis' | 'acik-slot' | 'is-disi' | 'geri-sayim' | 'sira-disi' | 'duzeltme' | 'not';
+export type Flag = 'eksik-baslangic' | 'eksik-bitis' | 'acik-slot' | 'is-disi' | 'geri-sayim' | 'sira-disi' | 'duzeltme' | 'dogrulanmadi' | 'not';
 export const FLAG_LABEL: Record<Flag, string> = {
   'eksik-baslangic': 'Başlangıç yok', 'eksik-bitis': 'Bitiş yok', 'acik-slot': 'Slot açık',
-  'is-disi': 'İş dışı kullanım', 'geri-sayim': 'KM geriye gitmiş', 'sira-disi': 'Sıra dışı fark', duzeltme: 'Düzeltildi', not: 'Açıklamalı',
+  'is-disi': 'İş dışı kullanım', 'geri-sayim': 'KM geriye gitmiş', 'sira-disi': 'Sıra dışı fark', duzeltme: 'Düzeltildi', dogrulanmadi: 'Fotoğraf doğrulanmadı', not: 'Açıklamalı',
 };
 
 export interface Row extends KmRecord { diff: number | null; gap: number | null; flags: Flag[] }
@@ -150,6 +189,7 @@ export function analyse(all: KmRecord[], today = todayIst()): Row[] {
         if (diff < 0 || diff > RULES.maxDaily || diff < RULES.minDaily || (avg && diff > Math.max(avg * 2, avg + 80))) flags.push('sira-disi');
       }
       if (r.startEdited || r.endEdited) flags.push('duzeltme');
+      if (r.startUnverified || r.endUnverified) flags.push('dogrulanmadi');
       if (r.startNote || r.endNote) flags.push('not');
     }
     return { ...r, diff, gap, flags };

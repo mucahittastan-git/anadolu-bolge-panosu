@@ -31,10 +31,11 @@ function parse(t: Pick<OcrToken, 'text' | 'mean' | 'box'>): Part | null {
 }
 
 /**
+ * @param maxGap prev'e göre kabul edilen en fazla artış
  * @param prev aynı aracın bilinen son KM'si. Yalnızca adaylar arasında seçim yapmaya yarar;
  *             okunan değer değiştirilmez, küçükse de olduğu gibi döner ve kural denetiminde yakalanır.
  */
-export function pickKm(tokens: OcrToken[], prev: number | null): OdoPick | null {
+export function pickKm(tokens: OcrToken[], prev: number | null, maxGap = 1000): OdoPick | null {
   const parts = tokens.map(parse).filter((p) => p != null).sort((a, b) => a.x0 - b.x0);
   // Aynı yazının farklı okumaları ayrı aday olur; kaç okumanın tuttuğu sayılır
   const all = tokens.flatMap((t) => {
@@ -64,7 +65,7 @@ export function pickKm(tokens: OcrToken[], prev: number | null): OdoPick | null 
     score += len >= 5 && len <= 6 ? 3 : len === 4 ? 1 : len === 7 ? 1.5 : -3;
     if (p.label) score += 1.5;
     if (p.decimal) score -= 1.5;
-    if (prev != null) score += km >= prev && km - prev <= 5000 ? 5 : km < prev ? -2 : 0;
+    if (prev != null) score += km >= prev && km - prev <= maxGap ? 5 : km < prev ? -2 : 0;
     return { km, len, score, mean: p.mean, agreed: p.votes === p.reads };
   }).filter((c) => c.len >= 3 && c.km <= MAX_KM).sort((a, b) => b.score - a.score);
   const best = scored[0];

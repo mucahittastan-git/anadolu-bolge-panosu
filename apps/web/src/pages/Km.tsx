@@ -15,7 +15,7 @@ type Period = 'bugun' | 'dun' | '7gun' | 'ay' | 'tumu';
 const PERIODS: { v: Period; label: string }[] = [
   { v: 'bugun', label: 'Bugün' }, { v: 'dun', label: 'Dün' }, { v: '7gun', label: 'Son 7 gün' }, { v: 'ay', label: 'Bu ay' }, { v: 'tumu', label: 'Tümü' },
 ];
-const SEVERE: Flag[] = ['eksik-bitis', 'eksik-baslangic', 'geri-sayim', 'sira-disi'];
+const SEVERE: Flag[] = ['eksik-bitis', 'eksik-baslangic', 'geri-sayim', 'sira-disi', 'dogrulanmadi'];
 const SEG = 'h-8 rounded-md px-3 text-[13px] font-medium whitespace-nowrap max-md:h-10 max-md:flex-1 max-md:px-1';
 const shiftDay = (d: string, n: number) => new Date(new Date(d + 'T12:00:00').getTime() + n * 864e5).toISOString().slice(0, 10);
 
@@ -174,7 +174,7 @@ export function KmPage() {
 
       <DataTable rows={filtered} cols={cols} rowKey={(r) => r.key} initialSort={{ key: 'tarih', dir: -1 }} pageSize={60} empty="Bu filtreyle kayıt yok" card={card} />
 
-      <p className="text-xs text-mute">Kurallar: başlangıç KM, aynı aracın son KM'sinden az olamaz; fazla olabilir, çünkü araçlar taşımacıların kendi aracıdır ve iş dışında da kullanılır. Bitiş KM başlangıçtan az olamaz; 5 km altı, 400 km üstü ya da kişinin ortalamasının iki katından fazlası açıklama ister. Fotoğraf zorunludur; KM fotoğraftan okunur, okunan değer değiştirilirse KM ikinci kez yazılır ve kayıt "Düzeltildi" olarak işaretlenir. 1-15 Aralık kayıtları gösterim için üretilmiş örnek veridir.</p>
+      <p className="text-xs text-mute">Kurallar: başlangıç KM, aynı aracın son KM'sinden az olamaz; fazla olabilir, çünkü araçlar taşımacıların kendi aracıdır ve iş dışında da kullanılır. Son kayıttan bu yana gün başına 1.000 km'yi aşan ya da son KM'den az olan fotoğraf "bu araca ait değil" diye reddedilir. Bitiş KM başlangıçtan az, bir slot 1.000 km'den fazla olamaz; 5 km altı, 400 km üstü ya da kişinin ortalamasının iki katından fazlası açıklama ister. Fotoğraf zorunludur; KM fotoğraftan okunur, net okumada yalnızca tek hane düzeltilebilir ("Düzeltildi"), iki fotoğrafta da net okunamayan KM "Fotoğraf doğrulanmadı" olarak işaretlenir. 1-15 Aralık kayıtları gösterim için üretilmiş örnek veridir.</p>
 
       <PhotoModal sel={photo} name={photo ? people.byWho.get(photo.row.who)?.fullName ?? photo.row.who : ''} onClose={() => setPhoto(null)} />
     </div>

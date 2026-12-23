@@ -64,8 +64,8 @@ async function toImageData(src: string, max = 2560): Promise<ImageData> {
 const readTokens = async (src: string) => { const img = await toImageData(src); return post(await engine(), { img }); };
 
 /** Fotoğraftaki KM; sayaç bulunamazsa null. 45 saniyede bitmezse hata verir, kurye elle yazar. */
-export async function readOdometer(src: string, prev: number | null): Promise<OdoPick | null> {
+export async function readOdometer(src: string, prev: number | null, maxGap?: number): Promise<OdoPick | null> {
   let t: ReturnType<typeof setTimeout> | undefined;
   const timeout = new Promise<never>((_, no) => { t = setTimeout(() => { drop('Zaman aşımı'); no(new Error('Zaman aşımı')); }, 45_000); });
-  try { return pickKm(await Promise.race([readTokens(src), timeout]), prev); } finally { clearTimeout(t); }
+  try { return pickKm(await Promise.race([readTokens(src), timeout]), prev, maxGap); } finally { clearTimeout(t); }
 }
