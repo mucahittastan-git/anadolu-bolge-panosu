@@ -2,6 +2,10 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import { useKmStore } from './km';
 
+/** Uygulamanın adı. Değişirse public/kurye-manifest.json içindeki name ve short_name de değişmeli. */
+export const APP_NAME = 'Kontak';
+const THEME = '#0b5c63';
+
 const BASE = import.meta.env.BASE_URL;
 const standalone = window.matchMedia?.('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true;
 
@@ -29,8 +33,8 @@ export function useInstallPrompt() {
 
 const HEAD: [string, Record<string, string>][] = [
   ['link', { rel: 'manifest', href: `${BASE}kurye-manifest.json` }],
-  ['link', { rel: 'apple-touch-icon', href: `${BASE}km-icon-180.png` }],
-  ['meta', { name: 'apple-mobile-web-app-title', content: 'KM Girişi' }],
+  ['link', { rel: 'apple-touch-icon', href: `${BASE}kurye-icon-180.png` }],
+  ['meta', { name: 'apple-mobile-web-app-title', content: APP_NAME }],
   ['meta', { name: 'apple-mobile-web-app-capable', content: 'yes' }],
   ['meta', { name: 'apple-mobile-web-app-status-bar-style', content: 'black-translucent' }],
 ];
@@ -47,7 +51,14 @@ export function useKuryeInstallable(ready: boolean) {
       document.head.append(el);
       return el;
     });
-    return () => els.forEach((el) => el.remove());
+    // Tarayıcı şeridi ve sekme simgesi de uygulamanınki olsun; çıkınca panonunkiler geri gelir
+    const swap = [['meta[name=theme-color]', 'content', THEME], ['link[rel=icon]', 'href', `${BASE}kurye-icon-192.png`]].map(([sel, attr, value]) => {
+      const el = document.querySelector(sel!);
+      const old = el?.getAttribute(attr!) ?? '';
+      el?.setAttribute(attr!, value!);
+      return () => el?.setAttribute(attr!, old);
+    });
+    return () => { els.forEach((el) => el.remove()); swap.forEach((undo) => undo()); };
   }, []);
   useEffect(() => {
     if (ready && import.meta.env.PROD && 'serviceWorker' in navigator) void registerWorker();
@@ -68,7 +79,7 @@ async function registerWorker() {
     await workerReady();
     await document.fonts.ready;
     const worker = reg.active ?? reg.waiting ?? reg.installing;
-    const urls = performance.getEntriesByType('resource').map((r) => r.name);
+    const urls = [new URL(`${BASE}kurye-icon-192.png`, location.href).href, ...performance.getEntriesByType('resource').map((r) => r.name)];
     worker?.postMessage({ type: 'cache', urls });
   } catch { /* çevrimdışı açılış olmadan da çalışır */ }
 }
