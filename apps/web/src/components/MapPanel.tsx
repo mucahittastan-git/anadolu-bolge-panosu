@@ -158,7 +158,7 @@ export function DistrictPanel({ districtId, models, shift, focus, onFocus, onGo,
             ); })}{!t.length && <li className="text-xs text-mute">Ekip yok</li>}</ul></div>
         ); })}</div>
       </Section>
-      <Section title={uzak.length ? `Diğer mahalleler (${yakin.length})` : 'Mahalleler'}><NbList list={yakin} onGo={onGo} onHover={onHover} /></Section>
+      <Section title={uzak.length ? `Gidilen mahalleler (${yakin.length})` : 'Mahalleler'}><NbList list={yakin} onGo={onGo} onHover={onHover} /></Section>
     </>
   );
 }

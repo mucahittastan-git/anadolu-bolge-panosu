@@ -1,23 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import net from '../data/net_sinirlar.json';
-import { isUzak, UZAK_BOLGELER } from './uzakBolgeler';
+import { GIDILEN_MAHALLELER, isUzak } from './uzakBolgeler';
 
 describe('uzak bölgeler', () => {
-  const known = new Set((net as unknown as { mahalle: GeoJSON.FeatureCollection }).mahalle.features.map((f) => `${f.properties!.ilce}|${f.properties!.mahalle}`));
-  it('her ad haritadaki bir mahalleyle birebir eşleşir ve yinelenmez', () => {
-    for (const [d, names] of Object.entries(UZAK_BOLGELER)) {
-      expect(names.filter((n) => !known.has(`${d}|${n}`))).toEqual([]);
-      expect(new Set(names).size).toBe(names.length);
-    }
+  const all = (net as unknown as { mahalle: GeoJSON.FeatureCollection }).mahalle.features.map((f) => ({ districtName: String(f.properties!.ilce), name: String(f.properties!.mahalle) }));
+  it('gidilen her ad haritadaki bir mahalleyle birebir eşleşir', () => {
+    for (const [d, names] of Object.entries(GIDILEN_MAHALLELER)) expect(names.filter((n) => !all.some((x) => x.districtName === d && x.name === n))).toEqual([]);
   });
-  it('dağıtım yapılan mahalleler uzak sayılmaz', () => {
-    for (const name of ['Göksu', 'Göztepe', 'Kavacık', 'Kanlıca', 'Çubuklu', 'Çiğdem', 'Rüzgarlıbahçe', 'Soğuksu', 'İncirköy', 'Paşabahçe', 'Anadolu Hisarı']) {
-      expect(known.has(`Beykoz|${name}`)).toBe(true);
-      expect(isUzak({ districtName: 'Beykoz', name })).toBe(false);
-    }
+  it('Beykoz: gidilen 11 dışındaki 34 mahalle uzaktır', () => {
+    const uzak = all.filter((n) => n.districtName === 'Beykoz' && isUzak(n)).map((n) => n.name);
+    expect(uzak).toHaveLength(34);
+    expect(uzak).toEqual(expect.arrayContaining(['Yeni Mahalle', 'Poyrazköy', 'Alibahadır', 'Merkez', 'Riva']));
   });
-  it('başka ilçedeki aynı adlı mahalleyi etkilemez', () => {
-    expect(isUzak({ districtName: 'Beykoz', name: 'Fatih' })).toBe(true);
-    expect(isUzak({ districtName: 'Pendik', name: 'Fatih' })).toBe(false);
-  });
+  it('diğer ilçelerde uzak bölge yoktur', () => expect(all.filter((n) => n.districtName !== 'Beykoz' && isUzak(n))).toEqual([]));
 });
