@@ -1,19 +1,26 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import clsx from 'clsx';
-import { AlertTriangle, Camera, Check, ChevronRight, Clock, Gauge, History, LogOut, Play, Search, Square, X } from 'lucide-react';
+import { AlertTriangle, Camera, Check, Clock, Gauge, LoaderCircle, LogOut, Pencil, Play, ScanLine, Square, SquarePlus, X } from 'lucide-react';
 import { SHIFT_LABEL } from '@tms/shared';
 import { useKmPeople, type KmPerson } from '../api/km';
 import {
-  allRecords, analyse, checkEnd, checkStart, compressImage, fmtDate, fmtKm, fmtTime, lastEnd, savePhoto, todayIst, useKmStore,
+  checkEnd, checkStart, compressImage, fmtDate, fmtKm, fmtTime, lastKm, plateKey, savePhoto, todayIst, useKmStore,
   type Check as KmCheck, type KmRecord, type Phase,
 } from '../lib/km';
-import { Avatar, Loading } from '../components/ui';
+import type { OdoPick } from '../lib/odoPick';
+import { IS_IOS, KURYE_APP, useInstallPrompt, useKmResume, useKuryeInstallable, workerReady } from '../lib/kuryeApp';
+import { Avatar, Loading, Modal } from '../components/ui';
 
+/** OCR yalnızca bu ekranda, ayrı parça olarak yüklenir */
+const loadOdo = () => import('../lib/odo');
 const WHO_KEY = 'tms.kurye.kim';
 
-/** Taşımacının telefonda kullandığı ekran (mobil prototip) */
+/** Taşımacının telefonda kullandığı tek ekran: yalnızca kendi KM girişi. KM listesi ve diğer taşımacılar burada görünmez. */
 export function CourierApp() {
   const people = useKmPeople();
+  useKuryeInstallable(!!people);
+  useKmResume();
+  useEffect(() => { document.title = 'KM Girişi'; void workerReady().then(loadOdo).then((o) => o.warmUpOdo()).catch(() => {}); }, []);
   const [who, setWho] = useState<string | null>(() => localStorage.getItem(WHO_KEY));
   const choose = (w: string | null) => { if (w) localStorage.setItem(WHO_KEY, w); else localStorage.removeItem(WHO_KEY); setWho(w); };
   const person = who ? people?.byWho.get(who) : undefined;
@@ -39,50 +46,73 @@ export function CourierApp() {
           )}
         </header>
         <main className="flex-1 px-4 py-4">
-          {!people ? <Loading /> : person ? <Home person={person} /> : <Pick people={people.list} onPick={choose} />}
+          {!people ? <Loading /> : person ? <Home person={person} /> : <Login people={people.list} onPick={choose} />}
+          {!KURYE_APP && <InstallCard />}
         </main>
       </div>
     </div>
   );
 }
 
-function Pick({ people, onPick }: { people: KmPerson[]; onPick: (who: string) => void }) {
+/** Taşımacı plakasını yazarak girer; başka taşımacıların adı ya da plakası gösterilmez */
+function Login({ people, onPick }: { people: KmPerson[]; onPick: (who: string) => void }) {
   const [q, setQ] = useState('');
-  const list = people.filter((p) => !q || p.fullName.toLocaleLowerCase('tr-TR').includes(q.toLocaleLowerCase('tr-TR')) || p.plate.replace(/\s/g, '').toLowerCase().includes(q.replace(/\s/g, '').toLowerCase()));
+  const [error, setError] = useState(false);
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const p = people.find((x) => plateKey(x.plate) !== '' && plateKey(x.plate) === plateKey(q));
+    if (p) onPick(p.who); else setError(true);
+  };
   return (
-    <div>
+    <form onSubmit={submit} className="rounded-2xl border border-line bg-white p-4">
       <h1 className="text-lg font-semibold">Giriş</h1>
-      <p className="mb-3 text-sm text-mute">Gerçek uygulamada kurye kendi hesabıyla girer. Prototipte listeden seç.</p>
-      <label className="relative block">
-        <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-mute" />
-        <input className="input h-11 w-full pl-9 text-base" placeholder="Ad veya plaka ara" value={q} onChange={(e) => setQ(e.target.value)} />
-      </label>
-      <ul className="mt-3 divide-y divide-line overflow-hidden rounded-2xl border border-line bg-white">
-        {list.map((p) => (
-          <li key={p.who}>
-            <button onClick={() => onPick(p.who)} className="flex w-full items-center gap-3 px-3 py-2.5 text-left active:bg-plum-50">
-              <Avatar name={p.fullName} color={p.color} size={34} />
-              <span className="min-w-0 flex-1"><span className="block truncate font-medium">{p.fullName}</span><span className="block text-xs text-mute">{p.plate || '—'} · {p.shift ? SHIFT_LABEL[p.shift] : ''} · {p.region.replace(/ Bölgesi$/, '')}</span></span>
-              <ChevronRight size={18} className="text-mute" />
-            </button>
-          </li>
-        ))}
-      </ul>
+      <p className="mb-3 text-sm text-mute">Aracının plakasını yaz.</p>
+      <input className="input h-14 w-full text-center font-display text-2xl tracking-wider" aria-label="Plaka" placeholder="34 ABC 123" autoComplete="off" autoCapitalize="characters" spellCheck={false}
+        value={q} onChange={(e) => { setQ(e.target.value.trimStart().toUpperCase().replace(/İ/g, 'I')); setError(false); }} />
+      {error && <Msg tone="error">Bu plaka kayıtlı değil. Kontrol et, doğruysa sorumluna haber ver.</Msg>}
+      <button disabled={!q.trim()} className="mt-3 flex h-14 w-full items-center justify-center rounded-2xl bg-brand text-base font-semibold text-white active:bg-brand-600 disabled:bg-[#c9c3d1]">Devam et</button>
+    </form>
+  );
+}
+
+/** Ana ekrana ekleme düğmesi ve adımları */
+function InstallCard() {
+  const prompt = useInstallPrompt();
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="flex items-center gap-3 rounded-xl border border-line bg-white p-3 mt-4">
+      <img src={`${import.meta.env.BASE_URL}km-icon-192.png`} alt="" className="size-11 shrink-0" />
+      <div className="min-w-0 flex-1 text-sm"><b className="block font-semibold">Uygulama gibi kullan</b><span className="text-xs text-mute">Ana ekrandan tam ekran açılır.</span></div>
+      <button className="btn-primary h-11" onClick={() => (prompt ? prompt() : setOpen(true))}><SquarePlus size={16} />Ekle</button>
+      <Modal open={open} onClose={() => setOpen(false)} title="Ana ekrana ekle">
+        <ol className="list-decimal space-y-2 pl-5 text-sm">
+          {IS_IOS ? <>
+            <li>Tarayıcının <b>Paylaş</b> düğmesine dokun (kare içinde yukarı ok).</li>
+            <li>Listeyi kaydırıp <b>Ana Ekrana Ekle</b> satırını seç.</li>
+            <li><b>Web uygulaması olarak aç</b> seçeneği görünüyorsa açık bırak, <b>Ekle</b>ye dokun.</li>
+          </> : <>
+            <li>Bu sayfayı <b>Chrome</b> ile aç ve sağ üstteki <b>üç nokta</b> menüsüne dokun.</li>
+            <li><b>Ana ekrana ekle</b> ya da <b>Uygulamayı yükle</b> satırını seç.</li>
+            <li><b>Yükle</b> düğmesiyle onayla.</li>
+          </>}
+        </ol>
+      </Modal>
     </div>
   );
 }
 
 function Home({ person }: { person: KmPerson }) {
   const app = useKmStore((s) => s.records);
-  const all = useMemo(() => allRecords(app), [app]);
+  // Yalnızca gerçekten girilen KM'ler; gösterim için üretilmiş örnek geçmiş kurallara karışmaz
+  const all = useMemo(() => Object.values(app).filter((r) => r.source === 'uygulama'), [app]);
+  const [fixing, setFixing] = useState<Phase | null>(null);
   const today = todayIst();
   const yesterday = new Date(new Date(today + 'T12:00:00').getTime() - 864e5).toISOString().slice(0, 10);
   /** Akşam ekibinin gece yarısını geçen slotu: dünkü açık slot bugün de kapatılabilir */
-  const openYesterday = person.shift === 'aksam' ? all.find((r) => r.who === person.who && r.date === yesterday && r.startKm != null && r.endKm == null && r.source === 'uygulama') : undefined;
+  const openYesterday = person.shift === 'aksam' ? all.find((r) => r.who === person.who && r.date === yesterday && r.startKm != null && r.endKm == null) : undefined;
   const todayRec = all.find((r) => r.who === person.who && r.date === today);
   const rec = todayRec?.startKm != null ? todayRec : openYesterday ?? todayRec;
-  const mine = useMemo(() => analyse(all).filter((r) => r.who === person.who && r.key !== rec?.key && r.date <= today).slice(-7).reverse(), [all, person.who, today, rec?.key]);
-  const prev = lastEnd(all, person.who, person.plate, today);
+  const prev = lastKm(all, person.who, person.plate, rec?.date ?? today);
   const state = !rec?.startKm ? 'bekliyor' : rec.endKm == null ? 'acik' : 'bitti';
 
   return (
@@ -96,30 +126,32 @@ function Home({ person }: { person: KmPerson }) {
           </span>
         </div>
 
-        {state === 'bekliyor' && <KmForm phase="start" person={person} all={all} rec={rec} prevEnd={prev?.endKm ?? null} prevDate={prev?.date} />}
-        {state === 'acik' && <>
-          <Summary rec={rec!} />
-          <KmForm phase="end" person={person} all={all} rec={rec} prevEnd={null} />
+        {fixing ? <>
+          <div className="mt-3 flex items-center rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900">
+            <span className="mr-auto">{fixing === 'start' ? 'Başlangıç' : 'Bitiş'} KM düzeltiliyor. Yeniden fotoğraf çek.</span>
+            <button className="min-h-11 px-2 font-semibold underline" onClick={() => setFixing(null)}>Vazgeç</button>
+          </div>
+          <KmForm key={`fix-${fixing}`} phase={fixing} fix person={person} all={all} rec={rec} prev={prev} onDone={() => setFixing(null)} />
+        </> : <>
+          {state === 'bekliyor' && <KmForm key="start" phase="start" person={person} all={all} rec={rec} prev={prev} />}
+          {state === 'acik' && <>
+            <Summary rec={rec!} />
+            <FixButton onClick={() => setFixing('start')}>Başlangıç KM yanlış, düzelt</FixButton>
+            <KmForm key="end" phase="end" person={person} all={all} rec={rec} />
+          </>}
+          {state === 'bitti' && <>
+            <Done rec={rec!} />
+            <FixButton onClick={() => setFixing('end')}>Bitiş KM yanlış, düzelt</FixButton>
+          </>}
         </>}
-        {state === 'bitti' && <Done rec={rec!} />}
-      </section>
-
-      <section>
-        <h2 className="mb-2 flex items-center gap-1.5 text-sm font-semibold text-mute"><History size={15} />Son günler</h2>
-        <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-white text-sm">
-          {mine.map((r) => (
-            <li key={r.key} className="flex items-center gap-2 px-3 py-2">
-              <span className="w-24 text-mute">{fmtDate(r.date)}</span>
-              {r.izin ? <span className="text-mute">İzinli</span> : r.startKm == null && r.endKm == null ? <span className="text-mute">Kayıt yok</span> : <span className="tabular-nums">{fmtKm(r.startKm)} → {fmtKm(r.endKm)}</span>}
-              <span className="ml-auto font-semibold tabular-nums">{r.diff != null ? `${fmtKm(r.diff)} km` : ''}</span>
-            </li>
-          ))}
-          {mine.length === 0 && <li className="px-3 py-3 text-mute">Kayıt yok</li>}
-        </ul>
       </section>
     </div>
   );
 }
+
+const FixButton = ({ onClick, children }: { onClick: () => void; children: React.ReactNode }) => (
+  <button onClick={onClick} className="mt-2 flex min-h-11 w-full items-center justify-center gap-1.5 text-sm font-medium text-plum"><Pencil size={14} />{children}</button>
+);
 
 function Summary({ rec }: { rec: KmRecord }) {
   const [now, setNow] = useState(Date.now());
@@ -148,8 +180,10 @@ function Done({ rec }: { rec: KmRecord }) {
   );
 }
 
-function KmForm({ phase, person, all, rec, prevEnd, prevDate }: {
-  phase: Phase; person: KmPerson; all: KmRecord[]; rec?: KmRecord; prevEnd: number | null; prevDate?: string;
+type Ocr = 'okunuyor' | 'okunamadi' | OdoPick | null;
+
+function KmForm({ phase, person, all, rec, prev, fix, onDone }: {
+  phase: Phase; person: KmPerson; all: KmRecord[]; rec?: KmRecord; prev?: { km: number; date: string }; fix?: boolean; onDone?: () => void;
 }) {
   const upsert = useKmStore((s) => s.upsert);
   const today = todayIst();
@@ -158,26 +192,45 @@ function KmForm({ phase, person, all, rec, prevEnd, prevDate }: {
   const [note, setNote] = useState('');
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [ocr, setOcr] = useState<Ocr>(null);
+  const shot = useRef(0);
+  const typed = useRef(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const km = raw ? Number(raw) : null;
+  const read = ocr && typeof ocr === 'object' ? ocr : null;
+  const edited = !!read && km !== read.km;
   const check: KmCheck | null = km == null ? null : phase === 'start'
-    ? checkStart(all, person.who, person.plate, today, km)
+    ? checkStart(all, person.who, person.plate, rec?.date ?? today, km)
     : checkEnd(all, rec!, km);
-  const missing = !photo ? 'Kilometre göstergesinin fotoğrafını çek.' : km == null ? `${phase === 'start' ? 'Başlangıç' : 'Bitiş'} KM'ni yaz.` : check && !check.ok ? check.error : check?.needNote && note.trim().length < 5 ? 'Açıklama yaz (en az 5 harf).' : null;
-  const label = phase === 'start' ? 'Slot başlat' : 'Slot bitir';
+  const missing = !photo ? 'Kilometre göstergesinin fotoğrafını çek.' : ocr === 'okunuyor' && km == null ? 'Fotoğraf okunuyor…' : km == null ? `${phase === 'start' ? 'Başlangıç' : 'Bitiş'} KM'ni yaz.` : check && !check.ok ? check.error : check?.needNote && note.trim().length < 5 ? 'Açıklama yaz (en az 5 harf).' : null;
+  const label = fix ? 'KM’yi düzelt' : phase === 'start' ? 'Slot başlat' : 'Slot bitir';
 
-  const onFile = async (f?: File) => { if (!f) return; setBusy(true); try { setPhoto(await compressImage(f)); } finally { setBusy(false); } };
+  const onFile = async (f?: File) => {
+    if (!f) return;
+    const n = ++shot.current;   // yeni fotoğraf çekilirse eski okumanın sonucu kullanılmaz
+    const url = URL.createObjectURL(f);
+    setBusy(true); setRaw(''); setNote(''); typed.current = false;
+    try {
+      setPhoto(await compressImage(f));
+      setOcr('okunuyor');
+      const r = await loadOdo().then((o) => o.readOdometer(url, phase === 'start' ? prev?.km ?? null : rec?.startKm ?? null)).catch(() => null);
+      if (n !== shot.current) return;
+      setOcr(r ?? 'okunamadi');
+      if (r && !typed.current) setRaw(String(r.km));
+    } catch { setPhoto(null); } finally { URL.revokeObjectURL(url); setBusy(false); }
+  };
 
   const commit = async () => {
-    const key = `${person.who}|${today}`;
+    const key = rec?.key ?? `${person.who}|${today}`;
     const photoKey = `${key}|${phase}`;
     await savePhoto(photoKey, photo!);
     const now = new Date().toISOString();
     const base: KmRecord = rec ?? { key, who: person.who, date: today, plate: person.plate, startKm: null, endKm: null, source: 'uygulama' };
     upsert(phase === 'start'
-      ? { ...base, source: 'uygulama', izin: false, startKm: km, startAt: now, startPhoto: photoKey, startNote: note.trim() || undefined }
-      : { ...base, source: 'uygulama', endKm: km, endAt: now, endPhoto: photoKey, endNote: note.trim() || undefined });
+      ? { ...base, source: 'uygulama', izin: false, startKm: km, startAt: (fix && base.startAt) || now, startPhoto: photoKey, startNote: note.trim() || undefined, startEdited: edited || fix }
+      : { ...base, source: 'uygulama', endKm: km, endAt: (fix && base.endAt) || now, endPhoto: photoKey, endNote: note.trim() || undefined, endEdited: edited || fix });
     setConfirm(false);
+    onDone?.();
   };
 
   return (
@@ -185,17 +238,17 @@ function KmForm({ phase, person, all, rec, prevEnd, prevDate }: {
       <ol className="space-y-3">
         <li>
           <div className="mb-1.5 flex items-center gap-2 text-sm font-medium"><Step n={1} done={!!photo} />Kilometre fotoğrafı</div>
-          <input ref={fileRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => void onFile(e.target.files?.[0])} />
+          <input ref={fileRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => { void onFile(e.target.files?.[0]); e.target.value = ''; }} />
           {photo ? (
             <div className="relative overflow-hidden rounded-xl border border-line">
-              <img src={photo} alt="Kilometre fotoğrafı" className="max-h-56 w-full object-cover" />
+              <img src={photo} alt="Kilometre fotoğrafı" className="max-h-72 w-full bg-ink object-contain" />
               <button onClick={() => fileRef.current?.click()} className="absolute bottom-2 right-2 rounded-full bg-black/60 px-3 py-1.5 text-xs font-medium text-white">Yeniden çek</button>
             </div>
           ) : (
             <button onClick={() => fileRef.current?.click()} disabled={busy}
               className="grid w-full place-items-center gap-1 rounded-xl border-2 border-dashed border-brand/40 bg-brand-50 py-6 text-brand active:bg-brand-50/60">
               <Camera size={28} /><span className="text-sm font-semibold">{busy ? 'Hazırlanıyor…' : 'Göstergenin fotoğrafını çek'}</span>
-              <span className="text-[11px] text-mute">KM rakamları net okunmalı</span>
+              <span className="text-[11px] text-mute">KM fotoğraftan otomatik okunur, yakından ve net çek</span>
             </button>
           )}
         </li>
@@ -205,15 +258,17 @@ function KmForm({ phase, person, all, rec, prevEnd, prevDate }: {
             <Gauge size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-mute" />
             <input inputMode="numeric" pattern="[0-9]*" autoComplete="off" placeholder="örn. 245465"
               className={clsx('input h-14 w-full pl-10 font-display text-2xl tabular-nums tracking-wider', check && !check.ok && 'border-red-400 focus:border-red-500')}
-              value={raw} onChange={(e) => setRaw(e.target.value.replace(/\D/g, '').slice(0, 7))} />
+              value={raw} onChange={(e) => { typed.current = true; setRaw(e.target.value.replace(/\D/g, '').slice(0, 7)); }} />
             <span className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-mute">km</span>
           </div>
+          {photo && <OcrStatus ocr={ocr} edited={edited} />}
           <div className="mt-1 text-xs text-mute">
             {phase === 'start'
-              ? prevEnd != null ? <>Son bitiş KM'n: <b className="text-ink">{fmtKm(prevEnd)}</b> ({prevDate && fmtDate(prevDate)})</> : 'Önceki kayıt yok.'
+              ? prev ? <>Aracın son KM'si: <b className="text-ink">{fmtKm(prev.km)}</b> ({fmtDate(prev.date)})</> : 'Bu araç için ilk kayıt.'
               : <>Başlangıç: <b className="text-ink">{fmtKm(rec?.startKm)}</b>{km != null && rec?.startKm != null && km > rec.startKm && <> · Bugün: <b className="text-ink">{fmtKm(km - rec.startKm)} km</b></>}</>}
           </div>
           {check?.error && <Msg tone="error">{check.error}</Msg>}
+          {check?.info && <p className="mt-1 text-xs text-mute">{check.info}</p>}
           {check?.warn && <Msg tone="warn">{check.warn}</Msg>}
         </li>
         {check?.needNote && (
@@ -228,28 +283,41 @@ function KmForm({ phase, person, all, rec, prevEnd, prevDate }: {
         {phase === 'start' ? <Play size={18} /> : <Square size={16} />}{label}
       </button>
       {missing && <p className="text-center text-xs text-mute">{missing}</p>}
-      {confirm && <ConfirmSheet km={km!} photo={photo!} label={label} onCancel={() => setConfirm(false)} onOk={commit} />}
+      {confirm && <ConfirmSheet retype={!read?.sure || edited} km={km!} photo={photo!} label={label} onCancel={() => setConfirm(false)} onOk={commit} />}
     </div>
   );
 }
 
-/** KM'nin ikinci kez yazılması: yanlış tuşlamayı yakalar */
-function ConfirmSheet({ km, photo, label, onCancel, onOk }: { km: number; photo: string; label: string; onCancel: () => void; onOk: () => Promise<void> }) {
+function OcrStatus({ ocr, edited }: { ocr: Ocr; edited: boolean }) {
+  if (!ocr) return null;
+  if (ocr === 'okunuyor') return <p role="status" className="mt-1.5 flex items-center gap-1.5 text-xs font-medium text-plum"><LoaderCircle size={14} className="animate-spin" />Fotoğraftaki KM okunuyor… İlk kullanımda biraz sürebilir.</p>;
+  if (ocr === 'okunamadi') return <Msg tone="warn">KM fotoğraftan okunamadı. Elle yaz ya da daha yakından yeniden çek.</Msg>;
+  if (edited) return <p className="mt-1.5 flex items-center gap-1.5 text-xs font-medium text-amber-800"><Pencil size={14} />Fotoğraftan okunan: {fmtKm(ocr.km)}. Elle değiştirdin.</p>;
+  if (!ocr.sure) return <Msg tone="warn">Fotoğraftan okundu ama net değil. Rakamları tek tek kontrol et.</Msg>;
+  return <p role="status" className="mt-1.5 flex items-center gap-1.5 text-xs font-medium text-green-700"><ScanLine size={14} />Fotoğraftan okundu. Yanlışsa düzelt.</p>;
+}
+
+/** Son onay. KM fotoğraftan net okunmadıysa ya da elle değiştirildiyse ikinci kez yazdırılır: yanlış tuşlamayı yakalar */
+function ConfirmSheet({ retype, km, photo, label, onCancel, onOk }: { retype: boolean; km: number; photo: string; label: string; onCancel: () => void; onOk: () => Promise<void> }) {
   const [again, setAgain] = useState('');
   const [busy, setBusy] = useState(false);
-  const match = Number(again) === km;
+  const match = !retype || Number(again) === km;
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40" role="dialog" aria-modal aria-label="KM onayı">
       <div className="w-full max-w-[430px] rounded-t-3xl bg-white p-4 pb-[max(16px,env(safe-area-inset-bottom))]">
         <div className="mb-3 flex items-center"><h3 className="mr-auto text-lg font-semibold">KM'ni onayla</h3><button onClick={onCancel} className="rounded-full p-1.5 hover:bg-plum-50" aria-label="Vazgeç"><X size={18} /></button></div>
-        <img src={photo} alt="" className="mb-3 max-h-40 w-full rounded-xl object-cover" />
+        <img src={photo} alt="" className="mb-3 max-h-[42dvh] w-full rounded-xl bg-ink object-contain" />
+        {retype ? <>
         <p className="text-sm text-mute">Fotoğraftaki rakamlara bakarak KM'ni bir kez daha yaz.</p>
         <input autoFocus inputMode="numeric" pattern="[0-9]*" className={clsx('input mt-2 h-14 w-full text-center font-display text-2xl tabular-nums tracking-wider', again && !match && 'border-red-400')}
           value={again} onChange={(e) => setAgain(e.target.value.replace(/\D/g, '').slice(0, 7))} placeholder="KM'yi tekrar yaz" />
         {again.length >= String(km).length && !match && <Msg tone="error">İki giriş aynı değil. Fotoğrafa bakıp kontrol et.</Msg>}
+        </> : (
+          <div className="text-center"><p className="text-sm text-mute">Fotoğraftaki KM bu mu?</p><div className="font-display text-4xl font-semibold tabular-nums">{fmtKm(km)}</div></div>
+        )}
         <button disabled={!match || busy} onClick={async () => { setBusy(true); try { await onOk(); } finally { setBusy(false); } }}
           className="mt-3 flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-brand text-base font-semibold text-white disabled:bg-[#c9c3d1]">
-          <Check size={18} />{fmtKm(km)} km ile {label.toLocaleLowerCase('tr-TR')}
+          <Check size={18} />{retype ? `${fmtKm(km)} km` : 'Evet'}, {label.toLocaleLowerCase('tr-TR')}
         </button>
       </div>
     </div>

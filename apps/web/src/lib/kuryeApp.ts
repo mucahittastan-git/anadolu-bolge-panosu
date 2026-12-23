@@ -1,15 +1,15 @@
-/** "KM takibi"nin telefona uygulama olarak eklenmesi. Sitenin diğer sayfaları uygulamaya dahil değildir. */
+/** Taşımacının KM giriş ekranının telefona uygulama olarak eklenmesi. Sitenin diğer sayfaları uygulamaya dahil değildir. */
 import { useEffect, useSyncExternalStore } from 'react';
 import { useKmStore } from './km';
 
 const BASE = import.meta.env.BASE_URL;
 const standalone = window.matchMedia?.('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true;
 
-/** Sayfa ana ekrandaki KM takibi simgesinden mi açıldı? */
-export const KM_APP = standalone && window.location.pathname.replace(/\/$/, '') === `${BASE}km`;
+/** Sayfa ana ekrandaki simgeden mi açıldı? */
+export const KURYE_APP = standalone && window.location.pathname.replace(/\/$/, '') === `${BASE}kurye`;
 
 // Çentikli ekranda üst şeridin durum çubuğunun altına uzanması için; diğer sayfaları etkilemez
-if (KM_APP) document.querySelector('meta[name=viewport]')?.setAttribute('content', 'width=device-width, initial-scale=1, viewport-fit=cover');
+if (KURYE_APP) document.querySelector('meta[name=viewport]')?.setAttribute('content', 'width=device-width, initial-scale=1, viewport-fit=cover');
 
 export const IS_IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
@@ -28,18 +28,18 @@ export function useInstallPrompt() {
 }
 
 const HEAD: [string, Record<string, string>][] = [
-  ['link', { rel: 'manifest', href: `${BASE}km-manifest.json` }],
+  ['link', { rel: 'manifest', href: `${BASE}kurye-manifest.json` }],
   ['link', { rel: 'apple-touch-icon', href: `${BASE}km-icon-180.png` }],
-  ['meta', { name: 'apple-mobile-web-app-title', content: 'KM Takibi' }],
+  ['meta', { name: 'apple-mobile-web-app-title', content: 'KM Girişi' }],
   ['meta', { name: 'apple-mobile-web-app-capable', content: 'yes' }],
   ['meta', { name: 'apple-mobile-web-app-status-bar-style', content: 'black-translucent' }],
 ];
 
 /**
- * Yükleme bilgilerini yalnızca KM takibi açıkken sayfaya ekler, çıkınca kaldırır.
+ * Yükleme bilgilerini yalnızca kurye ekranı açıkken sayfaya ekler, çıkınca kaldırır.
  * Servis çalışanı veri geldikten sonra (ready) başlar; indirilen dosyaların tamamı çevrimdışı için saklansın.
  */
-export function useKmInstallable(ready: boolean) {
+export function useKuryeInstallable(ready: boolean) {
   useEffect(() => {
     const els = HEAD.map(([tag, attrs]) => {
       const el = document.createElement(tag);
@@ -54,14 +54,24 @@ export function useKmInstallable(ready: boolean) {
   }, [ready]);
 }
 
+/** Servis çalışanı sayfayı devralana kadar (en çok 4 sn) bekler: OCR modelleri onun üzerinden inerse çevrimdışı da kalır */
+export function workerReady(): Promise<void> {
+  const sw = navigator.serviceWorker;
+  if (!import.meta.env.PROD || !sw || sw.controller) return Promise.resolve();
+  return new Promise((ok) => { sw.addEventListener('controllerchange', () => ok(), { once: true }); setTimeout(ok, 4000); });
+}
+
 async function registerWorker() {
   try {
-    const reg = await navigator.serviceWorker.register(`${BASE}km-sw.js`, { scope: `${BASE}km` });
+    const reg = await navigator.serviceWorker.register(`${BASE}kurye-sw.js`, { scope: `${BASE}kurye` });
     const worker = reg.active ?? reg.waiting ?? reg.installing;
     const urls = performance.getEntriesByType('resource').map((r) => r.name);
     worker?.postMessage({ type: 'cache', urls });
   } catch { /* çevrimdışı açılış olmadan da çalışır */ }
 }
+
+// Uygulama ilk sürümde /km sayfasını açıyordu; o sürümden kalan servis çalışanı kaldırılır
+void navigator.serviceWorker?.getRegistrations().then((rs) => rs.forEach((r) => { if (r.scope.endsWith(`${BASE}km`)) void r.unregister(); })).catch(() => {});
 
 /** Uygulama arka plandan dönünce kayıtları ve "bugün"ü tazeler */
 export function useKmResume() {

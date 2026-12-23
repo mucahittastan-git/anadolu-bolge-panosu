@@ -1,12 +1,12 @@
-/* KM takibi uygulamasının servis çalışanı: yalnızca /km kapsamında çalışır, internet yokken son görülen sürümü açar. */
-const CACHE = 'km-v1';
+/* Taşımacı KM giriş uygulamasının servis çalışanı: yalnızca /kurye kapsamında çalışır, internet yokken son görülen sürümü açar. */
+const CACHE = 'kurye-v1';
 const MAX_ENTRIES = 60;
 const BASE = new URL('./', self.location.href);
-const PAGE = new URL('km', BASE).href;
+const PAGE = new URL('kurye', BASE).href;
 
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => e.waitUntil((async () => {
-  for (const k of await caches.keys()) if (k.startsWith('km-') && k !== CACHE) await caches.delete(k);
+  for (const k of await caches.keys()) if (/^(km|kurye)-/.test(k) && k !== CACHE) await caches.delete(k);
   await self.clients.claim();
 })()));
 

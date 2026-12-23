@@ -14,15 +14,14 @@ import { UsersPage } from './pages/Users';
 import { TrafficPage } from './pages/Traffic';
 import { KmPage } from './pages/Km';
 import { CourierApp } from './pages/CourierApp';
-import { KmApp } from './pages/KmApp';
-import { KM_APP } from './lib/kmApp';
+import { KURYE_APP } from './lib/kuryeApp';
 
 const MapPage = lazy(() => import('./pages/MapPage'));
 const lazyEl = (el: ReactNode) => <Suspense fallback={<Loading label="Harita yükleniyor…" />}>{el}</Suspense>;
 
-export const router = createBrowserRouter(KM_APP ? [
-  { path: '/km', element: <KmApp /> },
-  { path: '*', element: <Navigate to="/km" replace /> },
+export const router = createBrowserRouter(KURYE_APP ? [
+  { path: '/kurye', element: <CourierApp /> },
+  { path: '*', element: <Navigate to="/kurye" replace /> },
 ] : [
   { path: '/kurye', element: <CourierApp /> },
   {
