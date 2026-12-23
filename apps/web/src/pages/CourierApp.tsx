@@ -196,6 +196,9 @@ function KmForm({ phase, person, all, rec, prev, fix, onDone }: {
   const [photos, setPhotos] = useState(0);
   const shot = useRef(0);
   const typed = useRef(false);
+  const kmRef = useRef<HTMLLIElement>(null);
+  // Okuma bitince sonuç (KM ya da ret nedeni) fotoğrafın altında kalmasın
+  useEffect(() => { if (ocr && ocr !== 'okunuyor') kmRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, [ocr]);
   const fileRef = useRef<HTMLInputElement>(null);
   const km = raw ? Number(raw) : null;
   const read = ocr && typeof ocr === 'object' ? ocr : null;
@@ -207,6 +210,7 @@ function KmForm({ phase, person, all, rec, prev, fix, onDone }: {
   const check: KmCheck | null = !byRule?.ok || !match ? byRule
     : !match.ok ? { ok: false, error: match.error, needNote: false }
     : match.unverified && km !== read?.km ? { ...byRule, warn: byRule.warn ?? 'KM fotoğrafla doğrulanamadı, sorumlun kontrol edecek. Nedenini kısaca yaz.', needNote: true } : byRule;
+  const rejected = !!read && km === read.km && !check?.ok;
   const missing = !photo ? 'Kilometre göstergesinin fotoğrafını çek.' : ocr === 'okunuyor' ? 'Fotoğraf okunuyor…' : km == null ? `${phase === 'start' ? 'Başlangıç' : 'Bitiş'} KM'ni yaz.` : check && !check.ok ? check.error : check?.needNote && note.trim().length < 5 ? 'Açıklama yaz (en az 5 harf).' : null;
   const label = fix ? 'KM’yi düzelt' : phase === 'start' ? 'Slot başlat' : 'Slot bitir';
 
@@ -243,7 +247,7 @@ function KmForm({ phase, person, all, rec, prev, fix, onDone }: {
     <div className="mt-4 space-y-3">
       <ol className="space-y-3">
         <li>
-          <div className="mb-1.5 flex items-center gap-2 text-sm font-medium"><Step n={1} done={!!photo} />Kilometre fotoğrafı</div>
+          <div className="mb-1.5 flex items-center gap-2 text-sm font-medium"><Step n={1} done={!!photo && !rejected} />Kilometre fotoğrafı</div>
           <input ref={fileRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => { void onFile(e.target.files?.[0]); e.target.value = ''; }} />
           {photo ? (
             <div className="relative overflow-hidden rounded-xl border border-line">
@@ -258,7 +262,7 @@ function KmForm({ phase, person, all, rec, prev, fix, onDone }: {
             </button>
           )}
         </li>
-        <li>
+        <li ref={kmRef}>
           <div className="mb-1.5 flex items-center gap-2 text-sm font-medium"><Step n={2} done={!!check?.ok} />{phase === 'start' ? 'Başlangıç' : 'Bitiş'} KM</div>
           <div className="relative">
             <Gauge size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-mute" />
@@ -267,7 +271,7 @@ function KmForm({ phase, person, all, rec, prev, fix, onDone }: {
               value={raw} onChange={(e) => { typed.current = true; setRaw(e.target.value.replace(/\D/g, '').slice(0, 7)); }} />
             <span className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-mute">km</span>
           </div>
-          {photo && <OcrStatus ocr={ocr} typed={km} photos={photos} rejected={!!read && km === read.km && !check?.ok} />}
+          {photo && <OcrStatus ocr={ocr} typed={km} photos={photos} rejected={rejected} />}
           <div className="mt-1 text-xs text-mute">
             {phase === 'start'
               ? prev ? <>Aracın son KM'si: <b className="text-ink">{fmtKm(prev.km)}</b> ({fmtDate(prev.date)})</> : 'Bu araç için ilk kayıt.'
