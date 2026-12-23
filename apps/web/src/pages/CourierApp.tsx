@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import clsx from 'clsx';
-import { AlertTriangle, Camera, Check, Clock, Gauge, LoaderCircle, LogOut, Pencil, Play, ScanLine, Square, SquarePlus, X } from 'lucide-react';
+import { AlertTriangle, Camera, Check, Clock, Gauge, Keyboard, LoaderCircle, LogOut, Pencil, Play, ScanLine, Square, SquarePlus, X } from 'lucide-react';
 import { SHIFT_LABEL } from '@tms/shared';
 import { useKmPeople, type KmPerson } from '../api/km';
 import {
@@ -63,7 +63,7 @@ function Login({ people, onPick }: { people: KmPerson[]; onPick: (who: string) =
     const p = people.find((x) => plateKey(x.plate) !== '' && plateKey(x.plate) === plateKey(q));
     if (p) onPick(p.who); else setError(true);
   };
-  return (
+  return (<>
     <form onSubmit={submit} className="rounded-2xl border border-line bg-white p-4">
       <h1 className="text-lg font-semibold">Giriş</h1>
       <p className="mb-3 text-sm text-mute">Aracının plakasını yaz.</p>
@@ -72,6 +72,33 @@ function Login({ people, onPick }: { people: KmPerson[]; onPick: (who: string) =
       {error && <Msg tone="error">Bu plaka kayıtlı değil. Kontrol et, doğruysa sorumluna haber ver.</Msg>}
       <button disabled={!q.trim()} className="mt-3 flex h-14 w-full items-center justify-center rounded-2xl bg-brand text-base font-semibold text-white active:bg-brand-600 disabled:bg-[#c9c3d1]">Devam et</button>
     </form>
+    <HowTo />
+  </>);
+}
+
+const STEPS = [
+  { icon: Keyboard, title: 'Plakanı yaz', text: 'Aracının plakasıyla giriş yap.' },
+  { icon: Camera, title: 'Göstergeyi çek', text: 'Kontağı aç, KM rakamlarını yakından ve net çek.' },
+  { icon: Play, title: 'KM’yi kontrol et, slotu başlat', text: 'KM fotoğraftan okunur. Yanlışsa düzelt.' },
+  { icon: Square, title: 'İş bitince tekrar çek', text: 'Bitiş KM’sini de aynı şekilde gir, slotu kapat.' },
+];
+
+/** Giriş ekranındaki kısa kullanım adımları */
+function HowTo() {
+  return (
+    <section className="mt-4 px-1" aria-label="Nasıl kullanılır">
+      <h2 className="mb-2 text-sm font-semibold text-mute">Nasıl kullanılır?</h2>
+      <ol>
+        {STEPS.map((s, i) => (
+          <li key={s.title} className="relative flex gap-3 pb-3 last:pb-0">
+            {i < STEPS.length - 1 && <span className="absolute bottom-0 left-[17px] top-9 w-0.5 bg-brand/20" aria-hidden />}
+            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-brand-50 text-brand" aria-hidden><s.icon size={18} /></span>
+            <span className="min-w-0"><b className="block text-sm font-semibold">{i + 1}. {s.title}</b><span className="block text-[13px] leading-snug text-mute">{s.text}</span></span>
+          </li>
+        ))}
+      </ol>
+      <p className="mt-3 flex items-start gap-2 rounded-xl bg-amber-50 px-3 py-2 text-[13px] text-amber-900"><AlertTriangle size={16} className="mt-0.5 shrink-0" />Yalnızca kendi aracının göstergesini çek. Başka aracın KM’si kabul edilmez.</p>
+    </section>
   );
 }
 
