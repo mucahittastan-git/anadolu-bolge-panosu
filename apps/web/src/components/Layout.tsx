@@ -1,14 +1,14 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { NavLink, Outlet, useLocation, useMatches } from 'react-router';
 import clsx from 'clsx';
 import {
-  Activity, Building2, ChevronDown, Download, Gauge, GitCompareArrows, Kanban, LayoutDashboard, LogOut, Map, MapPin, Menu, Milestone, Moon, PackageOpen, Route, Sun, TrafficCone, Truck, Undo2, Users as UsersIcon, X,
+  Activity, ChevronDown, Download, Gauge, Kanban, LayoutDashboard, LogOut, Map, MapPin, Menu, Moon, PackageOpen, Route, Sun, TrafficCone, Truck, Undo2, Users as UsersIcon, X,
   type LucideIcon,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { SHIFTS, SHIFT_LABEL } from '@tms/shared';
 import { useUi } from '../store/ui';
-import { useBoard, useLiveUpdates, useNeighborhoods, useDistricts, useUndo } from '../api/hooks';
+import { useBoard, useLiveUpdates, useNeighborhoods, useUndo } from '../api/hooks';
 import { apiUrl } from '../lib/api';
 import { DEMO, demoExportCsv, resetDemo } from '../lib/demo';
 import { APP_NAME } from '../lib/kuryeApp';
@@ -16,9 +16,10 @@ import { Wordmark } from './Tambur';
 import { useCan, useLogout } from '../api/auth';
 import { ROLE_LABEL } from '@tms/shared';
 
-export interface RouteHandle { title: string; shift?: boolean }
+/** shift: vardiya seçimi, undo: geri alınabilen atama yapılır, csv: mahalle dağıtım listesi indirilir */
+export interface RouteHandle { title: string; shift?: boolean; undo?: boolean; csv?: boolean }
 
-type NavItem = { to: string; label: string; short?: string; icon: LucideIcon; end?: boolean; admin?: boolean; count?: 'carriers' | 'districts' | 'neighborhoods' };
+type NavItem = { to: string; label: string; short?: string; icon: LucideIcon; end?: boolean; admin?: boolean; count?: 'carriers' | 'neighborhoods' };
 const MAIN: NavItem[] = [
   { to: '/', label: 'Genel bakış', short: 'Genel', icon: LayoutDashboard, end: true },
   { to: '/pano', label: 'Dağıtım panosu', short: 'Pano', icon: Kanban },
@@ -29,11 +30,8 @@ const MAIN: NavItem[] = [
   { to: '/trafik', label: 'Canlı trafik', icon: TrafficCone },
 ];
 const GEO: NavItem[] = [
-  { to: '/ilceler', label: 'İlçeler', icon: Building2, count: 'districts' },
   { to: '/mahalleler', label: 'Mahalleler', icon: MapPin, count: 'neighborhoods' },
-  { to: '/caddeler', label: 'Caddeler', icon: Route },
-  { to: '/sokaklar', label: 'Sokaklar', icon: Milestone },
-  { to: '/komsuluk', label: 'Komşu mahalleler', icon: GitCompareArrows },
+  { to: '/sokaklar', label: 'Cadde ve sokaklar', icon: Route },
 ];
 const SYSTEM: NavItem[] = [
   { to: '/etkinlik', label: 'Etkinlik', icon: Activity },
@@ -49,7 +47,6 @@ export function Layout() {
   const { shift, setShift } = useUi();
   const board = useBoard();
   const nbs = useNeighborhoods();
-  const ds = useDistricts();
   const { stack, pop } = useUndo();
   const { user, edit, admin } = useCan();
   const logout = useLogout();
@@ -57,7 +54,7 @@ export function Layout() {
   const location = useLocation();
   useEffect(() => { setMenuOpen(false); }, [location.pathname]);
   const counts: Record<string, number | undefined> = {
-    carriers: board.data?.carriers.length, neighborhoods: nbs.data?.length, districts: ds.data?.length,
+    carriers: board.data?.carriers.length, neighborhoods: nbs.data?.length,
   };
 
   const undo = async () => {
@@ -65,10 +62,11 @@ export function Layout() {
     if (!e) return;
     try { await e.run(); toast(`Geri alındı: ${e.label}`); } catch { /* hata mutasyonda gösterilir */ }
   };
-  useEffect(() => {
+  // Sayfa görünür görünmez bağlanır: ağır bir sayfa açılırken önceki sayfanın Ctrl+Z'si çalışmasın
+  useLayoutEffect(() => {
     const onKey = (ev: KeyboardEvent) => {
       const t = ev.target as HTMLElement;
-      if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'z' && !ev.shiftKey && !/INPUT|TEXTAREA|SELECT/.test(t.tagName)) { ev.preventDefault(); void undo(); }
+      if (handle.undo && (ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'z' && !ev.shiftKey && !/INPUT|TEXTAREA|SELECT/.test(t.tagName)) { ev.preventDefault(); void undo(); }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -127,13 +125,13 @@ export function Layout() {
                 ))}
               </div>
             )}
-            {edit && (
+            {edit && handle.undo && (
               <button className="btn-top" onClick={undo} disabled={!stack.length} title="Geri al (Ctrl+Z)" aria-label="Geri al">
                 <Undo2 size={16} /><span className="max-md:hidden">Geri al</span>
               </button>
             )}
-            {DEMO ? <button className="btn-top" onClick={() => void demoExportCsv(shift)} aria-label="Dışa aktar">{exportLabel}</button>
-              : <a className="btn-top" href={apiUrl(`/export.csv?shift=${shift}`)} download aria-label="Dışa aktar">{exportLabel}</a>}
+            {handle.csv && (DEMO ? <button className="btn-top" onClick={() => void demoExportCsv(shift)} aria-label="Dışa aktar">{exportLabel}</button>
+              : <a className="btn-top" href={apiUrl(`/export.csv?shift=${shift}`)} download aria-label="Dışa aktar">{exportLabel}</a>)}
         </div>
       </header>
 

@@ -58,7 +58,7 @@ apps/
     src/routes/   reference (coğrafya), board (bölge, taşımacı, atama), export (CSV)
     test/         Uçtan uca API testleri
   web/            React arayüzü
-    src/pages/    Genel bakış, Pano, Taşımacılar, Harita, İlçeler, Mahalleler, Caddeler, Sokaklar, Komşuluk, Etkinlik
+    src/pages/    Genel bakış, Pano, Harita, KM takibi, Taşımacılar, Araç indirme, Canlı trafik, Mahalleler, Cadde ve sokaklar, Etkinlik, Kullanıcılar
 packages/shared/  Ortak tipler ve istek şemaları (API ve arayüz birlikte kullanır)
 scripts/          Coğrafi veriyi Overture Maps'ten üreten Python scriptleri
 veri/, docs/      CSV çıktılar ve mahalle listeleri

@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient, keepPreviousData } from '@tansta
 import { toast } from 'sonner';
 import { create } from 'zustand';
 import type {
-  Adjacency, Assignment, Board, Carrier, CarrierInput, District, Neighborhood, Page, Region, RegionInput, Road, Shift,
+  Assignment, Board, Carrier, CarrierInput, District, Neighborhood, Page, Region, RegionInput, Road, Shift,
 } from '@tms/shared';
 import { api, apiUrl } from '../lib/api';
 
@@ -12,7 +12,6 @@ const STATIC = { staleTime: Infinity, gcTime: Infinity } as const;
 /* ---------- Referans veri ---------- */
 export const useDistricts = () => useQuery({ queryKey: ['districts'], queryFn: () => api<District[]>('/districts'), ...STATIC });
 export const useNeighborhoods = () => useQuery({ queryKey: ['neighborhoods'], queryFn: () => api<Neighborhood[]>('/neighborhoods'), ...STATIC });
-export const useAdjacency = () => useQuery({ queryKey: ['adjacency'], queryFn: () => api<Adjacency[]>('/adjacency'), ...STATIC });
 export const useGeo = <T = GeoJSON.FeatureCollection>(path: string) =>
   useQuery({ queryKey: ['geo', path], queryFn: () => api<T>('/geo/' + path), ...STATIC });
 
