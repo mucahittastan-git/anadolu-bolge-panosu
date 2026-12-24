@@ -21,11 +21,3 @@ body:has(.kurye) { background: var(--color-brand); }
 @keyframes acilis-yan { from { stroke: #3d7d82; } }
 @keyframes acilis-don { from { transform: translateY(0); } to { transform: translateY(-75%); } }
 @keyframes acilis-toplan { from { clip-path: inset(0 0 0 0); } to { clip-path: inset(0 0 100% 0); } }
-
-/* Çekim çerçevesi: köşe işaretleri sarı, çevresi karanlık */
-.cekim-cerceve { box-shadow: 0 0 0 200vmax rgb(0 0 0 / 0.5); }
-.cekim-cerceve > span { position: absolute; width: 34px; height: 34px; border: 0 solid var(--color-sari); }
-.cekim-cerceve > span:nth-child(1) { left: 0; top: 0; border-width: 5px 0 0 5px; border-top-left-radius: 16px; }
-.cekim-cerceve > span:nth-child(2) { right: 0; top: 0; border-width: 5px 5px 0 0; border-top-right-radius: 16px; }
-.cekim-cerceve > span:nth-child(3) { left: 0; bottom: 0; border-width: 0 0 5px 5px; border-bottom-left-radius: 16px; }
-.cekim-cerceve > span:nth-child(4) { right: 0; bottom: 0; border-width: 0 5px 5px 0; border-bottom-right-radius: 16px; }

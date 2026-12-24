@@ -13,7 +13,6 @@ import { APP_NAME, IS_IOS, KURYE_APP, useInstallPrompt, useKmResume, useKuryeIns
 import { Loading, Modal } from '../components/ui';
 import { Sayac, Wordmark } from '../components/Tambur';
 import { Acilis } from '../components/Acilis';
-import { Cekim, type Kare } from '../components/Cekim';
 import { KonumIzni } from '../components/KonumIzni';
 import { Hatirlatma } from '../components/Hatirlatma';
 import { damgala, konumAl, konumYazi, rizaOku, type Konum } from '../lib/konum';
@@ -95,6 +94,9 @@ const Plate = ({ children, big }: { children: React.ReactNode; big?: boolean }) 
 const CTA = 'flex h-14 w-full items-center justify-center gap-2 rounded-xl bg-sari text-lg font-semibold text-ink transition-colors active:brightness-95';
 const OFF = 'disabled:bg-(--kurye-pasif) disabled:text-mute';
 
+/** Yöneticinin gönderdiği mesajın tamamı yapıştırılırsa plakanın rakamları PIN'e karışmasın */
+const pinAyikla = (v: string) => /(?:^|\D)(\d{6})(?!\d)/.exec(v)?.[1] ?? v.replace(/\D/g, '').slice(0, 6);
+
 /** Taşımacı plakasını yazarak girer; başka taşımacıların adı ya da plakası gösterilmez */
 function Login({ pin: pinli, ilkPlaka, bilgi, onSubmit }: { pin?: boolean; ilkPlaka?: string; bilgi?: string; onSubmit: (plate: string, pin: string) => Promise<void> }) {
   const [q, setQ] = useState(ilkPlaka ?? '');
@@ -119,7 +121,7 @@ function Login({ pin: pinli, ilkPlaka, bilgi, onSubmit }: { pin?: boolean; ilkPl
       <Plate big><input className="min-w-0 flex-1 bg-transparent text-center text-[30px] tracking-wider outline-none placeholder:text-[#8a9997]" aria-label="Plaka" placeholder="34 ABC 123" autoComplete="off" autoCapitalize="characters" spellCheck={false}
         value={q} onChange={(e) => { setQ(e.target.value.trimStart().toUpperCase().replace(/İ/g, 'I')); setError(''); }} /></Plate>
       {pinli && <input className="mt-3 h-16 w-full rounded-xl bg-white text-center font-display text-[30px] font-semibold tracking-[0.3em] text-ink outline-none placeholder:tracking-normal placeholder:text-[#8a9997]" aria-label="PIN" placeholder="PIN"
-        inputMode="numeric" pattern="[0-9]*" autoComplete="one-time-code" value={pin} onChange={(e) => { setPin(e.target.value.replace(/\D/g, '').slice(0, 6)); setError(''); }} />}
+        inputMode="numeric" pattern="[0-9]*" autoComplete="one-time-code" value={pin} onChange={(e) => { setPin(pinAyikla(e.target.value)); setError(''); }} />}
       {error && <Msg tone="error">{error}</Msg>}
       {uzun && <p role="status" className="mt-2 text-sm text-white/90">Sunucu uyanıyor, bir dakika kadar sürebilir.</p>}
       <button disabled={busy || !q.trim() || (pinli && pin.length < 6)} className={clsx(CTA, 'mt-3 disabled:bg-white/20 disabled:text-white/80')}>{busy ? 'Giriş yapılıyor…' : 'Devam et'}</button>
@@ -319,7 +321,6 @@ function KmForm({ phase, person, all, rec, prev, fix, onDone }: {
   // Okuma bitince sonuç (KM ya da ret nedeni) fotoğrafın altında kalmasın
   useEffect(() => { if (ocr && ocr !== 'okunuyor') kmRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, [ocr]);
   const fileRef = useRef<HTMLInputElement>(null);
-  const [kamera, setKamera] = useState(false);
   /** Fotoğrafın çekildiği an ve yer; konum arka planda bulunur, onay beklemez */
   const an = useRef<{ at: Date; yer: Promise<Konum> } | null>(null);
   const km = raw ? Number(raw) : null;
@@ -336,35 +337,31 @@ function KmForm({ phase, person, all, rec, prev, fix, onDone }: {
   const missing = !photo ? 'Kilometre göstergesinin fotoğrafını çek.' : ocr === 'okunuyor' ? 'Fotoğraf okunuyor…' : km == null ? `${phase === 'start' ? 'Başlangıç' : 'Bitiş'} KM'ni yaz.` : check && !check.ok ? check.error : check?.needNote && note.trim().length < 5 ? 'Açıklama yaz (en az 5 harf).' : null;
   const label = fix ? 'KM’yi düzelt' : phase === 'start' ? 'Slot başlat' : 'Slot bitir';
 
-  /** Önce çerçevenin içi okunur; net değilse fotoğrafın tamamı da denenir */
-  const oku = async (url: string, cropUrl: string | null) => {
+  const oku = async (url: string) => {
     const { readOdometer } = await loadOdo();
     const son = phase === 'start' ? prev?.km ?? null : rec?.startKm ?? null;
     const gap = phase === 'start' && prev ? maxGap(prev.date, date) : RULES.maxSlot;
-    const ilk = cropUrl ? await readOdometer(cropUrl, son, gap) : null;
-    if (ilk?.sure) return ilk;
-    const tam = await readOdometer(url, son, gap);
-    return tam?.sure ? tam : ilk ?? tam;
+    return readOdometer(url, son, gap);
   };
 
-  const kameraAc = () => ('mediaDevices' in navigator ? setKamera(true) : fileRef.current?.click());
+  /** Telefonun kendi kamerası: dokunarak odaklama, yakın çekim ve flaş tarayıcı kamerasında her telefonda yok */
+  const kameraAc = () => fileRef.current?.click();
 
-  const onFile = async (f?: Blob, crop?: Blob) => {
+  const onFile = async (f?: Blob) => {
     if (!f) return;
     an.current = { at: new Date(), yer: rizaOku(person.who)?.izin ? konumAl() : Promise.resolve('izinsiz') };
     const n = ++shot.current;   // yeni fotoğraf çekilirse eski okumanın sonucu kullanılmaz
     const url = URL.createObjectURL(f);
-    const cropUrl = crop ? URL.createObjectURL(crop) : null;
     setBusy(true); setRaw(''); setNote(''); typed.current = false;
     try {
       setPhoto(await compressImage(f));
       setOcr('okunuyor');
-      const r = await oku(url, cropUrl).catch(() => null);
+      const r = await oku(url).catch(() => null);
       if (n !== shot.current) return;
       setOcr(r ?? 'okunamadi');
       setPhotos((x) => x + 1);
       if (r && !typed.current) setRaw(String(r.km));
-    } catch { setPhoto(null); } finally { URL.revokeObjectURL(url); if (cropUrl) URL.revokeObjectURL(cropUrl); setBusy(false); }
+    } catch { setPhoto(null); } finally { URL.revokeObjectURL(url); setBusy(false); }
   };
 
   const commit = async () => {
@@ -389,7 +386,6 @@ function KmForm({ phase, person, all, rec, prev, fix, onDone }: {
         <li>
           <div className="mb-1.5 flex items-center gap-2 font-semibold"><Step n={1} done={!!photo && !rejected} />Kilometre fotoğrafı</div>
           <input ref={fileRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => { void onFile(e.target.files?.[0]); e.target.value = ''; }} />
-          {kamera && <Cekim onClose={() => setKamera(false)} onPhoneCamera={() => { setKamera(false); fileRef.current?.click(); }} onShot={(k: Kare) => { setKamera(false); void onFile(k.photo, k.crop); }} />}
           {photo ? (
             <div className="relative overflow-hidden rounded-xl border border-line">
               <img src={photo} alt="Kilometre fotoğrafı" className="max-h-72 w-full bg-ink object-contain" />
@@ -399,7 +395,7 @@ function KmForm({ phase, person, all, rec, prev, fix, onDone }: {
             <button onClick={kameraAc} disabled={busy}
               className="grid w-full place-items-center gap-1 rounded-xl bg-ink py-7 text-white active:bg-ink/90">
               <Camera size={32} className="text-sari" /><span className="text-lg font-semibold">{busy ? 'Hazırlanıyor…' : 'Göstergenin fotoğrafını çek'}</span>
-              <span className="px-4 text-sm text-white/80">KM fotoğraftan otomatik okunur, yakından ve net çek</span>
+              <span className="px-4 text-sm text-white/80">Rakamlara dokunup odakla, bulanıksa biraz uzaklaş</span>
             </button>
           )}
         </li>
@@ -442,7 +438,7 @@ function KmForm({ phase, person, all, rec, prev, fix, onDone }: {
 function OcrStatus({ ocr, typed, photos, rejected }: { ocr: Ocr; typed: number | null; photos: number; rejected: boolean }) {
   if (!ocr) return null;
   if (ocr === 'okunuyor') return <p role="status" className="mt-1.5 flex items-center gap-1.5 text-sm font-medium text-brand"><LoaderCircle size={14} className="animate-spin" />Fotoğraftaki KM okunuyor… İlk kullanımda biraz sürebilir.</p>;
-  if (ocr === 'okunamadi') return <Msg tone="warn">{photos < 2 ? 'KM fotoğraftan okunamadı. Daha yakından yeniden çek.' : 'KM yine okunamadı. Elle yazabilirsin; kayıt sorumlunun kontrolüne düşer.'}</Msg>;
+  if (ocr === 'okunamadi') return <Msg tone="warn">{photos < 2 ? 'KM fotoğraftan okunamadı. Rakamlara dokunup odakla, bulanıksa biraz uzaklaşıp yeniden çek.' : 'KM yine okunamadı. Elle yazabilirsin; kayıt sorumlunun kontrolüne düşer.'}</Msg>;
   if (rejected) return null;   // nedeni kural mesajında yazıyor
   if (typed !== ocr.km) return <p className="mt-1.5 flex items-center gap-1.5 text-sm font-medium text-amber-800"><Pencil size={14} />Fotoğraftan okunan: {fmtKm(ocr.km)}. Elle değiştirdin.</p>;
   if (!ocr.sure) return <Msg tone="warn">Fotoğraftan okundu ama net değil. Rakamları tek tek kontrol et.</Msg>;
