@@ -14,9 +14,8 @@ import { KmPage } from './pages/Km';
 import { CourierApp } from './pages/CourierApp';
 import { KURYE_APP } from './lib/kuryeApp';
 import { UnloadPage } from './pages/Unload';
+import { mapFonts } from './lib/mapFonts';
 
-/** Harita etiketleri tuvale çizilir: yazı tipi Türkçe harfleriyle önceden inmiş olmalı */
-const mapFonts = () => Promise.all(['400 14px Barlow', '600 14px Barlow', '600 14px "Barlow Condensed"'].map((f) => document.fonts.load(f, 'AaĞğİıŞş'))).catch(() => []);
 const MapPage = lazy(async () => { await mapFonts(); return import('./pages/MapPage'); });
 const lazyEl = (el: ReactNode) => <Suspense fallback={<Loading label="Harita yükleniyor…" />}>{el}</Suspense>;
 

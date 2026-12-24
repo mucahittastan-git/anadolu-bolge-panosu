@@ -87,11 +87,15 @@ async function registerWorker() {
 // Uygulama ilk sürümde /km sayfasını açıyordu; o sürümden kalan servis çalışanı kaldırılır
 void navigator.serviceWorker?.getRegistrations().then((rs) => rs.forEach((r) => { if (r.scope.endsWith(`${BASE}km`)) void r.unregister(); })).catch(() => {});
 
-/** Uygulama arka plandan dönünce kayıtları ve "bugün"ü tazeler */
+/** Uygulama arka plandan dönünce ya da başka pencerede kayıt girilince kayıtları ve "bugün"ü tazeler */
 export function useKmResume() {
   useEffect(() => {
     const on = () => { if (document.visibilityState === 'visible') void useKmStore.persist.rehydrate(); };
+    // Yan yana iki pencerede: birinde girilen KM diğerine de hemen düşsün, eski liste yenisinin üstüne yazılmasın
+    const onStore = (e: StorageEvent) => { if (e.key === useKmStore.persist.getOptions().name) void useKmStore.persist.rehydrate(); };
+    on();
     document.addEventListener('visibilitychange', on);
-    return () => document.removeEventListener('visibilitychange', on);
+    window.addEventListener('storage', onStore);
+    return () => { document.removeEventListener('visibilitychange', on); window.removeEventListener('storage', onStore); };
   }, []);
 }

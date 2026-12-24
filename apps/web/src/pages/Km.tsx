@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import clsx from 'clsx';
 import { Check, Download, Image as ImageIcon, MapPin, RotateCcw, Search, Smartphone, X } from 'lucide-react';
 import { SHIFTS, SHIFT_LABEL, type Shift } from '@tms/shared';
@@ -11,8 +11,11 @@ import { Avatar, ClearFilters, Hero, Loading, Modal, Plate } from '../components
 import { Sayac } from '../components/Tambur';
 import { DEMO } from '../lib/demo';
 import { APP_NAME, useKmResume } from '../lib/kuryeApp';
-import { haritaUrl, konumYazi, type Konum } from '../lib/konum';
+import { haritaUrl, konumYazi, type Nokta } from '../lib/konum';
 import { mahalleBul } from '../lib/mahalleBul';
+import { mapFonts } from '../lib/mapFonts';
+
+const KonumHarita = lazy(async () => { await mapFonts(); return import('../components/KonumHarita'); });
 
 type Period = 'bugun' | 'dun' | '7gun' | 'ay' | 'tumu';
 const PERIODS: { v: Period; label: string }[] = [
@@ -72,7 +75,6 @@ export function KmPage() {
     const km = phase === 'start' ? r.startKm : r.endKm;
     const at = phase === 'start' ? r.startAt : r.endAt;
     const ph = phase === 'start' ? r.startPhoto : r.endPhoto;
-    const yer = phase === 'start' ? r.startPlace : r.endPlace;
     if (r.izin) return <span className="text-mute">İzinli</span>;
     if (km == null) return <span className="text-mute">—</span>;
     return (
@@ -80,7 +82,6 @@ export function KmPage() {
         <span className="tabular-nums">{fmtKm(km)}</span>
         {at && <span className="text-[11px] text-mute">{fmtTime(at)}</span>}
         {ph && <button onClick={(e) => { e.stopPropagation(); setPhoto({ row: r, phase }); }} className="rounded p-0.5 text-brand hover:bg-brand-50 max-md:p-2" aria-label="Fotoğrafı gör"><ImageIcon className="size-3.5 max-md:size-5" /></button>}
-        {typeof yer === 'object' && <a href={haritaUrl(yer)} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()} className="rounded p-0.5 text-brand hover:bg-brand-50 max-md:p-2" aria-label="Konumu haritada gör" title="Konumu haritada gör"><MapPin className="size-3.5 max-md:size-5" /></a>}
       </span>
     );
   };
@@ -102,6 +103,7 @@ export function KmPage() {
     { key: 'bas', header: 'Başlangıç KM', align: 'right', sort: (r) => r.startKm ?? -1, cell: (r) => kmCell(r, 'start') },
     { key: 'bit', header: 'Bitiş KM', align: 'right', sort: (r) => r.endKm ?? -1, cell: (r) => kmCell(r, 'end') },
     { key: 'fark', header: 'Fark', align: 'right', sort: (r) => r.diff ?? -1, cell: (r) => r.diff != null ? <b className={clsx('tabular-nums', r.flags.includes('sira-disi') && 'text-red-700')}>{fmtKm(r.diff)}</b> : '' },
+    { key: 'konum', header: 'Konum', sort: (r) => (typeof r.startPlace === 'object' ? 0 : 1), cell: (r) => <Yerler r={r} onOpen={(phase) => setPhoto({ row: r, phase })} /> },
     { key: 'gap', header: 'Önceki bitişe göre', align: 'right', sort: (r) => r.gap ?? -9e9, cell: (r) => r.gap != null ? <span className={clsx('tabular-nums', r.gap < 0 && 'font-semibold text-red-700')}>{r.gap > 0 ? '+' : ''}{fmtKm(r.gap)}</span> : '' },
     { key: 'durum', header: 'Durum', sort: (r) => r.flags.length, cell: (r) => <Flags r={r} today={today} /> },
     { key: 'onay', header: 'Kontrol', cell: reviewCell },
@@ -128,6 +130,7 @@ export function KmPage() {
             <div className="text-right"><dt className="text-[11px] text-mute">Fark</dt><dd className={clsx('font-display text-base font-semibold tabular-nums', r.flags.includes('sira-disi') && 'text-red-700')}>{r.diff != null ? `${fmtKm(r.diff)} km` : '—'}</dd></div>
           </dl>
         )}
+        <Yerler r={r} onOpen={(phase) => setPhoto({ row: r, phase })} />
         <div className="flex items-center gap-2">
           <div className="min-w-0 flex-1 space-y-1">
             <Flags r={r} today={today} />
@@ -200,23 +203,32 @@ function Flags({ r, today }: { r: Row; today: string }) {
   );
 }
 
-/** Slotun başladığı ya da bittiği yer: mahalle adı ve harita bağlantısı */
-function Yer({ k }: { k: Konum | undefined }) {
+/** Konumun mahallesi; bulunana kadar ya da 12 ilçenin dışındaysa "Haritada gör" */
+function YerAdi({ k }: { k: Nokta }) {
   const [ad, setAd] = useState<string | null>(null);
   useEffect(() => {
     let stop = false;
     setAd(null);
-    if (typeof k === 'object') void mahalleBul(k).then((a) => { if (!stop) setAd(a); }).catch(() => {});
+    void mahalleBul(k).then((a) => { if (!stop) setAd(a); }).catch(() => {});
     return () => { stop = true; };
   }, [k]);
-  if (!k) return null;
-  return (
-    <p className="mt-2 flex items-center gap-1.5 text-sm"><MapPin size={15} className="shrink-0 text-brand" />
-      {typeof k === 'object'
-        ? <span><a className="font-medium text-brand underline" href={haritaUrl(k)} target="_blank" rel="noreferrer">{ad ?? 'Haritada gör'}</a> <span className="text-mute">±{k.acc} m</span></span>
-        : <span className="text-mute">{konumYazi(k)}</span>}
-    </p>
-  );
+  return <>{ad ?? 'Haritada gör'}</>;
+}
+
+/** Listede slotun başladığı ve bittiği yer; dokununca haritası açılır */
+function Yerler({ r, onOpen }: { r: Row; onOpen: (phase: 'start' | 'end') => void }) {
+  const satir = (phase: 'start' | 'end') => {
+    const k = phase === 'start' ? r.startPlace : r.endPlace;
+    if (!k) return null;
+    const ad = phase === 'start' ? 'Başlangıç' : 'Bitiş';
+    if (typeof k !== 'object') return <span className="block whitespace-nowrap text-xs text-mute">{ad}: {konumYazi(k)}</span>;
+    return (
+      <button onClick={(e) => { e.stopPropagation(); onOpen(phase); }} className="flex items-center gap-1 whitespace-nowrap text-left text-[13px] font-medium text-brand hover:underline max-md:min-h-11 max-md:text-sm" aria-label={`${ad} konumunu haritada gör`}>
+        <MapPin size={14} className="shrink-0" /><span className="font-normal text-mute">{ad}</span><YerAdi k={k} />
+      </button>
+    );
+  };
+  return <>{satir('start')}{satir('end')}</>;
 }
 
 function PhotoModal({ sel, name, onClose }: { sel: { row: Row; phase: 'start' | 'end' } | null; name: string; onClose: () => void }) {
@@ -228,17 +240,27 @@ function PhotoModal({ sel, name, onClose }: { sel: { row: Row; phase: 'start' | 
   }, [sel]);
   const r = sel?.row;
   const km = r ? (sel!.phase === 'start' ? r.startKm : r.endKm) : null;
+  const yer = r ? (sel!.phase === 'start' ? r.startPlace : r.endPlace) : undefined;
+  const igneler = !r ? [] : ([['Başlangıç', r.startPlace, r.startAt, '#0b5c63'], ['Bitiş', r.endPlace, r.endAt, '#11201f']] as const)
+    .flatMap(([ad, k, at, renk]) => (typeof k === 'object' ? [{ yer: k, ad: `${ad} ${fmtTime(at)}`.trim(), renk }] : []));
   const note = r ? (sel!.phase === 'start' ? r.startNote : r.endNote) : undefined;
   return (
     <Modal open={!!sel} onClose={onClose} title={`${name} · ${sel?.phase === 'start' ? 'Başlangıç' : 'Bitiş'}`} wide>
       {r && <>
-        {src ? <img src={src} alt="Kilometre fotoğrafı" className="max-h-[60vh] w-full rounded-xl object-contain" /> : <Loading label="Fotoğraf yükleniyor…" />}
+        <div className={clsx('grid gap-3', igneler.length > 0 && 'md:grid-cols-2')}>
+          {src ? <img src={src} alt="Kilometre fotoğrafı" className={clsx('w-full rounded-xl bg-ink object-contain', igneler.length > 0 ? 'h-80' : 'max-h-[60vh]')} /> : <Loading label="Fotoğraf yükleniyor…" />}
+          {igneler.length > 0 && <Suspense fallback={<Loading label="Harita yükleniyor…" />}><KonumHarita igneler={igneler} /></Suspense>}
+        </div>
         <div className="mt-3 flex flex-wrap items-baseline gap-x-4 gap-y-1 text-sm">
           <span>Girilen KM: <b className="font-display text-lg">{fmtKm(km)}</b></span>
           <span className="text-mute">{fmtDate(r.date)} {fmtTime(sel!.phase === 'start' ? r.startAt : r.endAt)}</span>
           {note && <span className="w-full rounded-lg bg-amber-50 px-2 py-1 text-amber-900">Açıklama: {note}</span>}
         </div>
-        <Yer k={sel!.phase === 'start' ? r.startPlace : r.endPlace} />
+        {yer && (
+          <p className="mt-2 flex flex-wrap items-center gap-x-1.5 text-sm"><MapPin size={15} className="shrink-0 text-brand" />
+            {typeof yer === 'object' ? <><b className="font-semibold"><YerAdi k={yer} /></b><span className="text-mute">±{yer.acc} m</span><a className="ml-2 text-brand underline" href={haritaUrl(yer)} target="_blank" rel="noreferrer">Google Haritalar'da aç</a></> : <span className="text-mute">{konumYazi(yer)}</span>}
+          </p>
+        )}
         <p className="mt-2 text-xs text-mute">Fotoğraftaki rakamlarla girilen KM'yi karşılaştırıp tablodan onaylayın ya da itiraz edin.</p>
       </>}
     </Modal>
