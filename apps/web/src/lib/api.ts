@@ -22,7 +22,7 @@ export async function api<T>(path: string, init: RequestInit & { json?: unknown 
   });
   if (res.status === 204) return undefined as T;
   const data = await res.json().catch(() => null);
-  if (res.status === 401 && path !== '/auth/me' && path !== '/auth/login') onUnauthorized?.();
+  if (res.status === 401 && path !== '/auth/me' && path !== '/auth/login' && !path.startsWith('/kurye/')) onUnauthorized?.();
   if (!res.ok) throw new ApiError(res.status, (data as { error?: string } | null)?.error ?? `İstek başarısız (${res.status})`);
   return data as T;
 }

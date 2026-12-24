@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import clsx from 'clsx';
-import { AlertTriangle, Camera, Check, Clock, Gauge, Keyboard, LoaderCircle, LogOut, Pencil, Play, ScanLine, Square, SquarePlus, X } from 'lucide-react';
-import { plateKey, SHIFT_LABEL } from '@tms/shared';
-import { useKmPeople, type KmPerson } from '../api/km';
+import { AlertTriangle, Camera, Check, Clock, CloudUpload, Gauge, Keyboard, LoaderCircle, LogOut, Pencil, Play, ScanLine, Square, SquarePlus, X } from 'lucide-react';
+import { plateKey, SHIFT_LABEL, type KuryeDurum } from '@tms/shared';
+import { useKmPeople } from '../api/km';
 import {
   checkEnd, checkStart, compressImage, fmtDate, fmtKm, fmtTime, lastKm, matchPhoto, maxGap, RULES, savePhoto, todayIst, useKmStore,
   type Check as KmCheck, type KmRecord, type Phase,
 } from '../lib/km';
+import { kuryeCik, kuryeGir, kuyrugaEkle, SUNUCU, useBaglanti, useGonderim, useKuryeEsitle } from '../lib/kuryeSunucu';
 import type { OdoPick } from '../lib/odoPick';
 import { APP_NAME, IS_IOS, KURYE_APP, useInstallPrompt, useKmResume, useKuryeInstallable, workerReady } from '../lib/kuryeApp';
 import { Loading, Modal } from '../components/ui';
@@ -14,32 +15,59 @@ import { Sayac, Wordmark } from '../components/Tambur';
 import { Acilis } from '../components/Acilis';
 import { Cekim, type Kare } from '../components/Cekim';
 import { KonumIzni } from '../components/KonumIzni';
+import { Hatirlatma } from '../components/Hatirlatma';
 import { damgala, konumAl, konumYazi, rizaOku, type Konum } from '../lib/konum';
 import '../kurye.css';
 
 /** OCR yalnızca bu ekranda, ayrı parça olarak yüklenir */
 const loadOdo = () => import('../lib/odo');
 const WHO_KEY = 'tms.kurye.kim';
+type Kisi = Omit<KuryeDurum['person'], 'id' | 'color'>;
 
 /** Taşımacının telefonda kullandığı tek ekran: yalnızca kendi KM girişi. KM listesi ve diğer taşımacılar burada görünmez. */
 export function CourierApp() {
-  const people = useKmPeople();
-  useKuryeInstallable(!!people);
   useKmResume();
+  useKuryeEsitle();
   useEffect(() => { document.title = APP_NAME; void workerReady().then(loadOdo).then((o) => o.warmUpOdo()).catch(() => {}); }, []);
-  const [who, setWho] = useState<string | null>(() => localStorage.getItem(WHO_KEY));
-  const choose = (w: string | null) => { if (w) localStorage.setItem(WHO_KEY, w); else localStorage.removeItem(WHO_KEY); setWho(w); };
-  const person = who ? people?.byWho.get(who) : undefined;
-
   return (
     <div className="kurye min-h-dvh bg-[#dfe9e7] sm:py-6">
       <Acilis />
       <div className="mx-auto flex min-h-dvh max-w-[430px] flex-col bg-canvas shadow-xl sm:min-h-[820px] sm:overflow-hidden sm:rounded-[28px]">
-        {!people ? <><Top /><Loading /></> : person ? <Home key={person.who} person={person} onExit={() => choose(null)} /> : <Login people={people.list} onPick={choose} />}
+        {SUNUCU ? <SunucuGovde /> : <DemoGovde />}
         {!KURYE_APP && <div className="px-4 pb-5"><InstallCard /></div>}
       </div>
     </div>
   );
+}
+
+/** Sunuculu sürüm: plaka ve kişisel PIN ile giriş, kayıtlar sunucuya gider */
+function SunucuGovde() {
+  useKuryeInstallable(true);
+  const { person, kuyruk, oturumYok } = useBaglanti();
+  const [error, setError] = useState('');
+  if (!person || oturumYok) return <Login pin ilkPlaka={person?.plate} bilgi={person && oturumYok ? `Yeniden giriş yapman gerekiyor.${kuyruk.length ? ' Bekleyen kaydın duruyor, girince gönderilir.' : ''}` : undefined} onSubmit={kuryeGir} />;
+  const cik = async () => {
+    if (kuyruk.length) { setError('Gönderilmemiş kaydın var. İnternet gelip gönderilince çıkış yapabilirsin.'); return; }
+    if (!window.confirm('Çıkış yapılsın mı? Yeniden girmek için PIN gerekir.')) return;
+    try { await kuryeCik(); } catch { setError('Çıkış yapılamadı. İnternetini kontrol et.'); }
+  };
+  return <Home key={person.who} person={person} onExit={() => void cik()} cikisHatasi={error} />;
+}
+
+/** Sunucusuz gösterim: panodaki plakayla girilir, kayıt telefonda kalır */
+function DemoGovde() {
+  const people = useKmPeople();
+  useKuryeInstallable(!!people);
+  const [who, setWho] = useState<string | null>(() => localStorage.getItem(WHO_KEY));
+  const choose = (w: string | null) => { if (w) localStorage.setItem(WHO_KEY, w); else localStorage.removeItem(WHO_KEY); setWho(w); };
+  const person = who ? people?.byWho.get(who) : undefined;
+  if (!people) return <><Top /><Loading /></>;
+  if (person) return <Home key={person.who} person={person} onExit={() => choose(null)} />;
+  return <Login onSubmit={async (plate) => {
+    const p = people.list.find((x) => plateKey(x.plate) !== '' && plateKey(x.plate) === plateKey(plate));
+    if (!p) throw new Error('Bu plaka kayıtlı değil. Kontrol et, doğruysa sorumluna haber ver.');
+    choose(p.who);
+  }} />;
 }
 
 /** Petrol üst bölüm: ad, varsa çıkış düğmesi ve ekranın ana bilgisi */
@@ -48,7 +76,7 @@ function Top({ onExit, children }: { onExit?: () => void; children?: React.React
     <header className="bg-brand px-4 pb-5 pt-[max(14px,env(safe-area-inset-top))] text-white">
       <div className="flex min-h-11 items-center gap-2">
         <Wordmark className="text-[22px]" />
-        <span className="ml-auto text-xs text-white/80">Deneme sürümü</span>
+        <span className="ml-auto text-xs text-white/80">{!SUNUCU && 'Deneme sürümü'}</span>
         {onExit && <button onClick={onExit} className="-mr-2 grid size-11 place-items-center rounded-full active:bg-white/15" aria-label="Çıkış yap"><LogOut size={20} /></button>}
       </div>
       {children}
@@ -68,29 +96,41 @@ const CTA = 'flex h-14 w-full items-center justify-center gap-2 rounded-xl bg-sa
 const OFF = 'disabled:bg-(--kurye-pasif) disabled:text-mute';
 
 /** Taşımacı plakasını yazarak girer; başka taşımacıların adı ya da plakası gösterilmez */
-function Login({ people, onPick }: { people: KmPerson[]; onPick: (who: string) => void }) {
-  const [q, setQ] = useState('');
-  const [error, setError] = useState(false);
-  const submit = (e: React.FormEvent) => {
+function Login({ pin: pinli, ilkPlaka, bilgi, onSubmit }: { pin?: boolean; ilkPlaka?: string; bilgi?: string; onSubmit: (plate: string, pin: string) => Promise<void> }) {
+  const [q, setQ] = useState(ilkPlaka ?? '');
+  const [pin, setPin] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [uzun, setUzun] = useState(false);
+  const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const p = people.find((x) => plateKey(x.plate) !== '' && plateKey(x.plate) === plateKey(q));
-    if (p) onPick(p.who); else setError(true);
+    setBusy(true); setError('');
+    const t = setTimeout(() => setUzun(true), 5000);
+    try { await onSubmit(q, pin); } catch (err) {
+      setError(err instanceof TypeError || (err as Error).name === 'TimeoutError' ? 'Bağlanılamadı. İnternetini kontrol edip yeniden dene.' : (err as Error).message);
+      setPin('');
+    } finally { clearTimeout(t); setUzun(false); setBusy(false); }
   };
   return (<>
     <Top><form onSubmit={submit} className="mt-4">
       <h1 className="text-[32px] font-semibold leading-tight">Kontağı aç, göstergeyi çek.</h1>
-      <p className="mb-4 mt-1 text-white/85">Başlamak için aracının plakasını yaz.</p>
+      <p className="mb-4 mt-1 text-white/85">{pinli ? 'Aracının plakasını ve sana verilen 6 haneli PIN’i yaz.' : 'Başlamak için aracının plakasını yaz.'}</p>
+      {bilgi && <div className="mb-3"><Msg tone="warn">{bilgi}</Msg></div>}
       <Plate big><input className="min-w-0 flex-1 bg-transparent text-center text-[30px] tracking-wider outline-none placeholder:text-[#8a9997]" aria-label="Plaka" placeholder="34 ABC 123" autoComplete="off" autoCapitalize="characters" spellCheck={false}
-        value={q} onChange={(e) => { setQ(e.target.value.trimStart().toUpperCase().replace(/İ/g, 'I')); setError(false); }} /></Plate>
-      {error && <Msg tone="error">Bu plaka kayıtlı değil. Kontrol et, doğruysa sorumluna haber ver.</Msg>}
-      <button disabled={!q.trim()} className={clsx(CTA, 'mt-3 disabled:bg-white/20 disabled:text-white/80')}>Devam et</button>
+        value={q} onChange={(e) => { setQ(e.target.value.trimStart().toUpperCase().replace(/İ/g, 'I')); setError(''); }} /></Plate>
+      {pinli && <input className="mt-3 h-16 w-full rounded-xl bg-white text-center font-display text-[30px] font-semibold tracking-[0.3em] text-ink outline-none placeholder:tracking-normal placeholder:text-[#8a9997]" aria-label="PIN" placeholder="PIN"
+        inputMode="numeric" pattern="[0-9]*" autoComplete="one-time-code" value={pin} onChange={(e) => { setPin(e.target.value.replace(/\D/g, '').slice(0, 6)); setError(''); }} />}
+      {error && <Msg tone="error">{error}</Msg>}
+      {uzun && <p role="status" className="mt-2 text-sm text-white/90">Sunucu uyanıyor, bir dakika kadar sürebilir.</p>}
+      <button disabled={busy || !q.trim() || (pinli && pin.length < 6)} className={clsx(CTA, 'mt-3 disabled:bg-white/20 disabled:text-white/80')}>{busy ? 'Giriş yapılıyor…' : 'Devam et'}</button>
     </form></Top>
     <main className="flex-1 px-4 py-5"><HowTo /></main>
   </>);
 }
 
 const STEPS = [
-  { icon: Keyboard, title: 'Plakanı yaz', text: 'Aracının plakasıyla giriş yap.' },
+  SUNUCU ? { icon: Keyboard, title: 'Plakanı ve PIN’ini yaz', text: 'PIN’i sorumlun verir. Bir kez girmen yeterli.' }
+    : { icon: Keyboard, title: 'Plakanı yaz', text: 'Aracının plakasıyla giriş yap.' },
   { icon: Camera, title: 'Göstergeyi çek', text: 'Kontağı aç, KM rakamlarını yakından ve net çek.' },
   { icon: Play, title: 'KM’yi kontrol et, slotu başlat', text: 'KM fotoğraftan okunur. Yanlışsa düzelt.' },
   { icon: Square, title: 'İş bitince tekrar çek', text: 'Bitiş KM’sini de aynı şekilde gir, slotu kapat.' },
@@ -141,7 +181,28 @@ function InstallCard() {
   );
 }
 
-function Home({ person, onExit }: { person: KmPerson; onExit: () => void }) {
+/** Kayıtların sunucuya ulaşıp ulaşmadığı ve kabul edilmeyen giriş */
+function GonderimDurumu() {
+  const { kuyruk, ret } = useBaglanti();
+  const { suruyor, cevrimdisi } = useGonderim();
+  if (!SUNUCU) return null;
+  return <>
+    {ret && (
+      <div role="alert" className="mb-3 rounded-xl bg-red-50 px-3 py-2 text-sm text-red-800">
+        <b className="font-semibold">{ret.phase === 'start' ? 'Başlangıç' : 'Bitiş'} KM kabul edilmedi.</b> {ret.error}
+        <button className="block min-h-11 font-semibold underline" onClick={() => useBaglanti.setState({ ret: null })}>Tamam</button>
+      </div>
+    )}
+    {kuyruk.length > 0 && (
+      <p role="status" className="mb-3 flex items-start gap-2 rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900">
+        {suruyor ? <LoaderCircle size={16} className="mt-0.5 shrink-0 animate-spin" /> : <CloudUpload size={16} className="mt-0.5 shrink-0" />}
+        <span>{suruyor && !cevrimdisi ? 'KM’n gönderiliyor…' : `İnternet yok, ${kuyruk.length} kaydın telefonda bekliyor. Bağlantı gelince uygulama açıkken kendiliğinden gönderilir.`}</span>
+      </p>
+    )}
+  </>;
+}
+
+function Home({ person, onExit, cikisHatasi }: { person: Kisi; onExit: () => void; cikisHatasi?: string }) {
   const app = useKmStore((s) => s.records);
   // Yalnızca gerçekten girilen KM'ler; gösterim için üretilmiş örnek geçmiş kurallara karışmaz
   const all = useMemo(() => Object.values(app).filter((r) => r.source === 'uygulama'), [app]);
@@ -172,6 +233,8 @@ function Home({ person, onExit }: { person: KmPerson; onExit: () => void }) {
       </div>
     </Top>
     <main className="flex-1 px-4 py-5">
+      {cikisHatasi && <div className="mb-3"><Msg tone="warn">{cikisHatasi}</Msg></div>}
+      <GonderimDurumu />
       <section>
         <div className="flex items-baseline gap-2">
           <h2 className="mr-auto text-xl font-semibold">Bugünkü slot</h2>
@@ -196,6 +259,7 @@ function Home({ person, onExit }: { person: KmPerson; onExit: () => void }) {
           </>}
         </>}
         <KonumIzni who={person.who} />
+        <Hatirlatma />
       </section>
     </main>
   </>);
@@ -238,7 +302,7 @@ function Route({ state, rec }: { state: 'bekliyor' | 'acik' | 'bitti'; rec?: KmR
 type Ocr = 'okunuyor' | 'okunamadi' | OdoPick | null;
 
 function KmForm({ phase, person, all, rec, prev, fix, onDone }: {
-  phase: Phase; person: KmPerson; all: KmRecord[]; rec?: KmRecord; prev?: { km: number; date: string }; fix?: boolean; onDone?: () => void;
+  phase: Phase; person: Kisi; all: KmRecord[]; rec?: KmRecord; prev?: { km: number; date: string }; fix?: boolean; onDone?: () => void;
 }) {
   const upsert = useKmStore((s) => s.upsert);
   const today = todayIst();
@@ -314,6 +378,7 @@ function KmForm({ phase, person, all, rec, prev, fix, onDone }: {
     upsert(phase === 'start'
       ? { ...base, source: 'uygulama', izin: false, startKm: km, startAt: (fix && base.startAt) || now, startPhoto: photoKey, startNote: note.trim() || undefined, startEdited: edited || fix, startUnverified: match?.unverified, startPlace: (fix && base.startPlace) || yer }
       : { ...base, source: 'uygulama', endKm: km, endAt: (fix && base.endAt) || now, endPhoto: photoKey, endNote: note.trim() || undefined, endEdited: edited || fix, endUnverified: match?.unverified, endPlace: (fix && base.endPlace) || yer });
+    if (SUNUCU) kuyrugaEkle(key, phase);
     setConfirm(false);
     onDone?.();
   };

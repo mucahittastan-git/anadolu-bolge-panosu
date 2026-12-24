@@ -182,3 +182,6 @@ export const userUpdate = z.object({
 
 /* ---------- Mükerrer kayıt denetimi ---------- */
 export * from './duplicates';
+
+/* ---------- KM takibi ---------- */
+export * from './km';

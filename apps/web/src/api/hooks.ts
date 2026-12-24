@@ -43,7 +43,7 @@ export function useLiveUpdates() {
     let t: ReturnType<typeof setTimeout> | undefined;
     es.addEventListener('change', () => {
       clearTimeout(t);
-      t = setTimeout(() => { qc.invalidateQueries({ queryKey: ['board'] }); qc.invalidateQueries({ queryKey: ['activity'] }); }, 150);
+      t = setTimeout(() => { qc.invalidateQueries({ queryKey: ['board'] }); qc.invalidateQueries({ queryKey: ['activity'] }); qc.invalidateQueries({ queryKey: ['km'] }); }, 150);
     });
     return () => { clearTimeout(t); es.close(); };
   }, [qc]);

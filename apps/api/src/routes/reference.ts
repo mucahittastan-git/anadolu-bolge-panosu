@@ -8,7 +8,14 @@ const CACHE = 'public, max-age=300';
 export const referenceRoutes: FastifyPluginAsync = async (app) => {
   const q = <T>(query: ReturnType<typeof sql>) => app.db.execute(query).then((r) => r.rows as T[]);
 
-  app.get('/districts', async (): Promise<District[]> => q<District>(sql`
+  // Coğrafi veri çalışırken değişmez; her istekte veritabanından çekmek ücretsiz planın aktarım sınırını boşa harcar
+  const bellek = new Map<string, Promise<unknown>>();
+  const sabit = <T>(key: string, oku: () => Promise<T>): Promise<T> => {
+    if (!bellek.has(key)) bellek.set(key, oku().catch((e) => { bellek.delete(key); throw e; }));
+    return bellek.get(key) as Promise<T>;
+  };
+
+  app.get('/districts', async (): Promise<District[]> => sabit('districts', () => q<District>(sql`
     SELECT d.id, d.name, d.color, d.label_lat AS "labelLat", d.label_lon AS "labelLon",
       count(n.id)::int AS "neighborhoodCount",
       coalesce(sum(n.street_count),0)::int AS "streetCount",
@@ -16,14 +23,14 @@ export const referenceRoutes: FastifyPluginAsync = async (app) => {
       round(coalesce(sum(n.road_km),0)::numeric,1)::float AS "roadKm",
       round(coalesce(sum(n.area_km2),0)::numeric,1)::float AS "areaKm2"
     FROM districts d LEFT JOIN neighborhoods n ON n.district_id = d.id
-    GROUP BY d.id ORDER BY d.id`));
+    GROUP BY d.id ORDER BY d.id`)));
 
-  app.get('/neighborhoods', async (): Promise<Neighborhood[]> => q<Neighborhood>(sql`
+  app.get('/neighborhoods', async (): Promise<Neighborhood[]> => sabit('neighborhoods', () => q<Neighborhood>(sql`
     SELECT n.id, n.district_id AS "districtId", d.name AS "districtName", n.name,
       n.street_count AS "streetCount", n.avenue_count AS "avenueCount", n.road_km AS "roadKm",
       n.area_km2 AS "areaKm2", n.lat, n.lon
     FROM neighborhoods n JOIN districts d ON d.id = n.district_id
-    ORDER BY d.id, n.name`));
+    ORDER BY d.id, n.name`)));
 
   app.get<{ Params: { id: string } }>('/neighborhoods/:id', async (req) => {
     const id = Number(req.params.id);
@@ -66,7 +73,7 @@ export const referenceRoutes: FastifyPluginAsync = async (app) => {
     return { items, total, page: p.page, pageSize: p.pageSize };
   });
 
-  app.get('/adjacency', async (): Promise<Adjacency[]> => q<Adjacency>(sql`
+  app.get('/adjacency', async (): Promise<Adjacency[]> => sabit('adjacency', () => q<Adjacency>(sql`
     SELECT json_build_object('id', na.id, 'name', na.name, 'districtName', da.name) AS a,
            json_build_object('id', nb.id, 'name', nb.name, 'districtName', db.name) AS b,
            x.shared_m AS "sharedM"
@@ -74,33 +81,37 @@ export const referenceRoutes: FastifyPluginAsync = async (app) => {
     JOIN neighborhoods na ON na.id = x.a_id JOIN districts da ON da.id = na.district_id
     JOIN neighborhoods nb ON nb.id = x.b_id JOIN districts db ON db.id = nb.district_id
     WHERE na.district_id <> nb.district_id
-    ORDER BY x.shared_m DESC`));
+    ORDER BY x.shared_m DESC`)));
 
   /* ---- Harita katmanları (GeoJSON) ---- */
   app.get('/geo/districts', async (_req, reply) => {
     reply.header('cache-control', CACHE);
-    const [row] = await q<{ fc: unknown }>(sql`
+    const [row] = await sabit('geo-ilce', () => q<{ fc: unknown }>(sql`
       SELECT json_build_object('type','FeatureCollection','features', json_agg(json_build_object(
         'type','Feature','id', id,'geometry', geom,
         'properties', json_build_object('id', id, 'name', name, 'color', color, 'labelLat', label_lat, 'labelLon', label_lon)) ORDER BY id)) AS fc
-      FROM districts`);
+      FROM districts`));
     return row!.fc;
   });
 
   app.get('/geo/neighborhoods', async (_req, reply) => {
     reply.header('cache-control', CACHE);
-    const [row] = await q<{ fc: unknown }>(sql`
+    const [row] = await sabit('geo-mahalle', () => q<{ fc: unknown }>(sql`
       SELECT json_build_object('type','FeatureCollection','features', json_agg(json_build_object(
         'type','Feature','id', n.id,'geometry', n.geom,
         'properties', json_build_object('id', n.id, 'name', n.name, 'districtId', n.district_id, 'districtName', d.name,
           'lat', n.lat, 'lon', n.lon)))) AS fc
-      FROM neighborhoods n JOIN districts d ON d.id = n.district_id WHERE n.geom IS NOT NULL`);
+      FROM neighborhoods n JOIN districts d ON d.id = n.district_id WHERE n.geom IS NOT NULL`));
     return row!.fc;
   });
 
   app.get<{ Params: { name: string } }>('/geo/layers/:name', async (req, reply) => {
-    const [row] = await q<{ geojson: unknown }>(sql`SELECT geojson FROM map_layers WHERE name = ${req.params.name}`);
-    if (!row) throw notFound('Katman');
+    // Bilinmeyen ad belleğe alınmaz
+    const [row] = await sabit(`katman-${req.params.name}`, async () => {
+      const rows = await q<{ geojson: unknown }>(sql`SELECT geojson FROM map_layers WHERE name = ${req.params.name}`);
+      if (!rows.length) throw notFound('Katman');
+      return rows as [{ geojson: unknown }];
+    });
     reply.header('cache-control', CACHE);
     return row.geojson;
   });

@@ -1,12 +1,14 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import clsx from 'clsx';
-import { Check, Download, Image as ImageIcon, MapPin, RotateCcw, Search, Smartphone, X } from 'lucide-react';
+import { Check, Download, Image as ImageIcon, KeyRound, MapPin, RotateCcw, Search, Smartphone, X } from 'lucide-react';
 import { SHIFTS, SHIFT_LABEL, type Shift } from '@tms/shared';
-import { useKmPeople } from '../api/km';
+import { useKmList, useKmPeople } from '../api/km';
+import { useCan } from '../api/auth';
 import {
-  allRecords, analyse, exportXlsx, FLAG_LABEL, fmtDate, fmtKm, fmtTime, loadPhoto, todayIst, useKmStore, type Flag, type Row,
+  analyse, exportXlsx, FLAG_LABEL, fmtDate, fmtKm, fmtTime, loadPhoto, todayIst, useKmStore, type Flag, type Row,
 } from '../lib/km';
 import { DataTable, type Col } from '../components/DataTable';
+import { KuryeErisimi } from '../components/KuryeErisimi';
 import { Avatar, ClearFilters, Hero, Loading, Modal, Plate } from '../components/ui';
 import { Sayac } from '../components/Tambur';
 import { DEMO } from '../lib/demo';
@@ -28,17 +30,18 @@ const shiftDay = (d: string, n: number) => new Date(new Date(d + 'T12:00:00').ge
 export function KmPage() {
   useKmResume();
   const people = useKmPeople();
-  const app = useKmStore((s) => s.records);
-  const setReview = useKmStore((s) => s.setReview);
+  const { admin, edit } = useCan();
+  const [erisim, setErisim] = useState(false);
   const reset = useKmStore((s) => s.reset);
   const today = todayIst();
   const [period, setPeriod] = useState<Period>('7gun');
+  const { records, setReview, error } = useKmList(period === 'tumu');
   const [shift, setShift] = useState<Shift | null>(null);
   const [q, setQ] = useState('');
   const [onlyFlags, setOnlyFlags] = useState(false);
   const [photo, setPhoto] = useState<{ row: Row; phase: 'start' | 'end' } | null>(null);
 
-  const rows = useMemo(() => analyse(allRecords(app), today), [app, today]);
+  const rows = useMemo(() => analyse(records ?? [], today), [records, today]);
   /** Bugün henüz KM girmemiş kişiler de satır olarak görünsün */
   const withMissing = useMemo(() => {
     if (!people) return rows;
@@ -59,7 +62,8 @@ export function KmPage() {
       && (!onlyFlags || r.flags.some((f) => SEVERE.includes(f))));
   }, [withMissing, period, shift, q, onlyFlags, people, today]);
 
-  if (!people) return <Loading />;
+  if (error) return <p role="alert" className="p-6">KM kayıtları alınamadı: {error.message}. Sayfayı yenileyin.</p>;
+  if (!people || !records) return <Loading />;
   const worked = filtered.filter((r) => !r.izin && r.startKm != null);
   const stats = {
     started: worked.length,
@@ -86,10 +90,10 @@ export function KmPage() {
     );
   };
 
-  const reviewCell = (r: Row) => r.startKm == null && r.endKm == null ? null : (
+  const reviewCell = (r: Row) => !edit || (r.startKm == null && r.endKm == null) ? null : (
     <span className="inline-flex gap-1 max-md:gap-2">
-      <button title="Onayla" aria-label="Onayla" aria-pressed={r.review === 'onay'} onClick={(e) => { e.stopPropagation(); setReview(r.key, r.review === 'onay' ? null : 'onay'); }} className={clsx('grid size-7 place-items-center rounded-lg border max-md:size-11', r.review === 'onay' ? 'border-green-600 bg-green-600 text-white' : 'border-line hover:border-green-600')}><Check className="size-3.5 max-md:size-5" /></button>
-      <button title="İtiraz" aria-label="İtiraz" aria-pressed={r.review === 'itiraz'} onClick={(e) => { e.stopPropagation(); setReview(r.key, r.review === 'itiraz' ? null : 'itiraz'); }} className={clsx('grid size-7 place-items-center rounded-lg border max-md:size-11', r.review === 'itiraz' ? 'border-red-600 bg-red-600 text-white' : 'border-line hover:border-red-600')}><X className="size-3.5 max-md:size-5" /></button>
+      <button title="Onayla" aria-label="Onayla" aria-pressed={r.review === 'onay'} onClick={(e) => { e.stopPropagation(); setReview(r, r.review === 'onay' ? null : 'onay'); }} className={clsx('grid size-7 place-items-center rounded-lg border max-md:size-11', r.review === 'onay' ? 'border-green-600 bg-green-600 text-white' : 'border-line hover:border-green-600')}><Check className="size-3.5 max-md:size-5" /></button>
+      <button title="İtiraz" aria-label="İtiraz" aria-pressed={r.review === 'itiraz'} onClick={(e) => { e.stopPropagation(); setReview(r, r.review === 'itiraz' ? null : 'itiraz'); }} className={clsx('grid size-7 place-items-center rounded-lg border max-md:size-11', r.review === 'itiraz' ? 'border-red-600 bg-red-600 text-white' : 'border-line hover:border-red-600')}><X className="size-3.5 max-md:size-5" /></button>
     </span>
   );
 
@@ -155,6 +159,7 @@ export function KmPage() {
     <div className="mx-auto max-w-[1600px] space-y-4 p-5 max-md:space-y-3 max-md:p-3">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-mute">
         <p className="mr-auto max-w-[90ch]">Taşımacılar KM'lerini {APP_NAME} uygulamasından girer, bu listeyi görmez. KM gösterge fotoğrafından okunur; fotoğraf olmadan slot başlamaz ya da bitmez.</p>
+        {!DEMO && admin && <button className="btn-outline text-ink" onClick={() => setErisim(true)}><KeyRound size={15} />Taşımacı girişleri</button>}
         <a className="btn-outline text-ink" href={courierUrl} target="_blank" rel="noreferrer"><Smartphone size={15} />Taşımacı uygulamasını aç</a>
       </div>
 
@@ -181,7 +186,9 @@ export function KmPage() {
 
       <DataTable rows={filtered} cols={cols} rowKey={(r) => r.key} initialSort={{ key: 'tarih', dir: -1 }} pageSize={60} empty="Bu filtreyle kayıt yok" card={card} />
 
-      <p className="text-xs text-mute">Kurallar: başlangıç KM, aynı aracın son KM'sinden az olamaz; fazla olabilir, çünkü araçlar taşımacıların kendi aracıdır ve iş dışında da kullanılır. Son kayıttan bu yana gün başına 1.000 km'yi aşan ya da son KM'den az olan fotoğraf "bu araca ait değil" diye reddedilir. Bitiş KM başlangıçtan az, bir slot 1.000 km'den fazla olamaz; 5 km altı, 400 km üstü ya da kişinin ortalamasının iki katından fazlası açıklama ister. Fotoğraf zorunludur; KM fotoğraftan okunur, net okumada yalnızca tek hane düzeltilebilir ("Düzeltildi"), iki fotoğrafta da net okunamayan KM "Fotoğraf doğrulanmadı" olarak işaretlenir. 1-15 Aralık kayıtları gösterim için üretilmiş örnek veridir.</p>
+      <p className="text-xs text-mute">Kurallar: başlangıç KM, aynı aracın son KM'sinden az olamaz; fazla olabilir, çünkü araçlar taşımacıların kendi aracıdır ve iş dışında da kullanılır. Son kayıttan bu yana gün başına 1.000 km'yi aşan ya da son KM'den az olan fotoğraf "bu araca ait değil" diye reddedilir. Bitiş KM başlangıçtan az, bir slot 1.000 km'den fazla olamaz; 5 km altı, 400 km üstü ya da kişinin ortalamasının iki katından fazlası açıklama ister. Fotoğraf zorunludur; KM fotoğraftan okunur, net okumada yalnızca tek hane düzeltilebilir ("Düzeltildi"), iki fotoğrafta da net okunamayan KM "Fotoğraf doğrulanmadı" olarak işaretlenir.{DEMO ? ' 1-15 Aralık kayıtları gösterim için üretilmiş örnek veridir.' : ' İnternetsiz girilip sonradan gelen kayıt "Sonradan gönderildi" olur; saati telefonun saatidir. Fotoğraflar 30 gün sonra silinir, KM kaydı kalır.'}</p>
+
+      {!DEMO && admin && <KuryeErisimi open={erisim} onClose={() => setErisim(false)} people={people.list} />}
 
       <PhotoModal sel={photo} name={photo ? people.byWho.get(photo.row.who)?.fullName ?? photo.row.who : ''} onClose={() => setPhoto(null)} />
     </div>
@@ -197,7 +204,7 @@ function Flags({ r, today }: { r: Row; today: string }) {
       {r.flags.length === 0 && <span className="chip bg-green-100 text-green-800">Tamam</span>}
       {r.flags.map((f) => (
         <span key={f} title={f === 'not' ? [r.startNote, r.endNote].filter(Boolean).join(' · ') : undefined}
-          className={clsx('chip', f === 'acik-slot' ? 'bg-sky-100 text-sky-800' : f === 'not' || f === 'duzeltme' ? 'bg-amber-100 text-amber-900' : f === 'is-disi' ? 'bg-canvas text-mute' : 'bg-red-100 text-red-800')}>{FLAG_LABEL[f]}</span>
+          className={clsx('chip', f === 'acik-slot' ? 'bg-sky-100 text-sky-800' : f === 'not' || f === 'duzeltme' || f === 'gec' ? 'bg-amber-100 text-amber-900' : f === 'is-disi' ? 'bg-canvas text-mute' : 'bg-red-100 text-red-800')}>{FLAG_LABEL[f]}</span>
       ))}
     </span>
   );
@@ -233,11 +240,12 @@ function Yerler({ r, onOpen }: { r: Row; onOpen: (phase: 'start' | 'end') => voi
 
 function PhotoModal({ sel, name, onClose }: { sel: { row: Row; phase: 'start' | 'end' } | null; name: string; onClose: () => void }) {
   const [src, setSrc] = useState<string | undefined>();
+  const [yok, setYok] = useState(false);
+  const foto = sel ? (sel.phase === 'start' ? sel.row.startPhoto : sel.row.endPhoto) : undefined;
   useEffect(() => {
-    setSrc(undefined);
-    const k = sel ? (sel.phase === 'start' ? sel.row.startPhoto : sel.row.endPhoto) : undefined;
-    if (k) void loadPhoto(k).then(setSrc);
-  }, [sel]);
+    setSrc(undefined); setYok(false);
+    if (foto) void loadPhoto(foto).then(setSrc);
+  }, [foto]);
   const r = sel?.row;
   const km = r ? (sel!.phase === 'start' ? r.startKm : r.endKm) : null;
   const yer = r ? (sel!.phase === 'start' ? r.startPlace : r.endPlace) : undefined;
@@ -248,7 +256,7 @@ function PhotoModal({ sel, name, onClose }: { sel: { row: Row; phase: 'start' | 
     <Modal open={!!sel} onClose={onClose} title={`${name} · ${sel?.phase === 'start' ? 'Başlangıç' : 'Bitiş'}`} wide>
       {r && <>
         <div className={clsx('grid gap-3', igneler.length > 0 && 'md:grid-cols-2')}>
-          {src ? <img src={src} alt="Kilometre fotoğrafı" className={clsx('w-full rounded-xl bg-ink object-contain', igneler.length > 0 ? 'h-80' : 'max-h-[60vh]')} /> : <Loading label="Fotoğraf yükleniyor…" />}
+          {src ? <img src={src} onError={() => { setSrc(undefined); setYok(true); }} alt="Kilometre fotoğrafı" className={clsx('w-full rounded-xl bg-ink object-contain', igneler.length > 0 ? 'h-80' : 'max-h-[60vh]')} /> : foto && !yok ? <Loading label="Fotoğraf yükleniyor…" /> : <p className="grid h-40 place-items-center rounded-xl bg-canvas px-4 text-center text-sm text-mute">Fotoğraf yok. 30 günden eski fotoğraflar silinir.</p>}
           {igneler.length > 0 && <Suspense fallback={<Loading label="Harita yükleniyor…" />}><KonumHarita igneler={igneler} /></Suspense>}
         </div>
         <div className="mt-3 flex flex-wrap items-baseline gap-x-4 gap-y-1 text-sm">

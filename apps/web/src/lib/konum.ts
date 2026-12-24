@@ -1,7 +1,6 @@
 /** Slotun başladığı ve bittiği andaki konum. Yalnızca taşımacı açık rıza verdiyse ve yalnızca o iki anda alınır; arada izleme yoktur. */
-export interface Nokta { lat: number; lng: number; acc: number }
-/** Konum neden yok: taşımacı izin vermedi ya da telefon o an bulamadı */
-export type Konum = Nokta | 'izinsiz' | 'alinamadi';
+import type { Konum, Nokta } from '@tms/shared';
+export type { Konum, Nokta };
 
 /** Aydınlatma metni değişirse artırılır, rıza yeniden sorulur */
 export const METIN_SURUMU = 1;

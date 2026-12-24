@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
+import type { KmRecord } from '@tms/shared';
 import {
-  bigserial, boolean, check, doublePrecision, integer, jsonb, pgTable, primaryKey, real, serial, text, timestamp, unique,
+  bigserial, boolean, check, customType, doublePrecision, integer, jsonb, pgTable, primaryKey, real, serial, text, timestamp, unique,
 } from 'drizzle-orm/pg-core';
 
 export const districts = pgTable('districts', {
@@ -103,3 +104,53 @@ export const sessions = pgTable('sessions', {
   expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 });
+
+/* ---------- KM takibi ---------- */
+const bytea = customType<{ data: Buffer }>({ dataType: () => 'bytea' });
+const PHASES = ['start', 'end'] as const;
+
+export const kmRecords = pgTable('km_records', {
+  id: serial('id').primaryKey(),
+  carrierId: integer('carrier_id').references(() => carriers.id, { onDelete: 'set null' }),
+  who: text('who').notNull(),
+  plateKey: text('plate_key').notNull(),
+  date: text('date').notNull(),
+  data: jsonb('data').$type<Omit<KmRecord, 'key' | 'who' | 'date' | 'id'>>().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [unique().on(t.carrierId, t.date)]);
+
+export const kmPhotos = pgTable('km_photos', {
+  recordId: integer('record_id').notNull().references(() => kmRecords.id, { onDelete: 'cascade' }),
+  phase: text('phase', { enum: PHASES }).notNull(),
+  jpeg: bytea('jpeg').notNull(),
+  at: timestamp('at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [primaryKey({ columns: [t.recordId, t.phase] })]);
+
+export const carrierPins = pgTable('carrier_pins', {
+  carrierId: integer('carrier_id').primaryKey().references(() => carriers.id, { onDelete: 'cascade' }),
+  pinHash: text('pin_hash').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const carrierSessions = pgTable('carrier_sessions', {
+  tokenHash: text('token_hash').primaryKey(),
+  carrierId: integer('carrier_id').notNull().references(() => carriers.id, { onDelete: 'cascade' }),
+  expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const pushSubscriptions = pgTable('push_subscriptions', {
+  endpoint: text('endpoint').primaryKey(),
+  carrierId: integer('carrier_id').notNull().references(() => carriers.id, { onDelete: 'cascade' }),
+  keys: jsonb('keys').$type<{ p256dh: string; auth: string }>().notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const remindersSent = pgTable('reminders_sent', {
+  carrierId: integer('carrier_id').notNull().references(() => carriers.id, { onDelete: 'cascade' }),
+  date: text('date').notNull(),
+  phase: text('phase', { enum: PHASES }).notNull(),
+  at: timestamp('at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [primaryKey({ columns: [t.carrierId, t.date, t.phase] })]);
+
+export const appSettings = pgTable('app_settings', { key: text('key').primaryKey(), value: jsonb('value').notNull() });

@@ -24,7 +24,7 @@ async function renumber(tx: Tx, regionId: number, shift: Shift, orderedIds?: num
   for (const [i, id] of ids.entries()) await tx.update(s.assignments).set({ position: i }).where(eq(s.assignments.id, id));
 }
 
-async function readBoard(db: Db | Tx): Promise<Board> {
+export async function readBoard(db: Db | Tx): Promise<Board> {
   const regions = await db.select({ id: s.regions.id, name: s.regions.name, color: s.regions.color, position: s.regions.position })
     .from(s.regions).orderBy(asc(s.regions.position), asc(s.regions.id));
   const carriers = await db.select({ id: s.carriers.id, fullName: s.carriers.fullName, plate: s.carriers.plate, phone: s.carriers.phone, color: s.carriers.color, active: s.carriers.active })
