@@ -77,6 +77,8 @@ async function registerWorker() {
     const reg = await navigator.serviceWorker.register(`${BASE}kurye-sw.js`, { scope: `${BASE}kurye` });
     // Devralmadan önce inen her şey (geç yüklenen yazı tipleri dahil) listeye girsin
     await workerReady();
+    // Henüz ekranda kullanılmamış kalınlıklar da insin; yoksa çevrimdışı ilk kez gerektiklerinde bulunamaz
+    await Promise.all(['400 16px Barlow', '500 16px Barlow', '600 16px Barlow', '600 16px "Barlow Condensed"'].map((f) => document.fonts.load(f, 'AaĞğİıŞş')));
     await document.fonts.ready;
     const worker = reg.active ?? reg.waiting ?? reg.installing;
     const urls = [new URL(`${BASE}kurye-icon-192.png`, location.href).href, ...performance.getEntriesByType('resource').map((r) => r.name)];
