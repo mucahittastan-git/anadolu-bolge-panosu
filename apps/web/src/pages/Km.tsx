@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import clsx from 'clsx';
-import { Check, Download, Image as ImageIcon, RotateCcw, Search, Smartphone, X } from 'lucide-react';
+import { Check, Download, Image as ImageIcon, MapPin, RotateCcw, Search, Smartphone, X } from 'lucide-react';
 import { SHIFTS, SHIFT_LABEL, type Shift } from '@tms/shared';
 import { useKmPeople } from '../api/km';
 import {
@@ -11,6 +11,8 @@ import { Avatar, ClearFilters, Hero, Loading, Modal, Plate } from '../components
 import { Sayac } from '../components/Tambur';
 import { DEMO } from '../lib/demo';
 import { APP_NAME, useKmResume } from '../lib/kuryeApp';
+import { haritaUrl, konumYazi, type Konum } from '../lib/konum';
+import { mahalleBul } from '../lib/mahalleBul';
 
 type Period = 'bugun' | 'dun' | '7gun' | 'ay' | 'tumu';
 const PERIODS: { v: Period; label: string }[] = [
@@ -70,6 +72,7 @@ export function KmPage() {
     const km = phase === 'start' ? r.startKm : r.endKm;
     const at = phase === 'start' ? r.startAt : r.endAt;
     const ph = phase === 'start' ? r.startPhoto : r.endPhoto;
+    const yer = phase === 'start' ? r.startPlace : r.endPlace;
     if (r.izin) return <span className="text-mute">İzinli</span>;
     if (km == null) return <span className="text-mute">—</span>;
     return (
@@ -77,6 +80,7 @@ export function KmPage() {
         <span className="tabular-nums">{fmtKm(km)}</span>
         {at && <span className="text-[11px] text-mute">{fmtTime(at)}</span>}
         {ph && <button onClick={(e) => { e.stopPropagation(); setPhoto({ row: r, phase }); }} className="rounded p-0.5 text-brand hover:bg-brand-50 max-md:p-2" aria-label="Fotoğrafı gör"><ImageIcon className="size-3.5 max-md:size-5" /></button>}
+        {typeof yer === 'object' && <a href={haritaUrl(yer)} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()} className="rounded p-0.5 text-brand hover:bg-brand-50 max-md:p-2" aria-label="Konumu haritada gör" title="Konumu haritada gör"><MapPin className="size-3.5 max-md:size-5" /></a>}
       </span>
     );
   };
@@ -196,6 +200,25 @@ function Flags({ r, today }: { r: Row; today: string }) {
   );
 }
 
+/** Slotun başladığı ya da bittiği yer: mahalle adı ve harita bağlantısı */
+function Yer({ k }: { k: Konum | undefined }) {
+  const [ad, setAd] = useState<string | null>(null);
+  useEffect(() => {
+    let stop = false;
+    setAd(null);
+    if (typeof k === 'object') void mahalleBul(k).then((a) => { if (!stop) setAd(a); }).catch(() => {});
+    return () => { stop = true; };
+  }, [k]);
+  if (!k) return null;
+  return (
+    <p className="mt-2 flex items-center gap-1.5 text-sm"><MapPin size={15} className="shrink-0 text-brand" />
+      {typeof k === 'object'
+        ? <span><a className="font-medium text-brand underline" href={haritaUrl(k)} target="_blank" rel="noreferrer">{ad ?? 'Haritada gör'}</a> <span className="text-mute">±{k.acc} m</span></span>
+        : <span className="text-mute">{konumYazi(k)}</span>}
+    </p>
+  );
+}
+
 function PhotoModal({ sel, name, onClose }: { sel: { row: Row; phase: 'start' | 'end' } | null; name: string; onClose: () => void }) {
   const [src, setSrc] = useState<string | undefined>();
   useEffect(() => {
@@ -215,6 +238,7 @@ function PhotoModal({ sel, name, onClose }: { sel: { row: Row; phase: 'start' | 
           <span className="text-mute">{fmtDate(r.date)} {fmtTime(sel!.phase === 'start' ? r.startAt : r.endAt)}</span>
           {note && <span className="w-full rounded-lg bg-amber-50 px-2 py-1 text-amber-900">Açıklama: {note}</span>}
         </div>
+        <Yer k={sel!.phase === 'start' ? r.startPlace : r.endPlace} />
         <p className="mt-2 text-xs text-mute">Fotoğraftaki rakamlarla girilen KM'yi karşılaştırıp tablodan onaylayın ya da itiraz edin.</p>
       </>}
     </Modal>

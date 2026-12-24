@@ -11,6 +11,10 @@ import type { OdoPick } from '../lib/odoPick';
 import { APP_NAME, IS_IOS, KURYE_APP, useInstallPrompt, useKmResume, useKuryeInstallable, workerReady } from '../lib/kuryeApp';
 import { Loading, Modal } from '../components/ui';
 import { Sayac, Wordmark } from '../components/Tambur';
+import { Acilis } from '../components/Acilis';
+import { Cekim, type Kare } from '../components/Cekim';
+import { KonumIzni } from '../components/KonumIzni';
+import { damgala, konumAl, konumYazi, rizaOku, type Konum } from '../lib/konum';
 import '../kurye.css';
 
 /** OCR yalnızca bu ekranda, ayrı parça olarak yüklenir */
@@ -29,6 +33,7 @@ export function CourierApp() {
 
   return (
     <div className="kurye min-h-dvh bg-[#dfe9e7] sm:py-6">
+      <Acilis />
       <div className="mx-auto flex min-h-dvh max-w-[430px] flex-col bg-canvas shadow-xl sm:min-h-[820px] sm:overflow-hidden sm:rounded-[28px]">
         {!people ? <><Top /><Loading /></> : person ? <Home key={person.who} person={person} onExit={() => choose(null)} /> : <Login people={people.list} onPick={choose} />}
         {!KURYE_APP && <div className="px-4 pb-5"><InstallCard /></div>}
@@ -190,6 +195,7 @@ function Home({ person, onExit }: { person: KmPerson; onExit: () => void }) {
             <FixButton onClick={() => setFixing('end')}>Bitiş KM yanlış, düzelt</FixButton>
           </>}
         </>}
+        <KonumIzni who={person.who} />
       </section>
     </main>
   </>);
@@ -249,6 +255,9 @@ function KmForm({ phase, person, all, rec, prev, fix, onDone }: {
   // Okuma bitince sonuç (KM ya da ret nedeni) fotoğrafın altında kalmasın
   useEffect(() => { if (ocr && ocr !== 'okunuyor') kmRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, [ocr]);
   const fileRef = useRef<HTMLInputElement>(null);
+  const [kamera, setKamera] = useState(false);
+  /** Fotoğrafın çekildiği an ve yer; konum arka planda bulunur, onay beklemez */
+  const an = useRef<{ at: Date; yer: Promise<Konum> } | null>(null);
   const km = raw ? Number(raw) : null;
   const read = ocr && typeof ocr === 'object' ? ocr : null;
   const date = rec?.date ?? today;
@@ -263,31 +272,48 @@ function KmForm({ phase, person, all, rec, prev, fix, onDone }: {
   const missing = !photo ? 'Kilometre göstergesinin fotoğrafını çek.' : ocr === 'okunuyor' ? 'Fotoğraf okunuyor…' : km == null ? `${phase === 'start' ? 'Başlangıç' : 'Bitiş'} KM'ni yaz.` : check && !check.ok ? check.error : check?.needNote && note.trim().length < 5 ? 'Açıklama yaz (en az 5 harf).' : null;
   const label = fix ? 'KM’yi düzelt' : phase === 'start' ? 'Slot başlat' : 'Slot bitir';
 
-  const onFile = async (f?: File) => {
+  /** Önce çerçevenin içi okunur; net değilse fotoğrafın tamamı da denenir */
+  const oku = async (url: string, cropUrl: string | null) => {
+    const { readOdometer } = await loadOdo();
+    const son = phase === 'start' ? prev?.km ?? null : rec?.startKm ?? null;
+    const gap = phase === 'start' && prev ? maxGap(prev.date, date) : RULES.maxSlot;
+    const ilk = cropUrl ? await readOdometer(cropUrl, son, gap) : null;
+    if (ilk?.sure) return ilk;
+    const tam = await readOdometer(url, son, gap);
+    return tam?.sure ? tam : ilk ?? tam;
+  };
+
+  const kameraAc = () => ('mediaDevices' in navigator ? setKamera(true) : fileRef.current?.click());
+
+  const onFile = async (f?: Blob, crop?: Blob) => {
     if (!f) return;
+    an.current = { at: new Date(), yer: rizaOku(person.who)?.izin ? konumAl() : Promise.resolve('izinsiz') };
     const n = ++shot.current;   // yeni fotoğraf çekilirse eski okumanın sonucu kullanılmaz
     const url = URL.createObjectURL(f);
+    const cropUrl = crop ? URL.createObjectURL(crop) : null;
     setBusy(true); setRaw(''); setNote(''); typed.current = false;
     try {
       setPhoto(await compressImage(f));
       setOcr('okunuyor');
-      const r = await loadOdo().then((o) => o.readOdometer(url, phase === 'start' ? prev?.km ?? null : rec?.startKm ?? null, phase === 'start' && prev ? maxGap(prev.date, date) : RULES.maxSlot)).catch(() => null);
+      const r = await oku(url, cropUrl).catch(() => null);
       if (n !== shot.current) return;
       setOcr(r ?? 'okunamadi');
       setPhotos((x) => x + 1);
       if (r && !typed.current) setRaw(String(r.km));
-    } catch { setPhoto(null); } finally { URL.revokeObjectURL(url); setBusy(false); }
+    } catch { setPhoto(null); } finally { URL.revokeObjectURL(url); if (cropUrl) URL.revokeObjectURL(cropUrl); setBusy(false); }
   };
 
   const commit = async () => {
     const key = rec?.key ?? `${person.who}|${today}`;
     const photoKey = `${key}|${phase}`;
-    await savePhoto(photoKey, photo!);
+    const yer = (await an.current?.yer) ?? 'alinamadi';
+    const saat = (an.current?.at ?? new Date()).toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul', dateStyle: 'short', timeStyle: 'medium' });
+    await savePhoto(photoKey, await damgala(photo!, [[person.plate, saat].filter(Boolean).join('   '), konumYazi(yer)]));
     const now = new Date().toISOString();
     const base: KmRecord = rec ?? { key, who: person.who, date: today, plate: person.plate, startKm: null, endKm: null, source: 'uygulama' };
     upsert(phase === 'start'
-      ? { ...base, source: 'uygulama', izin: false, startKm: km, startAt: (fix && base.startAt) || now, startPhoto: photoKey, startNote: note.trim() || undefined, startEdited: edited || fix, startUnverified: match?.unverified }
-      : { ...base, source: 'uygulama', endKm: km, endAt: (fix && base.endAt) || now, endPhoto: photoKey, endNote: note.trim() || undefined, endEdited: edited || fix, endUnverified: match?.unverified });
+      ? { ...base, source: 'uygulama', izin: false, startKm: km, startAt: (fix && base.startAt) || now, startPhoto: photoKey, startNote: note.trim() || undefined, startEdited: edited || fix, startUnverified: match?.unverified, startPlace: (fix && base.startPlace) || yer }
+      : { ...base, source: 'uygulama', endKm: km, endAt: (fix && base.endAt) || now, endPhoto: photoKey, endNote: note.trim() || undefined, endEdited: edited || fix, endUnverified: match?.unverified, endPlace: (fix && base.endPlace) || yer });
     setConfirm(false);
     onDone?.();
   };
@@ -298,13 +324,14 @@ function KmForm({ phase, person, all, rec, prev, fix, onDone }: {
         <li>
           <div className="mb-1.5 flex items-center gap-2 font-semibold"><Step n={1} done={!!photo && !rejected} />Kilometre fotoğrafı</div>
           <input ref={fileRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => { void onFile(e.target.files?.[0]); e.target.value = ''; }} />
+          {kamera && <Cekim onClose={() => setKamera(false)} onPhoneCamera={() => { setKamera(false); fileRef.current?.click(); }} onShot={(k: Kare) => { setKamera(false); void onFile(k.photo, k.crop); }} />}
           {photo ? (
             <div className="relative overflow-hidden rounded-xl border border-line">
               <img src={photo} alt="Kilometre fotoğrafı" className="max-h-72 w-full bg-ink object-contain" />
-              <button onClick={() => fileRef.current?.click()} className="absolute bottom-2 right-2 rounded-full bg-black/60 px-3 py-1.5 text-xs font-medium text-white">Yeniden çek</button>
+              <button onClick={kameraAc} className="absolute bottom-2 right-2 rounded-full bg-black/60 px-3 py-1.5 text-xs font-medium text-white">Yeniden çek</button>
             </div>
           ) : (
-            <button onClick={() => fileRef.current?.click()} disabled={busy}
+            <button onClick={kameraAc} disabled={busy}
               className="grid w-full place-items-center gap-1 rounded-xl bg-ink py-7 text-white active:bg-ink/90">
               <Camera size={32} className="text-sari" /><span className="text-lg font-semibold">{busy ? 'Hazırlanıyor…' : 'Göstergenin fotoğrafını çek'}</span>
               <span className="px-4 text-sm text-white/80">KM fotoğraftan otomatik okunur, yakından ve net çek</span>

@@ -5,6 +5,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { plateKey } from '@tms/shared';
+import { haritaUrl, konumYazi, type Konum } from './konum';
 import history from '../data/km_ornek.json';
 
 export type Phase = 'start' | 'end';
@@ -23,6 +24,7 @@ export interface KmRecord {
   startNote?: string; endNote?: string;
   startEdited?: boolean; endEdited?: boolean;   // fotoğraftan okunandan farklı yazıldı ya da sonradan düzeltildi
   startUnverified?: boolean; endUnverified?: boolean;   // KM fotoğraftan net okunamadı, yazılan değer kontrol edilmeli
+  startPlace?: Konum; endPlace?: Konum;   // slotun başladığı ve bittiği yer; yalnızca rıza verildiyse nokta içerir
   source: 'excel' | 'uygulama';
   review?: Review;
 }
@@ -218,7 +220,7 @@ async function clearPhotos() {
 }
 
 /** Fotoğrafı küçültüp JPEG'e çevirir (en uzun kenar 900 px) */
-export async function compressImage(file: File, max = 900): Promise<string> {
+export async function compressImage(file: Blob, max = 900): Promise<string> {
   const url = URL.createObjectURL(file);
   try {
     const img = await new Promise<HTMLImageElement>((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
@@ -231,6 +233,8 @@ export async function compressImage(file: File, max = 900): Promise<string> {
 }
 
 /* ---------- Excel'e aktar ---------- */
+const konumHucre = (k: Konum | undefined) => (typeof k === 'object' ? haritaUrl(k) : konumYazi(k));
+
 export async function exportXlsx(rows: Row[], meta: (r: Row) => { shift: string; region: string }, fileLabel: string) {
   const XLSX = await import('xlsx');
   const data = rows.map((r) => {
@@ -249,12 +253,14 @@ export async function exportXlsx(rows: Row[], meta: (r: Row) => { shift: string;
       'Önceki bitişe göre': r.gap ?? '',
       'Uyarı': r.flags.filter((f) => f !== 'not').map((f) => FLAG_LABEL[f]).join(', '),
       'Açıklama': [r.startNote && `Başlangıç: ${r.startNote}`, r.endNote && `Bitiş: ${r.endNote}`].filter(Boolean).join(' · '),
+      'Başlangıç konumu': konumHucre(r.startPlace),
+      'Bitiş konumu': konumHucre(r.endPlace),
       'Onay': r.review === 'onay' ? 'Onaylandı' : r.review === 'itiraz' ? 'İtiraz' : '',
       'Kaynak': r.source === 'excel' ? 'Excel' : 'Uygulama',
     };
   });
   const ws = XLSX.utils.json_to_sheet(data, { cellDates: true, dateNF: 'dd.mm.yyyy' });
-  ws['!cols'] = [24, 11, 11, 13, 13, 8, 9, 22, 10, 10, 12, 28, 40, 11, 10].map((w) => ({ wch: w }));
+  ws['!cols'] = [24, 11, 11, 13, 13, 8, 9, 22, 10, 10, 12, 28, 40, 24, 24, 11, 10].map((w) => ({ wch: w }));
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, 'KM Takip');
   XLSX.writeFile(wb, `BT-KM-TAKIP-${fileLabel}.xlsx`);
