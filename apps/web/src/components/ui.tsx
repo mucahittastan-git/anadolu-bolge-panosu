@@ -125,14 +125,6 @@ export function Loading({ label = 'Yükleniyor…' }: { label?: string }) {
   return <div className="grid h-full min-h-40 place-items-center text-sm text-mute" role="status">{label}</div>;
 }
 
-export function Bar({ value, max, color }: { value: number; max: number; color: string }) {
-  return (
-    <div className="h-2 overflow-hidden rounded-full bg-brand-50">
-      <div className="h-full rounded-full" style={{ width: `${max ? Math.min(100, (value / max) * 100) : 0}%`, background: color }} />
-    </div>
-  );
-}
-
 /** Etkin filtre varsa görünen "Temizle" düğmesi */
 export function ClearFilters({ active, onClear, className }: { active: boolean; onClear: () => void; className?: string }) {
   if (!active) return null;

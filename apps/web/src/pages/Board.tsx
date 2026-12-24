@@ -15,7 +15,9 @@ import { fmt } from '../lib/format';
 import { DistrictPills } from '../components/DistrictPills';
 import { Avatar, ClearFilters, Dot, Empty, Loading, Plate } from '../components/ui';
 import { CarrierDialog, RegionDialog } from '../components/Dialogs';
+import { BoardViewSwitch } from '../components/BoardViewSwitch';
 import { NeighborhoodDrawer } from '../components/NeighborhoodDrawer';
+import { MapBoard } from './BoardMap';
 
 type DragData = { type: 'card'; assignment: Assignment } | { type: 'nb'; ids: number[]; from: number | null };
 
@@ -27,6 +29,11 @@ const collision: CollisionDetection = (args) => {
 };
 
 export function BoardPage() {
+  return useUi((s) => s.boardView) === 'harita' ? <MapBoard /> : <CardBoard />;
+}
+
+/** Kart görünümü: taşımacılar bölge sütunlarında, sürükle bırak */
+function CardBoard() {
   const { shift, districtFilter, setDistrictFilter, showEmptyRegions, toggleEmpty, onlyFilteredRegions, toggleOnlyFiltered } = useUi();
   const model = useModel(shift);
   const { move, assign } = useBoardActions();
@@ -109,6 +116,7 @@ export function BoardPage() {
             <ClearFilters active={districtFilter != null || !!q || showEmptyRegions || selected.size > 0}
               onClear={() => { setDistrictFilter(null); setQ(''); setSelected(new Set()); if (showEmptyRegions) toggleEmpty(); if (!onlyFilteredRegions) toggleOnlyFiltered(); }} />
             <span className="flex-1 max-md:hidden" />
+            <BoardViewSwitch />
             {edit && <button className="btn-primary h-8 max-md:ml-auto" onClick={() => setCarrierDlg({ open: true })}><UserPlus size={15} />Taşımacı</button>}
             {edit && <button className="btn-outline h-8" onClick={() => setRegionDlg({ open: true, region: null })}><Plus size={15} />Bölge</button>}
           </div>
