@@ -1,0 +1,31 @@
+/* Taşımacının KM giriş uygulaması. Renkler, yazı tipi ve sayaç index.css'te, yönetim panosuyla ortaktır. */
+.kurye {
+  --kurye-pasif: #c3cfcd;
+  font-size: 15px;
+}
+
+/* Sayfa aşağı çekilince üst bölümün devamı görünsün */
+body:has(.kurye) { background: var(--color-brand); }
+
+/* Açılış animasyonu, toplam 2,3 sn */
+.acilis {
+  position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 36px;
+  background: var(--color-brand); animation: acilis-toplan 0.42s cubic-bezier(0.6, 0, 0.2, 1) 1.9s both;
+}
+.acilis svg { width: min(56vw, 240px); }
+.acilis-cizgi { stroke: var(--color-sari); stroke-width: 5; stroke-linecap: round; animation: acilis-yan 0.16s linear both; }
+.acilis-anahtar { transform-origin: 120px 120px; animation: acilis-cevir 0.42s cubic-bezier(0.5, 0, 0.3, 1.5) 0.25s both; }
+.acilis .acilis-son { width: 0.74em; padding: 0; }
+.tambur .acilis-harf { transition: none; animation: acilis-don 0.72s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+@keyframes acilis-cevir { from { transform: rotate(-60deg); } to { transform: rotate(0deg); } }
+@keyframes acilis-yan { from { stroke: #3d7d82; } }
+@keyframes acilis-don { from { transform: translateY(0); } to { transform: translateY(-75%); } }
+@keyframes acilis-toplan { from { clip-path: inset(0 0 0 0); } to { clip-path: inset(0 0 100% 0); } }
+
+/* Çekim çerçevesi: köşe işaretleri sarı, çevresi karanlık */
+.cekim-cerceve { box-shadow: 0 0 0 200vmax rgb(0 0 0 / 0.5); }
+.cekim-cerceve > span { position: absolute; width: 34px; height: 34px; border: 0 solid var(--color-sari); }
+.cekim-cerceve > span:nth-child(1) { left: 0; top: 0; border-width: 5px 0 0 5px; border-top-left-radius: 16px; }
+.cekim-cerceve > span:nth-child(2) { right: 0; top: 0; border-width: 5px 5px 0 0; border-top-right-radius: 16px; }
+.cekim-cerceve > span:nth-child(3) { left: 0; bottom: 0; border-width: 0 0 5px 5px; border-bottom-left-radius: 16px; }
+.cekim-cerceve > span:nth-child(4) { right: 0; bottom: 0; border-width: 0 5px 5px 0; border-bottom-right-radius: 16px; }

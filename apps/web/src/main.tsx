@@ -20,10 +20,13 @@ function AuthGate() {
   return <RouterProvider router={router} />;
 }
 
+/** Taşımacı ekranının kendi girişi vardır; panonun oturumunu sormaz, internetsiz de açılır */
+const KURYE = window.location.pathname.replace(/\/$/, '') === `${import.meta.env.BASE_URL}kurye`;
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <QueryClientProvider client={qc}>
-      <AuthGate />
+      {KURYE ? <RouterProvider router={router} /> : <AuthGate />}
       <Toaster position="bottom-right" richColors closeButton />
     </QueryClientProvider>
   </StrictMode>,

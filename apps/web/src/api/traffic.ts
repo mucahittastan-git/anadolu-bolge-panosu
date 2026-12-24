@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import type { FeatureCollection, Geometry } from 'geojson';
 import { useGeo } from './hooks';
-import { fetchCameras, fetchDistrictTraffic, fetchIndex, segmentDistricts } from '../lib/traffic';
+import { fetchDistrictTraffic, fetchIndex, segmentDistricts } from '../lib/traffic';
 
 type DistrictFC = FeatureCollection<Geometry, { id: number }>;
 const REFRESH = 60_000;
@@ -23,12 +23,4 @@ export function useDistrictTraffic() {
     refetchInterval: REFRESH, staleTime: 30_000, retry: 1,
   });
   return { ...data, isLoading: geo.isLoading || segs.isLoading || data.isLoading, error: segs.error ?? data.error };
-}
-
-export function useCameras() {
-  const geo = useGeo<DistrictFC>('districts');
-  return useQuery({
-    queryKey: ['trafik', 'kameralar'], queryFn: () => fetchCameras(geo.data!), enabled: !!geo.data,
-    staleTime: 30 * 60_000, retry: 1,
-  });
 }

@@ -1,7 +1,7 @@
 # Render Blueprint: tek web servisi (API + arayüz). Veritabanı Neon'da (ücretsiz PostgreSQL).
 services:
   - type: web
-    name: anadolu-tms
+    name: kontak-panel
     runtime: node
     plan: free
     region: frankfurt

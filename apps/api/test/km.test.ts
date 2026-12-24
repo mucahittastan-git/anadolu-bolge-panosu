@@ -1,0 +1,225 @@
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import type { FastifyInstance, InjectOptions } from 'fastify';
+import { eq, sql } from 'drizzle-orm';
+import { dateIst, HATIRLATMA_VARSAYILAN, shiftDay, type Board, type KmGonderi, type KmRecord, type KuryeDurum } from '@tms/shared';
+import { createDb, schema as s, type Db } from '../src/db/client.js';
+import { migrate } from '../src/db/migrate.js';
+import { resetAll, seedBoard, seedGeo } from '../src/db/seed.js';
+import { buildApp } from '../src/app.js';
+import { ensureAdmin } from '../src/lib/auth.js';
+import { ayarYaz, bakim, hatirlat, saatiGeldi, type Bildirim } from '../src/lib/hatirlat.js';
+
+const URL = process.env.TEST_DATABASE_URL ?? 'postgres://tms:tms@localhost:5432/tms_test';
+let app: FastifyInstance, db: Db, pool: { end(): Promise<void> };
+let admin = '', board: Board;
+
+const cookieOf = (res: { cookies: unknown }, name: string) => {
+  const c = (res.cookies as { name: string; value: string }[]).find((x) => x.name === name)!;
+  return `${c.name}=${c.value}`;
+};
+const call = (o: InjectOptions, cookie: string) => app.inject({ ...o, headers: { cookie } });
+
+beforeAll(async () => {
+  await migrate(URL, () => {});
+  const c = createDb(URL);
+  db = c.db; pool = c.pool;
+  await resetAll(db);
+  await seedGeo(db);
+  await seedBoard(db);
+  await db.execute(sql`TRUNCATE users RESTART IDENTITY CASCADE`);
+  await ensureAdmin(db, 'yonetici', 'gizli-sifre-123', () => {});
+  app = await buildApp(db);
+  admin = cookieOf(await app.inject({ method: 'POST', url: '/api/auth/login', payload: { username: 'yonetici', password: 'gizli-sifre-123' } }), 'tms_oturum');
+  board = (await call({ url: '/api/board' }, admin)).json<Board>();
+});
+afterAll(async () => { await app?.close(); await pool?.end(); });
+
+const foto = `data:image/jpeg;base64,${Buffer.concat([Buffer.from([0xff, 0xd8, 0xff]), Buffer.alloc(3000, 7)]).toString('base64')}`;
+/** Panodaki n. plakalı taşımacı (istenen vardiyada) */
+const tasimaci = (shift: 'sabah' | 'aksam', n = 0) => {
+  const ids = board.carriers.filter((c) => c.plate && board.assignments.find((a) => a.carrierId === c.id)?.shift === shift);
+  return ids[n]!;
+};
+async function gir(carrierId: number, plate: string) {
+  const [{ pin }] = (await call({ method: 'POST', url: '/api/km/pin', payload: { carrierIds: [carrierId] } }, admin)).json<[{ pin: string }]>();
+  const res = await app.inject({ method: 'POST', url: '/api/kurye/giris', payload: { plate, pin } });
+  expect(res.statusCode).toBe(200);
+  return { cookie: cookieOf(res, 'kontak_oturum'), pin };
+}
+const simdi = Date.now();
+const kayit = (g: Partial<KmGonderi>): KmGonderi => {
+  const at = g.at ?? new Date(simdi).toISOString();
+  return { date: dateIst(new Date(at)), phase: 'start', km: 1000, at, photo: foto, ...g };
+};
+const gonder = (cookie: string, g: Partial<KmGonderi>) => call({ method: 'POST', url: '/api/kurye/kayit', payload: kayit(g) }, cookie);
+const liste = async () => (await call({ url: '/api/km' }, admin)).json<{ records: KmRecord[] }>().records;
+
+describe('taşımacı girişi', () => {
+  it('yanlış PIN ve PIN verilmemiş plaka girişi reddedilir', async () => {
+    const c = tasimaci('sabah', 5);
+    expect((await app.inject({ method: 'POST', url: '/api/kurye/giris', payload: { plate: c.plate, pin: '123456' } })).statusCode).toBe(401);
+  });
+  it('taşımacı oturumu listeyi, panoyu ve fotoğrafları açmaz; yönetici oturumu da taşımacı ucunu açmaz', async () => {
+    const c = tasimaci('sabah', 0);
+    const { cookie } = await gir(c.id, c.plate!.toLowerCase().replace(/\s/g, ''));
+    for (const url of ['/api/km', '/api/board', '/api/km/1/foto/start', '/api/km/erisim', '/api/users', '/api/events']) expect((await call({ url }, cookie)).statusCode).toBe(401);
+    expect((await call({ url: '/api/kurye/durum' }, cookie)).json<KuryeDurum>().person).toMatchObject({ id: c.id, shift: 'sabah' });
+    expect((await call({ url: '/api/kurye/durum' }, admin)).statusCode).toBe(401);
+  });
+  it('yeni PIN üretilince eski PIN ve açık oturum geçersiz olur', async () => {
+    const c = tasimaci('sabah', 1);
+    const ilk = await gir(c.id, c.plate!);
+    await gir(c.id, c.plate!);
+    expect((await call({ url: '/api/kurye/durum' }, ilk.cookie)).statusCode).toBe(401);
+  });
+  it('PIN üretmek yönetici ister', async () => {
+    await call({ method: 'POST', url: '/api/users', payload: { username: 'duzenleyici', displayName: 'Düzen', password: 'uzun-sifre-1', role: 'editor' } }, admin);
+    const ed = cookieOf(await app.inject({ method: 'POST', url: '/api/auth/login', payload: { username: 'duzenleyici', password: 'uzun-sifre-1' } }), 'tms_oturum');
+    expect((await call({ method: 'POST', url: '/api/km/pin', payload: { carrierIds: [1] } }, ed)).statusCode).toBe(403);
+    expect((await call({ url: '/api/km' }, ed)).statusCode).toBe(200);
+  });
+  it('art arda yanlış PIN denemesi durdurulur', async () => {
+    const plate = tasimaci('sabah', 6).plate;
+    const kod = [];
+    for (let i = 0; i < 12; i++) kod.push((await app.inject({ method: 'POST', url: '/api/kurye/giris', payload: { plate, pin: '000000' } })).statusCode);
+    expect(kod.at(-1)).toBe(429);
+  });
+});
+
+describe('KM kaydı', () => {
+  it('giriş, konumu ve fotoğrafıyla listeye düşer; onaylanabilir', async () => {
+    const c = tasimaci('sabah', 2);
+    const { cookie } = await gir(c.id, c.plate!);
+    const yer = { lat: 41.09, lng: 29.09, acc: 12 };
+    const res = await gonder(cookie, { km: 90297, place: yer });
+    expect(res.statusCode).toBe(200);
+    expect(res.json<KuryeDurum>().records).toHaveLength(1);
+    let r = (await liste()).find((x) => x.plate === c.plate)!;
+    expect(r).toMatchObject({ startKm: 90297, endKm: null, startPlace: yer, source: 'uygulama' });
+    const f = await call({ url: '/api' + r.startPhoto }, admin);
+    expect(f.headers['content-type']).toBe('image/jpeg');
+    expect(f.rawPayload.length).toBe(3003);
+    await call({ method: 'PATCH', url: `/api/km/${r.id}`, payload: { review: 'onay' } }, admin);
+    expect((await gonder(cookie, { phase: 'end', km: 90397 })).statusCode).toBe(200);
+    r = (await liste()).find((x) => x.plate === c.plate)!;
+    expect(r).toMatchObject({ startKm: 90297, endKm: 90397, review: null });   // kayıt değişince yeniden kontrol edilir
+    expect((await gonder(cookie, { km: 90300 })).statusCode).toBe(422);        // kapanan slotun başlangıcı değişmez
+  });
+
+  it('kurallar sunucuda da geçerli: az KM, başka araç, başlangıçsız bitiş', async () => {
+    const c = tasimaci('sabah', 3);
+    const { cookie } = await gir(c.id, c.plate!);
+    expect((await gonder(cookie, { phase: 'end', km: 5000 })).json<{ error: string }>().error).toMatch(/başlangıç/);
+    const dun = new Date(simdi - 864e5).toISOString();
+    expect((await gonder(cookie, { km: 5000, at: dun })).statusCode).toBe(200);
+    for (const km of [4999, 176079]) {
+      const r = await gonder(cookie, { km });
+      expect(r.statusCode).toBe(422);
+      expect(r.json<{ error: string }>().error).toMatch(/bu araca ait değil/);
+    }
+    expect((await gonder(cookie, { km: 5100 })).statusCode).toBe(200);
+  });
+
+  it('internetsiz girilen kayıt sırayla sonradan gelir; aynı giriş iki kez gelirse tek kayıt olur', async () => {
+    const c = tasimaci('sabah', 4);
+    const { cookie } = await gir(c.id, c.plate!);
+    const t = (saat: number) => new Date(simdi - saat * 36e5).toISOString();
+    const ilk = { km: 700, at: t(72) };
+    expect((await gonder(cookie, ilk)).statusCode).toBe(200);
+    expect((await gonder(cookie, ilk)).statusCode).toBe(200);
+    expect((await gonder(cookie, { phase: 'end', km: 780, at: t(72) })).statusCode).toBe(200);
+    expect((await gonder(cookie, { km: 800, at: t(48) })).statusCode).toBe(200);
+    const kendi = (await liste()).filter((r) => r.plate === c.plate);
+    expect(kendi).toHaveLength(2);
+    expect(kendi[0]).toMatchObject({ startKm: 700, startAt: ilk.at, startEdited: false });
+    expect(Date.parse(kendi[0]!.startSentAt!)).toBeGreaterThan(Date.parse(ilk.at) + 71 * 36e5);
+  });
+
+  it('ileri tarihli, çok eski ve tarihi saatine uymayan kayıt alınmaz', async () => {
+    const c = tasimaci('sabah', 4);
+    const { cookie } = await gir(c.id, c.plate!);
+    expect((await gonder(cookie, { km: 900, at: new Date(simdi + 36e5).toISOString() })).statusCode).toBe(422);
+    expect((await gonder(cookie, { km: 900, at: new Date(simdi - 20 * 864e5).toISOString() })).statusCode).toBe(422);
+    expect((await gonder(cookie, { km: 900, date: shiftDay(dateIst(new Date(simdi)), -3) })).statusCode).toBe(422);
+    expect((await gonder(cookie, { km: 900, photo: 'data:image/jpeg;base64,AAAA' })).statusCode).toBe(422);
+  });
+
+  it('aynı aracı kullanan diğer taşımacının yalnızca tarihi ve KM\'si görünür', async () => {
+    const a = tasimaci('sabah', 2), b = tasimaci('aksam', 0);
+    // Aynı aracın iki taşımacıda kayıtlı olması panoda engellidir; araç devrini veritabanında canlandırıyoruz
+    await db.update(s.carriers).set({ plate: null }).where(eq(s.carriers.id, a.id));
+    await db.update(s.carriers).set({ plate: a.plate }).where(eq(s.carriers.id, b.id));
+    const { cookie } = await gir(b.id, a.plate!);
+    const { records } = (await call({ url: '/api/kurye/durum' }, cookie)).json<KuryeDurum>();
+    expect(records).toHaveLength(1);
+    expect(records[0]).toMatchObject({ endKm: 90397 });
+    expect(JSON.stringify(records)).not.toContain(a.fullName.toLocaleUpperCase('tr-TR'));
+    expect(records[0]!.startPlace).toBeUndefined();
+    await db.update(s.carriers).set({ plate: b.plate }).where(eq(s.carriers.id, b.id));
+    await db.update(s.carriers).set({ plate: a.plate }).where(eq(s.carriers.id, a.id));
+  });
+
+  it('liste yalnızca değişenleri verebilir', async () => {
+    const sonra = new Date(Date.now() + 1000).toISOString();
+    expect((await call({ url: `/api/km?sonra=${sonra}` }, admin)).json<{ records: KmRecord[] }>().records).toHaveLength(0);
+    const hepsi = (await call({ url: '/api/km?hepsi=1' }, admin)).json<{ at: string; records: KmRecord[] }>();
+    expect(hepsi.records.length).toBeGreaterThan(0);
+    expect((await call({ url: `/api/km?sonra=${hepsi.at}` }, admin)).json<{ records: KmRecord[] }>().records.length).toBeGreaterThan(0);
+  });
+
+  it('süresi dolan fotoğraf silinir, kayıt kalır', async () => {
+    await db.execute(sql`UPDATE km_photos SET at = now() - interval '31 days' WHERE phase = 'end'`);
+    await bakim(db);
+    const r = (await liste()).find((x) => x.endKm === 90397)!;
+    expect(r.startPhoto).toBeTruthy();
+    expect(r.endPhoto).toBeUndefined();
+  });
+});
+
+describe('hatırlatma', () => {
+  // 2026-12-23 çarşamba; saatler İstanbul
+  const saat = (gun: string, hhmm: string) => new Date(`${gun}T${hhmm}:00+03:00`);
+  let c: Board['carriers'][number], gelen: Bildirim[] = [];
+  const send = async (_: unknown, b: Bildirim) => { gelen.push(b); return 'ok' as const; };
+
+  beforeAll(async () => {
+    c = tasimaci('aksam', 1);
+    await db.execute(sql`TRUNCATE km_records, push_subscriptions, reminders_sent CASCADE`);
+    await ayarYaz(db, HATIRLATMA_VARSAYILAN);
+    const { cookie } = await gir(c.id, c.plate!);
+    const abone = (endpoint: string) => call({ method: 'POST', url: '/api/kurye/bildirim', payload: { endpoint, keys: { p256dh: 'x', auth: 'y' } } }, cookie);
+    expect((await abone('https://169.254.169.254/x')).statusCode).toBe(400);
+    expect((await abone('https://web.push.apple.com/abc')).statusCode).toBe(200);
+  });
+
+  it('slotu başlatmayana saati gelince bir kez gider, erken ya da çok geç gitmez', async () => {
+    expect(await hatirlat(db, saat('2026-12-23', '18:59'), send)).toBe(0);
+    expect(await hatirlat(db, saat('2026-12-23', '19:01'), send)).toBe(1);
+    expect(await hatirlat(db, saat('2026-12-23', '19:06'), send)).toBe(0);
+    expect(await hatirlat(db, saat('2026-12-24', '21:30'), send)).toBe(0);
+    expect(gelen.map((x) => x.title)).toEqual(['Slotunu başlatmadın']);
+  });
+  it('hatırlatma saati dışında veritabanına gidilmez', () => {
+    const v = HATIRLATMA_VARSAYILAN;
+    expect(['10:00', '11:59', '00:30', '02:00'].map((x) => saatiGeldi(v, saat('2026-12-23', x)))).toEqual([true, true, true, true]);
+    expect(['09:59', '12:30', '18:00', '03:00'].map((x) => saatiGeldi(v, saat('2026-12-23', x)))).toEqual([false, false, false, false]);
+    expect(saatiGeldi({ ...v, acik: false }, saat('2026-12-23', '10:00'))).toBe(false);
+  });
+  it('gece yarısından sonra biten akşam slotu açık kaldıysa ertesi gün hatırlatılır', async () => {
+    gelen = [];
+    await db.insert(s.kmRecords).values({ carrierId: c.id, who: 'X', plateKey: 'X', date: '2026-12-22', data: { plate: 'X', startKm: 10, endKm: null, source: 'uygulama' } });
+    expect(await hatirlat(db, saat('2026-12-23', '00:20'), send)).toBe(0);
+    expect(await hatirlat(db, saat('2026-12-23', '00:35'), send)).toBe(1);
+    expect(gelen.map((x) => x.title)).toEqual(['Slotun hâlâ açık']);
+  });
+  it('pazar günü ve kapalıyken gitmez; geçici hatada yeniden denenir, düşen abonelik silinir', async () => {
+    expect(await hatirlat(db, saat('2026-12-20', '19:10'), send)).toBe(0);
+    await ayarYaz(db, { ...HATIRLATMA_VARSAYILAN, acik: false });
+    expect(await hatirlat(db, saat('2026-12-25', '19:10'), send)).toBe(0);
+    await ayarYaz(db, HATIRLATMA_VARSAYILAN);
+    expect(await hatirlat(db, saat('2026-12-25', '19:10'), async () => 'hata')).toBe(0);
+    expect(await hatirlat(db, saat('2026-12-25', '19:15'), send)).toBe(1);
+    expect(await hatirlat(db, saat('2026-12-26', '19:15'), async () => 'yok')).toBe(0);
+    expect(await db.select().from(s.pushSubscriptions)).toHaveLength(0);
+  });
+});

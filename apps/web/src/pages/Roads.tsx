@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router';
+import clsx from 'clsx';
 import { Search } from 'lucide-react';
 import { ROAD_TYPE_LABEL, type Road } from '@tms/shared';
 import { useDistricts, useNeighborhoods, useRoads } from '../api/hooks';
@@ -12,7 +14,11 @@ function useDebounced<T>(v: T, ms = 250) {
   return d;
 }
 
-export function RoadsPage({ kind }: { kind: 'cadde' | 'sokak' }) {
+const KINDS = [['sokak', 'Sokaklar'], ['cadde', 'Caddeler']] as const;
+
+export function RoadsPage() {
+  const [params, setParams] = useSearchParams();
+  const kind = params.get('tur') === 'cadde' ? 'cadde' : 'sokak';
   const ds = useDistricts();
   const nbs = useNeighborhoods();
   const [q, setQ] = useState('');
@@ -33,8 +39,14 @@ export function RoadsPage({ kind }: { kind: 'cadde' | 'sokak' }) {
   ];
   const data = roads.data;
   return (
-    <div className="mx-auto max-w-7xl p-5">
+    <div className="mx-auto max-w-[1600px] p-5">
       <Toolbar>
+        <div className="inline-flex rounded-lg bg-brand-50 p-0.5" role="group" aria-label="Tür">
+          {KINDS.map(([k, label]) => (
+            <button key={k} aria-pressed={kind === k} onClick={() => setParams(k === 'cadde' ? { tur: k } : {}, { replace: true })}
+              className={clsx('h-8 rounded-md px-3 text-sm max-lg:h-9', kind === k ? 'bg-ink font-medium text-white' : 'hover:bg-brand-100')}>{label}</button>
+          ))}
+        </div>
         <div className="relative"><Search size={15} className="absolute left-2.5 top-2.5 text-mute" /><input className="input w-64 pl-8" placeholder={kind === 'cadde' ? 'Cadde ara' : 'Sokak ara'} value={q} onChange={(e) => setQ(e.target.value)} /></div>
         <select className="input" value={districtId} onChange={(e) => { setDistrictId(e.target.value ? Number(e.target.value) : ''); setNeighborhoodId(''); }} aria-label="İlçe">
           <option value="">Tüm ilçeler</option>{ds.data?.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}

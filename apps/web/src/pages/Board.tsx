@@ -13,9 +13,11 @@ import { useCan } from '../api/auth';
 import { useUi } from '../store/ui';
 import { fmt } from '../lib/format';
 import { DistrictPills } from '../components/DistrictPills';
-import { Avatar, ClearFilters, Dot, Empty, Loading } from '../components/ui';
+import { Avatar, ClearFilters, Dot, Empty, Loading, Plate } from '../components/ui';
 import { CarrierDialog, RegionDialog } from '../components/Dialogs';
+import { BoardViewSwitch } from '../components/BoardViewSwitch';
 import { NeighborhoodDrawer } from '../components/NeighborhoodDrawer';
+import { MapBoard } from './BoardMap';
 
 type DragData = { type: 'card'; assignment: Assignment } | { type: 'nb'; ids: number[]; from: number | null };
 
@@ -27,6 +29,11 @@ const collision: CollisionDetection = (args) => {
 };
 
 export function BoardPage() {
+  return useUi((s) => s.boardView) === 'harita' ? <MapBoard /> : <CardBoard />;
+}
+
+/** Kart görünümü: taşımacılar bölge sütunlarında, sürükle bırak */
+function CardBoard() {
   const { shift, districtFilter, setDistrictFilter, showEmptyRegions, toggleEmpty, onlyFilteredRegions, toggleOnlyFiltered } = useUi();
   const model = useModel(shift);
   const { move, assign } = useBoardActions();
@@ -100,16 +107,17 @@ export function BoardPage() {
       <div className="flex h-full min-h-0 flex-col max-md:h-auto">
         <div className="space-y-2.5 border-b border-line bg-white px-5 py-3 max-md:px-3">
           <DistrictPills districts={model.districts} value={districtFilter} onChange={setDistrictFilter} counts={view.unassignedByDistrict} />
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm max-md:gap-x-2">
             {view.district && (
-              <label className="flex items-center gap-1.5"><input type="checkbox" checked={onlyFilteredRegions} onChange={toggleOnlyFiltered} className="accent-plum" />Yalnız {view.district.name} bölgeleri</label>
+              <label className="flex items-center gap-1.5"><input type="checkbox" checked={onlyFilteredRegions} onChange={toggleOnlyFiltered} className="accent-brand" />Yalnız {view.district.name} bölgeleri</label>
             )}
-            <label className="flex items-center gap-1.5"><input type="checkbox" checked={showEmptyRegions} onChange={toggleEmpty} className="accent-plum" />Boş bölgeleri göster{view.hiddenEmpty > 0 && !showEmptyRegions && <span className="text-mute">({view.hiddenEmpty})</span>}</label>
+            <label className="flex items-center gap-1.5"><input type="checkbox" checked={showEmptyRegions} onChange={toggleEmpty} className="accent-brand" />Boş bölgeleri göster{view.hiddenEmpty > 0 && !showEmptyRegions && <span className="text-mute">({view.hiddenEmpty})</span>}</label>
             <span className="text-xs text-mute max-md:hidden">{edit ? 'İpucu: mahalleyi taşımacı kartına sürükleyin. Çoklu seçim için mahallelere tıklayın.' : 'Görüntüleme modundasınız. Değişiklik yapma yetkiniz yok.'}</span>
             <ClearFilters active={districtFilter != null || !!q || showEmptyRegions || selected.size > 0}
               onClear={() => { setDistrictFilter(null); setQ(''); setSelected(new Set()); if (showEmptyRegions) toggleEmpty(); if (!onlyFilteredRegions) toggleOnlyFiltered(); }} />
-            <span className="flex-1" />
-            {edit && <button className="btn-outline h-8" onClick={() => setCarrierDlg({ open: true })}><UserPlus size={15} />Taşımacı</button>}
+            <span className="flex-1 max-md:hidden" />
+            <BoardViewSwitch />
+            {edit && <button className="btn-primary h-8 max-md:ml-auto" onClick={() => setCarrierDlg({ open: true })}><UserPlus size={15} />Taşımacı</button>}
             {edit && <button className="btn-outline h-8" onClick={() => setRegionDlg({ open: true, region: null })}><Plus size={15} />Bölge</button>}
           </div>
         </div>
@@ -133,7 +141,7 @@ export function BoardPage() {
       <DragOverlay dropAnimation={null}>
         {drag?.type === 'card' && <CardBody assignment={drag.assignment} model={model} overlay />}
         {drag?.type === 'nb' && (
-          <div className="chip bg-plum px-3 py-1.5 text-sm text-white shadow-lg">
+          <div className="chip bg-brand px-3 py-1.5 text-sm text-white shadow-lg">
             {drag.ids.length > 1 ? `${drag.ids.length} mahalle` : model.nbById.get(drag.ids[0]!)?.name}
           </div>
         )}
@@ -156,12 +164,12 @@ function Backlog({ items, selected, onToggle, onOpen, q, setQ, title, model }: {
     <section ref={setNodeRef} aria-label={title}
       className={clsx('flex w-72 shrink-0 flex-col border-r border-line bg-white transition-colors max-lg:w-60 max-md:max-h-[42vh] max-md:w-full max-md:border-b max-md:border-r-0', isOver && 'bg-brand-50')}>
       <div className="space-y-2 border-b border-line p-3">
-        <div className="flex items-baseline gap-2"><h2 className="mr-auto text-[15px] font-semibold">{title}</h2><span className="text-sm text-mute">{items.length}</span></div>
+        <div className="flex items-baseline gap-2"><h2 className="mr-auto text-lg font-semibold">{title}</h2><span className="text-sm text-mute">{items.length}</span></div>
         <div className="relative">
           <Search size={15} className="absolute left-2.5 top-2.5 text-mute" />
           <input className="input w-full pl-8" placeholder="Mahalle ara" value={q} onChange={(e) => setQ(e.target.value)} />
         </div>
-        {selected.size > 0 && <div className="text-xs text-plum">{selected.size} mahalle seçili, birini sürükleyin</div>}
+        {selected.size > 0 && <div className="text-xs text-brand">{selected.size} mahalle seçili, birini sürükleyin</div>}
       </div>
       <div className="flex-1 space-y-1 overflow-auto overscroll-contain p-2">
         {items.length === 0 && <Empty title="Hepsi atanmış">Bu filtrede atanmamış mahalle kalmadı.</Empty>}
@@ -180,12 +188,12 @@ function BacklogItem({ n, selected, onToggle, onOpen, color }: { n: Neighborhood
   return (
     <div ref={setNodeRef} {...listeners} {...attributes}
       className={clsx('group flex cursor-grab select-none items-center gap-2 rounded-lg border px-2.5 py-1.5 text-sm [-webkit-touch-callout:none] active:cursor-grabbing',
-        sel ? 'border-plum bg-plum-50' : 'border-transparent hover:border-line hover:bg-canvas', isDragging && 'opacity-40')}
+        sel ? 'border-brand bg-brand-50' : 'border-transparent hover:border-line hover:bg-canvas', isDragging && 'opacity-40')}
       onClick={() => onToggle(n.id)}>
       <Dot color={color} className="size-2" />
       <span className="mr-auto truncate">{n.name}</span>
       <span className="text-xs text-mute">{n.streetCount} sk</span>
-      <button className="hidden text-xs text-plum underline group-hover:inline max-md:inline" onPointerDown={(e) => e.stopPropagation()} onMouseDown={(e) => e.stopPropagation()} onTouchStart={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); onOpen(n.id); }}>detay</button>
+      <button className="hidden text-xs text-brand underline group-hover:inline max-md:inline" onPointerDown={(e) => e.stopPropagation()} onMouseDown={(e) => e.stopPropagation()} onTouchStart={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); onOpen(n.id); }}>detay</button>
     </div>
   );
 }
@@ -198,10 +206,10 @@ function Column({ region, cards, model, highlight, edit, onEdit, onAddCarrier, o
   const total = model.load(cards.flatMap((c) => c.neighborhoodIds));
   return (
     <section ref={setNodeRef} aria-label={region.name}
-      className={clsx('flex w-[300px] shrink-0 flex-col rounded-2xl border bg-plum-50/60 transition-colors max-md:w-[86vw] max-md:snap-start', isOver ? 'border-brand bg-brand-50' : 'border-line')}>
+      className={clsx('flex w-[320px] shrink-0 flex-col rounded-xl border transition-colors max-md:w-[86vw] max-md:snap-start', isOver ? 'border-brand bg-brand-50' : 'border-transparent bg-[#e4ecea]')}>
       <header className="flex items-center gap-2 px-3 pb-2 pt-3">
-        <span className="h-5 w-1.5 rounded-full" style={{ background: region.color }} />
-        <h2 className="mr-auto truncate text-[15px] font-semibold">{region.name}</h2>
+        <Dot color={region.color} />
+        <h2 className="mr-auto truncate text-lg font-semibold">{region.name}</h2>
         <span className="chip bg-white text-mute">{cards.length}</span>
         {edit && <button className="btn-ghost size-7 justify-center p-0" onClick={onEdit} aria-label={`${region.name} düzenle`}><Pencil size={14} /></button>}
       </header>
@@ -244,21 +252,16 @@ function CardBody({ assignment, model, highlight = null, handle, overlay, dropTa
   const nbs = assignment.neighborhoodIds.map((id) => model.nbById.get(id)!).filter(Boolean)
     .sort((a, b) => Number(b.districtId === highlight) - Number(a.districtId === highlight) || trCompare(a.name, b.name));
   return (
-    <article className={clsx('rounded-xl border bg-white p-2.5 shadow-sm transition-shadow', overlay && 'rotate-1 shadow-xl', dropTarget ? 'border-brand ring-2 ring-brand/30' : 'border-line')}
-      style={{ borderLeftWidth: 4, borderLeftColor: c.color }}>
+    <article className={clsx('rounded-lg border bg-white p-2.5 transition-shadow', overlay && 'rotate-1 shadow-xl', dropTarget ? 'border-brand ring-2 ring-brand/30' : 'border-line')}>
       <div className="flex items-center gap-2">
         {handle}
         <Avatar name={c.fullName} color={c.color} size={30} />
         <button className="min-w-0 flex-1 text-left" onClick={() => onEditCarrier?.(c.id)}>
-          <div className="truncate font-semibold leading-tight hover:underline">{c.fullName}</div>
-          <div className="whitespace-nowrap text-xs text-mute">{c.plate ?? 'plaka yok'}</div>
+          <span className="block truncate font-semibold leading-tight hover:underline">{c.fullName}</span>
         </button>
+        <Plate plate={c.plate} />
       </div>
-      <div className="mt-2 grid grid-cols-3 gap-1 text-center">
-        {[['Mahalle', load.neighborhoods], ['Sokak', load.streets], ['km', load.km]].map(([k, v]) => (
-          <div key={k as string} className="rounded-md bg-canvas py-1"><div className="text-sm font-semibold">{fmt(v as number)}</div><div className="text-[10.5px] text-mute">{k}</div></div>
-        ))}
-      </div>
+      {load.neighborhoods > 0 && <p className="mt-1.5 text-[13px] text-mute">{load.neighborhoods} mahalle, {fmt(load.streets)} sokak, {fmt(load.km)} km</p>}
       {nbs.length > 0 && (
         <div className="mt-2 flex flex-wrap gap-1">
           {nbs.slice(0, overlay ? 6 : 40).map((n) => (
@@ -266,7 +269,7 @@ function CardBody({ assignment, model, highlight = null, handle, overlay, dropTa
           ))}
         </div>
       )}
-      {nbs.length === 0 && <div className="mt-2 rounded-md border border-dashed border-line py-1.5 text-center text-[11.5px] text-mute">Mahalle sürükleyin</div>}
+      {nbs.length === 0 && <div className="mt-2 rounded-md border border-dashed border-line py-1.5 text-center text-xs text-mute">Mahalle sürükleyin</div>}
     </article>
   );
 }
@@ -279,7 +282,7 @@ function NbChip({ n, from, dim, onOpen, onRemove }: { n: Neighborhood; from: num
       title={`${n.name} · ${n.districtName}`}>
       <button onPointerDown={(e) => e.stopPropagation()} onMouseDown={(e) => e.stopPropagation()} onTouchStart={(e) => e.stopPropagation()} onClick={() => onOpen?.(n.id)} className="hover:underline">{n.name}</button>
       <button onPointerDown={(e) => e.stopPropagation()} onMouseDown={(e) => e.stopPropagation()} onTouchStart={(e) => e.stopPropagation()} onClick={() => onRemove?.(n.id, from)} aria-label={`${n.name} atamasını kaldır`}
-        className="rounded-full p-0.5 text-mute opacity-0 hover:bg-plum-50 hover:text-ink group-hover:opacity-100 max-md:opacity-100"><X size={11} /></button>
+        className="rounded-full p-0.5 text-mute opacity-0 hover:bg-brand-50 hover:text-ink group-hover:opacity-100 max-md:opacity-100"><X size={11} /></button>
     </span>
   );
 }

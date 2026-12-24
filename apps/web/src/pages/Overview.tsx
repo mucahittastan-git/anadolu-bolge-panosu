@@ -1,102 +1,101 @@
 import { Link } from 'react-router';
-import { AlertTriangle, ArrowRight } from 'lucide-react';
-import { SHIFT_LABEL } from '@tms/shared';
-import { useActivity, useModel } from '../api/hooks';
+import clsx from 'clsx';
+import { SHIFT_LABEL, trLower } from '@tms/shared';
+import { useModel } from '../api/hooks';
 import { useUi } from '../store/ui';
-import { fmt, relTime } from '../lib/format';
-import { Avatar, Bar, Loading, Stat } from '../components/ui';
+import { fmt, fmt1 } from '../lib/format';
+import { bolgesiBelirsizler, dagitimdakiUzaklar, hedefMahalleler, ilceYukleri } from '../lib/dagitim';
+import { Loading, Yol } from '../components/ui';
+import { Sayac } from '../components/Tambur';
 
 export function OverviewPage() {
   const { shift, setDistrictFilter } = useUi();
   const m = useModel(shift);
-  const activity = useActivity();
   if (!m) return <Loading />;
 
-  const total = m.neighborhoods.length;
-  const assigned = m.owner.size;
-  const carriers = m.shiftAssignments.length;
-  const perDistrict = m.districts.map((d) => {
-    const nbs = m.neighborhoods.filter((n) => n.districtId === d.id);
-    const done = nbs.filter((n) => m.owner.has(n.id)).length;
-    return { d, total: nbs.length, done };
-  });
-  const loads = m.shiftAssignments.map((a) => ({ a, c: m.carrierById.get(a.carrierId)!, r: m.regionById.get(a.regionId)!, l: m.load(a.neighborhoodIds) }))
-    .sort((x, y) => y.l.streets - x.l.streets);
-  const maxStreets = Math.max(1, ...loads.map((x) => x.l.streets));
-  const avg = loads.length ? loads.reduce((s, x) => s + x.l.streets, 0) / loads.length : 0;
-  const idle = loads.filter((x) => x.l.neighborhoods === 0);
-  const heavy = loads.filter((x) => avg > 0 && x.l.streets > avg * 1.6);
+  const targets = hedefMahalleler(m);
+  const assigned = targets.filter((n) => m.owner.has(n.id)).length;
+  const { rows, average } = ilceYukleri(m);
+  const top = rows[0];
+  const max = Math.max(1, average, ...rows.map((r) => r.share ?? 0));
+  const name = (carrierId: number) => m.carrierById.get(carrierId)?.fullName ?? '';
+  const vardiya = trLower(SHIFT_LABEL[shift]);
+
+  const loads = m.shiftAssignments.map((a) => ({ a, l: m.load(a.neighborhoodIds) }));
+  const busy = loads.filter((x) => x.l.neighborhoods > 0);
+  const avgBusy = busy.length ? busy.reduce((s, x) => s + x.l.streets, 0) / busy.length : 0;
+  const heavy = busy.filter((x) => x.l.streets > avgBusy * 1.6);
+  const uzak = dagitimdakiUzaklar(m);
+  const lost = bolgesiBelirsizler(m);
   const emptyRegions = m.columns.filter((c) => c.cards.length === 0);
+  const notes: { n: number; text: string }[] = [
+    { n: targets.length - assigned, text: `mahallenin ${vardiya} taşımacısı yok` },
+    { n: loads.length - busy.length, text: 'taşımacıya henüz mahalle verilmedi' },
+    { n: heavy.length, text: `taşımacının yükü ortalamanın çok üstünde: ${heavy.map((x) => `${name(x.a.carrierId)} (${fmt(x.l.streets)} sokak)`).join(', ')}` },
+    { n: uzak.length, text: `uzak mahalle dağıtımda görünüyor: ${uzak.map((x) => x.name).join(', ')}` },
+    { n: lost.length, text: `taşımacının bölgesi belirsiz: ${lost.map((a) => name(a.carrierId)).join(', ')}` },
+    { n: emptyRegions.length, text: `bölgede ${vardiya} ekibi yok: ${emptyRegions.map((c) => c.region.name).join(', ')}` },
+  ].filter((x) => x.n > 0);
 
   return (
-    <div className="mx-auto max-w-7xl space-y-5 p-5">
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat label={`${SHIFT_LABEL[shift]} taşımacısı`} value={carriers} sub={`${m.board.carriers.length} kayıtlı taşımacı`} />
-        <Stat label="Atanan mahalle" value={`${assigned} / ${total}`} sub={`%${Math.round((assigned / total) * 100)} kapsama`} accent="#ff6000" />
-        <Stat label="Bölge" value={m.board.regions.length} sub={`${emptyRegions.length} bölgede ${SHIFT_LABEL[shift].toLocaleLowerCase('tr')} ekibi yok`} />
-        <Stat label="Taşımacı başına ort. sokak" value={fmt(avg)} sub="atanmış mahallelere göre" />
-      </div>
+    <>
+      <section className="bg-brand text-white">
+        <div className="mx-auto flex max-w-[1600px] flex-wrap items-end gap-x-16 gap-y-6 px-5 pb-7 pt-3 max-md:px-3 max-md:pb-5">
+          {top && (
+            <div className="min-w-0 flex-[1_1_380px]">
+              <p className="text-white/90">{top.share == null ? `${SHIFT_LABEL[shift]} vardiyasında taşımacısı olmayan ilçe` : `${SHIFT_LABEL[shift]} vardiyasında kişi başına en çok sokak düşen ilçe`}</p>
+              <h2 className="mt-1.5 text-[80px] font-semibold leading-none max-md:text-[60px]">{top.district.name}</h2>
+              <p className="mt-2 max-w-[44ch] text-lg">
+                {top.share == null ? `${top.total} mahalle ve ${fmt(top.streets)} sokak sahipsiz.`
+                  : `${top.team.length} taşımacıya ${top.total} mahalle ve ${fmt(top.streets)} sokak düşüyor. Ortalamanın ${fmt1(top.share / average)} katı.`}
+              </p>
+              <Link to="/pano" onClick={() => setDistrictFilter(top.district.id)} className="btn-primary mt-4 h-11 px-5 text-base">Dağıtım panosunu aç</Link>
+            </div>
+          )}
+          <div className="max-md:w-full">
+            <p className="mb-2 text-white/90">Taşımacısı olan mahalleler</p>
+            <Sayac km={assigned} unit={`/ ${targets.length}`} digits={3} className="text-[72px] max-md:text-[min(60px,15.5vw)]" />
+            <div className="mt-4"><Yol value={assigned} max={targets.length} onDark /></div>
+          </div>
+        </div>
+      </section>
 
-      <div className="grid gap-5 lg:grid-cols-[1.1fr_1fr]">
-        <section className="card p-4">
-          <h2 className="mb-3 text-[17px] font-semibold">İlçe kapsaması</h2>
-          <ul className="space-y-2.5">
-            {perDistrict.map(({ d, total: t, done }) => (
-              <li key={d.id}>
-                <Link to="/pano" onClick={() => setDistrictFilter(d.id)} className="grid grid-cols-[110px_1fr_64px] items-center gap-3 text-sm hover:text-plum">
-                  <span className="truncate font-medium">{d.name}</span>
-                  <Bar value={done} max={t} color={d.color} />
-                  <span className="text-right tabular-nums text-mute">{done}/{t}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-
-        <section className="card p-4">
-          <h2 className="mb-3 text-[17px] font-semibold">Uyarılar</h2>
-          <ul className="space-y-2 text-sm">
-            {total - assigned > 0 && <Warn to="/pano">{total - assigned} mahalle {SHIFT_LABEL[shift].toLocaleLowerCase('tr')} vardiyasında atanmamış</Warn>}
-            {idle.length > 0 && <Warn to="/pano">{idle.length} taşımacının hiç mahallesi yok: {idle.slice(0, 4).map((x) => x.c.fullName).join(', ')}{idle.length > 4 ? '…' : ''}</Warn>}
-            {heavy.map((x) => <Warn key={x.a.id} to="/pano">{x.c.fullName} ortalamanın çok üstünde yük taşıyor ({fmt(x.l.streets)} sokak)</Warn>)}
-            {emptyRegions.length > 0 && <Warn to="/pano">Ekipsiz bölgeler: {emptyRegions.map((c) => c.region.name).join(', ')}</Warn>}
-            {total === assigned && idle.length === 0 && <li className="text-mute">Her şey yolunda görünüyor.</li>}
-          </ul>
-          <h3 className="mb-2 mt-5 text-sm font-semibold">Son hareketler</h3>
-          <ul className="space-y-1 text-sm">
-            {activity.data?.slice(0, 6).map((a) => (
-              <li key={a.id} className="flex gap-2"><span className="mr-auto truncate">{a.summary}</span><span className="shrink-0 text-xs text-mute">{relTime(a.at)}</span></li>
-            ))}
-            {activity.data?.length === 0 && <li className="text-mute">Henüz hareket yok.</li>}
-          </ul>
-        </section>
-      </div>
-
-      <section className="card p-4">
-        <h2 className="mb-3 text-[17px] font-semibold">Taşımacı yükleri <span className="text-sm font-normal text-mute">({SHIFT_LABEL[shift]}, sokak sayısına göre)</span></h2>
-        <ul className="grid gap-x-8 gap-y-2.5 md:grid-cols-2">
-          {loads.map(({ a, c, r, l }) => (
-            <li key={a.id} className="grid grid-cols-[28px_minmax(0,1fr)_minmax(0,1.2fr)_86px] items-center gap-2.5 text-sm">
-              <Avatar name={c.fullName} color={c.color} size={28} />
-              <span className="min-w-0"><span className="block truncate font-medium">{c.fullName}</span><span className="block truncate text-xs text-mute">{r.name}</span></span>
-              <Bar value={l.streets} max={maxStreets} color={c.color} />
-              <span className="text-right text-xs tabular-nums text-mute">{l.neighborhoods} mh · {fmt(l.streets)} sk</span>
+      <div className="mx-auto max-w-[1600px] px-5 py-6 max-md:px-3">
+        <div className="mb-3 flex flex-wrap items-baseline gap-x-3">
+          <h2 className="text-[26px] font-semibold leading-tight">Taşımacı başına düşen sokak</h2>
+          <span className="text-sm text-mute">Dik çizgi ortalama: {fmt(average)}. Beykoz’un uzak mahalleleri sayılmaz.</span>
+        </div>
+        <ul>
+          {rows.map((r) => (
+            <li key={r.district.id} className="border-t border-line">
+              <Link to="/pano" onClick={() => setDistrictFilter(r.district.id)}
+                className="-mx-2 grid min-h-[52px] grid-cols-[130px_minmax(0,1fr)_120px_180px_104px] items-center gap-x-5 rounded-lg px-2 hover:bg-brand-50 max-lg:grid-cols-[minmax(0,1fr)_auto] max-lg:gap-y-1.5 max-lg:py-2.5">
+                <span className="font-display text-xl font-semibold">{r.district.name}</span>
+                <span className="relative block h-5 rounded bg-[#e0e9e7] max-lg:order-3 max-lg:col-span-2" aria-hidden>
+                  <span className={clsx('absolute inset-y-0 left-0 rounded', (r.share ?? 0) > average * 1.3 ? 'bg-ink' : 'bg-brand')} style={{ width: `${((r.share ?? 0) / max) * 100}%` }} />
+                  <span className="absolute -inset-y-1 border-l-2 border-ink" style={{ left: `${(average / max) * 100}%` }} />
+                  <span className="absolute inset-y-0 border-l border-white/70" style={{ left: `calc(${(average / max) * 100}% + 2px)` }} />
+                </span>
+                {r.share == null ? <span className="font-medium text-red-700">ekip yok</span>
+                  : <span className="tabular-nums max-lg:text-right"><b className="font-display text-[22px] font-semibold">{fmt(r.share)}</b> sokak</span>}
+                <span className="truncate text-sm text-mute max-lg:order-4">{r.team.length === 1 ? name(r.team[0]!.carrierId) : r.team.length ? `${r.team.length} taşımacı` : ''}</span>
+                <span className="text-right text-sm tabular-nums text-mute max-lg:order-5">{r.done}/{r.total} mahalle</span>
+              </Link>
             </li>
           ))}
         </ul>
-      </section>
-    </div>
-  );
-}
 
-function Warn({ to, children }: { to: string; children: React.ReactNode }) {
-  return (
-    <li>
-      <Link to={to} className="flex items-start gap-2 rounded-lg bg-brand-50 px-3 py-2 hover:bg-brand-50/70">
-        <AlertTriangle size={16} className="mt-0.5 shrink-0 text-brand" />
-        <span className="mr-auto">{children}</span>
-        <ArrowRight size={15} className="mt-0.5 shrink-0 text-mute" />
-      </Link>
-    </li>
+        <h2 className="mb-2 mt-8 text-[26px] font-semibold leading-tight">Bakılması gerekenler</h2>
+        {notes.length === 0 ? <p className="text-mute">Her şey yolunda görünüyor.</p> : (
+          <ul className="grid gap-x-10 md:grid-cols-2">
+            {notes.map((x) => (
+              <li key={x.text} className="grid grid-cols-[52px_1fr] items-baseline gap-3 border-t border-line py-3">
+                <b className="text-right font-display text-[28px] font-semibold leading-none tabular-nums">{x.n}</b><span>{x.text}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </>
   );
 }

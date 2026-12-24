@@ -3,7 +3,7 @@
  * Referans veri statik JSON dosyalarından gelir; pano ve etkinlik localStorage'da tutulur.
  */
 import type { Adjacency, Assignment, Board, District, Neighborhood, Road, RoadType, Shift, User } from '@tms/shared';
-import { SHIFT_LABEL } from '@tms/shared';
+import { findCarrierConflicts, findRegionConflict, findShiftConflict, formatPlate, SHIFT_LABEL } from '@tms/shared';
 import { ApiError } from './api';
 
 export const DEMO = import.meta.env.VITE_DEMO === '1';
@@ -106,9 +106,18 @@ export async function demoApi<T>(path: string, method = 'GET', body?: unknown): 
   const carrierName = (id: number) => bd.carriers.find((c) => c.id === id)?.fullName ?? '';
   const done = async (summary: string, result: unknown = { ok: true }) => { await save(bd); log(summary); return r(result); };
   const seg = p.split('/');
+  const checkCarrier = (selfId?: number) => {
+    const dup = findCarrierConflicts(bd, b as Partial<Board['carriers'][number]>, selfId);
+    if (dup.length) fail(409, dup.map((d) => d.message).join('. '));
+  };
+  const checkRegion = (selfId?: number) => {
+    const dup = findRegionConflict(bd, b!.name as string | undefined, selfId);
+    if (dup) fail(409, dup);
+  };
 
   if (p === '/auth/logout') return r({ ok: true });
   if (p === '/regions' && method === 'POST') {
+    checkRegion();
     const reg = { id: nextId(bd.regions), name: String(b!.name), color: String(b!.color), position: bd.regions.length };
     bd.regions.push(reg);
     return done(`"${reg.name}" bölgesi eklendi`, reg);
@@ -116,7 +125,7 @@ export async function demoApi<T>(path: string, method = 'GET', body?: unknown): 
   if (seg[1] === 'regions' && seg[2]) {
     const id = Number(seg[2]);
     const reg = bd.regions.find((x) => x.id === id) ?? fail(404, 'Bölge bulunamadı');
-    if (method === 'PATCH') { Object.assign(reg, b); return done(`"${reg.name}" bölgesi güncellendi`, reg); }
+    if (method === 'PATCH') { checkRegion(id); Object.assign(reg, b); return done(`"${reg.name}" bölgesi güncellendi`, reg); }
     if (method === 'DELETE') {
       if (bd.assignments.some((a) => a.regionId === id)) fail(409, 'Bölgede taşımacı var. Önce taşımacıları başka bölgeye taşıyın.');
       bd.regions = bd.regions.filter((x) => x.id !== id);
@@ -124,7 +133,8 @@ export async function demoApi<T>(path: string, method = 'GET', body?: unknown): 
     }
   }
   if (p === '/carriers' && method === 'POST') {
-    const c = { id: nextId(bd.carriers), fullName: String(b!.fullName), plate: (b!.plate as string) || null, phone: (b!.phone as string) || null, color: String(b!.color), active: true };
+    checkCarrier();
+    const c = { id: nextId(bd.carriers), fullName: String(b!.fullName), plate: formatPlate(b!.plate as string | null), phone: (b!.phone as string) || null, color: String(b!.color), active: true };
     bd.carriers.push(c);
     if (b!.regionId && b!.shift) bd.assignments.push({ id: nextId(bd.assignments), carrierId: c.id, regionId: Number(b!.regionId), shift: b!.shift as Shift, position: 999, neighborhoodIds: [] });
     if (b!.regionId && b!.shift) renumber(bd, Number(b!.regionId), b!.shift as Shift);
@@ -133,12 +143,17 @@ export async function demoApi<T>(path: string, method = 'GET', body?: unknown): 
   if (seg[1] === 'carriers' && seg[2]) {
     const id = Number(seg[2]);
     const c = bd.carriers.find((x) => x.id === id) ?? fail(404, 'Taşımacı bulunamadı');
-    if (method === 'PATCH') { Object.assign(c, b); return done(`${c.fullName} güncellendi`, c); }
+    if (method === 'PATCH') {
+      checkCarrier(id);
+      Object.assign(c, b, 'plate' in b! ? { plate: formatPlate(b.plate as string | null) } : {});
+      return done(`${c.fullName} güncellendi`, c);
+    }
     if (method === 'DELETE') { bd.carriers = bd.carriers.filter((x) => x.id !== id); bd.assignments = bd.assignments.filter((a) => a.carrierId !== id); return done(`${c.fullName} silindi`); }
   }
   if (p === '/assignments' && method === 'POST') {
     const shift = b!.shift as Shift, carrierId = Number(b!.carrierId), regionId = Number(b!.regionId);
-    if (bd.assignments.some((a) => a.carrierId === carrierId && a.shift === shift)) fail(409, 'Taşımacı bu vardiyada zaten bir bölgede');
+    const dup = findShiftConflict(bd, carrierId, shift);
+    if (dup) fail(409, dup);
     const a: Assignment = { id: nextId(bd.assignments), carrierId, regionId, shift, position: 999, neighborhoodIds: [] };
     bd.assignments.push(a); renumber(bd, regionId, shift);
     return done(`${carrierName(carrierId)} ${SHIFT_LABEL[shift]} vardiyasına eklendi`, a);

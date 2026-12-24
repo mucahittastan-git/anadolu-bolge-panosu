@@ -6,7 +6,7 @@ import fastifyStatic from '@fastify/static';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import type { User } from '@tms/shared';
-import { COOKIE, userFromToken } from './lib/auth.js';
+import { carrierFromToken, COOKIE, KURYE_COOKIE, userFromToken } from './lib/auth.js';
 import { requestContext } from './lib/context.js';
 import { authRoutes } from './routes/auth.js';
 import { ZodError } from 'zod';
@@ -16,13 +16,15 @@ import { HttpError } from './lib/errors.js';
 import { referenceRoutes } from './routes/reference.js';
 import { boardRoutes } from './routes/board.js';
 import { exportRoutes } from './routes/export.js';
+import { kmRoutes } from './routes/km.js';
+import { kuryeRoutes } from './routes/kurye.js';
 
 declare module 'fastify' {
   interface FastifyInstance { db: Db; bus: Bus }
-  interface FastifyRequest { user: User | null }
+  interface FastifyRequest { user: User | null; carrierId: number | null }
 }
 
-const PUBLIC = new Set(['/api/health', '/api/auth/login', '/api/auth/logout']);
+const PUBLIC = new Set(['/api/health', '/api/auth/login', '/api/auth/logout', '/api/kurye/giris']);
 const WRITE = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
 export async function buildApp(db: Db, opts: FastifyServerOptions = {}) {
@@ -34,11 +36,18 @@ export async function buildApp(db: Db, opts: FastifyServerOptions = {}) {
   await app.register(cors, { origin: true, credentials: true });
   await app.register(cookie);
   app.decorateRequest('user', null);
+  app.decorateRequest('carrierId', null);
 
   /* Kimlik ve yetki: tüm /api uçları oturum ister; yazma işlemleri düzenleyici, /users yönetici ister */
   app.addHook('onRequest', async (req, reply) => {
     const url = req.url.split('?')[0]!;
     if (!url.startsWith('/api/') || PUBLIC.has(url)) return;
+    // Taşımacının oturumu yalnızca /api/kurye uçlarında geçer; panonun ve listenin hiçbir ucunu açmaz
+    if (url.startsWith('/api/kurye/')) {
+      req.carrierId = await carrierFromToken(app.db, req.cookies[KURYE_COOKIE]);
+      if (!req.carrierId) return reply.status(401).send({ error: 'Yeniden giriş yapman gerekiyor' });
+      return;
+    }
     req.user = await userFromToken(app.db, req.cookies[COOKIE]);
     if (!req.user) return reply.status(401).send({ error: 'Oturum açmanız gerekiyor' });
     if (url.startsWith('/api/users') && req.user.role !== 'admin') return reply.status(403).send({ error: 'Bu işlem için yönetici yetkisi gerekiyor' });
@@ -64,6 +73,8 @@ export async function buildApp(db: Db, opts: FastifyServerOptions = {}) {
   await app.register(referenceRoutes, { prefix: '/api' });
   await app.register(boardRoutes, { prefix: '/api' });
   await app.register(exportRoutes, { prefix: '/api' });
+  await app.register(kmRoutes, { prefix: '/api' });
+  await app.register(kuryeRoutes, { prefix: '/api/kurye' });
 
   /* Üretimde arayüzü de aynı sunucudan ver (tek servis) */
   const staticDir = process.env.STATIC_DIR ? path.resolve(process.env.STATIC_DIR) : null;

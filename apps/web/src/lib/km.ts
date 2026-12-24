@@ -1,49 +1,28 @@
 /**
- * KM takibi (prototip). Kayıtlar tarayıcıda tutulur: metin localStorage'da, fotoğraflar IndexedDB'de.
+ * KM takibi. Taşımacının telefonunda metin localStorage'da, fotoğraf IndexedDB'de tutulur; sunucu varsa oraya gönderilir (kuryeSunucu.ts).
+ * Sunucusuz gösterim sürümünde KM listesi de bu kayıtları okur.
  * 1-15 Aralık geçmişi örnek (uydurma) veridir: kişi ve plakalar panodan, KM değerleri rastgele (src/data/km_ornek.json).
  */
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import { avgDaily, fmtKm, lastKm, plateKey, RULES, todayIst, type KmRecord, type Konum, type Review } from '@tms/shared';
+import { apiUrl } from './api';
+import { DEMO } from './demo';
+import { haritaUrl, konumYazi } from './konum';
 import history from '../data/km_ornek.json';
 
-export type Phase = 'start' | 'end';
-export type Review = 'onay' | 'itiraz' | null;
-
-export interface KmRecord {
-  key: string;            // KİŞİ|TARİH
-  who: string;            // ad soyad, büyük harf (Excel ile aynı)
-  date: string;           // YYYY-MM-DD (İstanbul)
-  plate: string;
-  izin?: boolean;
-  startKm: number | null;
-  endKm: number | null;
-  startAt?: string; endAt?: string;
-  startPhoto?: string; endPhoto?: string;   // IndexedDB anahtarı
-  startNote?: string; endNote?: string;
-  source: 'excel' | 'uygulama';
-  review?: Review;
-}
+export {
+  avgDaily, checkEnd, checkStart, fmtDate, fmtKm, lastKm, maxGap, RULES, todayIst, upperTr, type Check, type KmRecord, type Phase, type Review,
+} from '@tms/shared';
 
 /* ---------- yardımcılar ---------- */
-export const upperTr = (s: string) => s.trim().toLocaleUpperCase('tr-TR');
-export const plateKey = (p: string | null | undefined) => (p ?? '').replace(/\s+/g, '').toLocaleUpperCase('tr-TR');
-export const todayIst = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanbul' }).format(new Date());
-export const fmtKm = (n: number | null | undefined) => (n == null ? '—' : new Intl.NumberFormat('tr-TR').format(n));
-export const fmtDate = (d: string) => new Date(d + 'T12:00:00').toLocaleDateString('tr-TR', { day: 'numeric', month: 'short', weekday: 'short' });
 export const fmtTime = (iso?: string) => (iso ? new Date(iso).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Istanbul' }) : '');
 
-const BASE: KmRecord[] = (history as [string, string, string, number | 'IZIN' | null, number | 'IZIN' | null][]).map(([who, date, plate, s, e]) => ({
+const BASE: KmRecord[] = !DEMO ? [] : (history as [string, string, string, number | 'IZIN' | null, number | 'IZIN' | null][]).map(([who, date, plate, s, e]) => ({
   key: `${who}|${date}`, who, date, plate,
   izin: s === 'IZIN' || e === 'IZIN',
   startKm: typeof s === 'number' ? s : null, endKm: typeof e === 'number' ? e : null, source: 'excel',
 }));
-
-/* ---------- kurallar ---------- */
-export const RULES = {
-  maxDaily: 400,          // bir slotta en fazla km
-  minDaily: 5,            // bunun altı açıklama ister
-  gapNote: 30,            // önceki bitişle başlangıç arası bu kadar km'den fazlaysa açıklama ister
-};
 
 interface Store {
   records: Record<string, KmRecord>;     // uygulamadan girilen / değiştirilen kayıtlar
@@ -69,74 +48,72 @@ export function allRecords(app: Record<string, KmRecord>): KmRecord[] {
   return [...m.values()].sort((a, b) => (a.date === b.date ? a.who.localeCompare(b.who, 'tr') : a.date.localeCompare(b.date)));
 }
 
-/** Aynı araç (plaka) ya da kişi için bu tarihten önceki son bitiş KM'si */
-export function lastEnd(all: KmRecord[], who: string, plate: string, beforeDate: string) {
-  const p = plateKey(plate);
-  let best: KmRecord | undefined;
-  for (const r of all) {
-    if (r.date >= beforeDate || r.endKm == null) continue;
-    if (r.who !== who && plateKey(r.plate) !== p) continue;
-    if (!best || r.date > best.date) best = r;
+/* ---------- fotoğraf ile yazılan KM'nin uyuşması ---------- */
+/** İki KM arasında en az kaç hane farkı var (değişen, eksik ya da fazla hane) */
+function digitDistance(a: number, b: number): number {
+  const s = String(a), t = String(b);
+  let row = Array.from({ length: t.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= s.length; i++) {
+    const next = [i];
+    for (let j = 1; j <= t.length; j++) next.push(Math.min(row[j]! + 1, next[j - 1]! + 1, row[j - 1]! + (s[i - 1] === t[j - 1] ? 0 : 1)));
+    row = next;
   }
-  return best;
+  return row[t.length]!;
 }
 
-/** Kişinin geçmiş ortalama günlük km'si */
-export function avgDaily(all: KmRecord[], who: string) {
-  const d = all.filter((r) => r.who === who && r.startKm != null && r.endKm != null && r.endKm > r.startKm).map((r) => r.endKm! - r.startKm!);
-  return d.length ? Math.round(d.reduce((s, x) => s + x, 0) / d.length) : null;
-}
+export interface PhotoMatch { ok: boolean; error?: string; edited: boolean; unverified: boolean }
 
-export interface Check { ok: boolean; error?: string; warn?: string; needNote: boolean }
-
-export function checkStart(all: KmRecord[], who: string, plate: string, date: string, km: number | null): Check {
-  if (km == null || !Number.isInteger(km) || km <= 0 || km > 3_000_000) return { ok: false, error: 'Geçerli bir kilometre yaz.', needNote: false };
-  const prev = lastEnd(all, who, plate, date);
-  if (prev && km < prev.endKm!) return { ok: false, error: `Son bitiş KM'n ${fmtKm(prev.endKm)} (${fmtDate(prev.date)}). Başlangıç bundan küçük olamaz.`, needNote: false };
-  if (prev && km - prev.endKm! > RULES.gapNote) {
-    return { ok: true, warn: `Son bitişten (${fmtKm(prev.endKm)}) bu yana ${fmtKm(km - prev.endKm!)} km fark var. Nedenini kısaca yaz.`, needNote: true };
-  }
-  return { ok: true, needNote: false };
-}
-
-export function checkEnd(all: KmRecord[], rec: KmRecord, km: number | null): Check {
-  if (km == null || !Number.isInteger(km) || km <= 0) return { ok: false, error: 'Geçerli bir kilometre yaz.', needNote: false };
-  if (rec.startKm == null) return { ok: false, error: 'Önce başlangıç KM girilmeli.', needNote: false };
-  const diff = km - rec.startKm;
-  if (diff <= 0) return { ok: false, error: `Bitiş KM, başlangıçtan (${fmtKm(rec.startKm)}) büyük olmalı.`, needNote: false };
-  if (diff > RULES.maxDaily) return { ok: false, error: `${fmtKm(diff)} km bir slot için çok fazla (en çok ${RULES.maxDaily}). KM'yi kontrol et, doğruysa sorumluna haber ver.`, needNote: false };
-  if (diff < RULES.minDaily) return { ok: true, warn: `Bugün yalnızca ${diff} km görünüyor. Nedenini kısaca yaz.`, needNote: true };
-  const avg = avgDaily(all, rec.who);
-  if (avg && diff > Math.max(avg * 2, avg + 80)) return { ok: true, warn: `Bugün ${fmtKm(diff)} km, ortalaman ${fmtKm(avg)} km. Nedenini kısaca yaz.`, needNote: true };
-  return { ok: true, needNote: false };
+/**
+ * Yazılan KM fotoğraftakiyle uyuşuyor mu? Fotoğraftan bağımsız bir KM yazmak engellenir; OCR hatası için pay bırakılır:
+ * net okumada tek hane düzeltilebilir, ikinci fotoğrafta da okunamazsa elle yazılabilir ama kayıt "doğrulanmadı" olur.
+ * @param fits fotoğraftan okunan KM, aracın geçmişine uyuyor mu
+ */
+export function matchPhoto(km: number, read: { km: number; sure: boolean } | null, fits: boolean, photos: number): PhotoMatch {
+  const no = (error: string): PhotoMatch => ({ ok: false, error, edited: false, unverified: false });
+  if (!read) return photos >= 2 ? { ok: true, edited: false, unverified: true } : no('KM fotoğraftan okunamadı. Daha yakından yeniden çek.');
+  if (km === read.km) return { ok: true, edited: false, unverified: !read.sure };
+  const near = digitDistance(km, read.km) <= 1;
+  if (near && fits) return { ok: true, edited: true, unverified: !read.sure };
+  // Fotoğraftaki KM araca uymuyorsa ya da yazılan çok farklıysa bir kez daha çekilmeden düzeltme kabul edilmez
+  if ((near && photos >= 2) || (!read.sure && photos >= (fits ? 2 : 3))) return { ok: true, edited: true, unverified: true };
+  return no(`Yazdığın KM fotoğraftakiyle (${fmtKm(read.km)}) uyuşmuyor. Göstergeyi yakından yeniden çek.`);
 }
 
 /* ---------- TMS uyarıları ---------- */
-export type Flag = 'eksik-baslangic' | 'eksik-bitis' | 'acik-slot' | 'kopukluk' | 'geri-sayim' | 'sira-disi' | 'not';
+export type Flag = 'eksik-baslangic' | 'eksik-bitis' | 'acik-slot' | 'is-disi' | 'geri-sayim' | 'sira-disi' | 'duzeltme' | 'dogrulanmadi' | 'gec' | 'not';
 export const FLAG_LABEL: Record<Flag, string> = {
   'eksik-baslangic': 'Başlangıç yok', 'eksik-bitis': 'Bitiş yok', 'acik-slot': 'Slot açık',
-  kopukluk: 'Önceki bitişle uyumsuz', 'geri-sayim': 'KM geriye gitmiş', 'sira-disi': 'Sıra dışı fark', not: 'Açıklamalı',
+  'is-disi': 'İş dışı kullanım', 'geri-sayim': 'KM geriye gitmiş', 'sira-disi': 'Sıra dışı fark', duzeltme: 'Düzeltildi', dogrulanmadi: 'Fotoğraf doğrulanmadı', gec: 'Sonradan gönderildi', not: 'Açıklamalı',
 };
 
 export interface Row extends KmRecord { diff: number | null; gap: number | null; flags: Flag[] }
 
+/** İnternetsiz girilip sonradan gelen kayıt: saati telefonun saatidir */
+const gec = (at?: string, sent?: string) => !!at && !!sent && Date.parse(sent) - Date.parse(at) > 15 * 60_000;
+
 export function analyse(all: KmRecord[], today = todayIst()): Row[] {
+  // Örnek (uydurma) geçmiş ile gerçekten girilen KM'ler birbirine karıştırılmaz
+  const bySource = { excel: all.filter((r) => r.source === 'excel'), uygulama: all.filter((r) => r.source === 'uygulama') };
   const avgs = new Map<string, number | null>();
   return all.map((r) => {
     const flags: Flag[] = [];
     const diff = r.startKm != null && r.endKm != null ? r.endKm - r.startKm : null;
-    const prev = r.startKm != null ? lastEnd(all, r.who, r.plate, r.date) : undefined;
-    const gap = prev && r.startKm != null ? r.startKm - prev.endKm! : null;
+    const prev = r.startKm != null ? lastKm(bySource[r.source], r.who, r.plate, r.date) : undefined;
+    const gap = prev && r.startKm != null ? r.startKm - prev.km : null;
     if (!r.izin) {
       if (r.startKm == null && r.endKm != null) flags.push('eksik-baslangic');
       if (r.startKm != null && r.endKm == null) flags.push(r.date === today ? 'acik-slot' : 'eksik-bitis');
       if (gap != null && gap < 0) flags.push('geri-sayim');
-      else if (gap != null && gap > RULES.gapNote) flags.push('kopukluk');
+      else if (gap != null && gap > RULES.gapInfo) flags.push('is-disi');
       if (diff != null) {
-        if (!avgs.has(r.who)) avgs.set(r.who, avgDaily(all, r.who));
-        const avg = avgs.get(r.who);
-        if (diff <= 0 || diff > RULES.maxDaily || diff < RULES.minDaily || (avg && diff > Math.max(avg * 2, avg + 80))) flags.push('sira-disi');
+        const k = `${r.source}|${r.who}`;
+        if (!avgs.has(k)) avgs.set(k, avgDaily(bySource[r.source], r.who));
+        const avg = avgs.get(k);
+        if (diff < 0 || diff > RULES.maxDaily || diff < RULES.minDaily || (avg && diff > Math.max(avg * 2, avg + 80))) flags.push('sira-disi');
       }
+      if (r.startEdited || r.endEdited) flags.push('duzeltme');
+      if (r.startUnverified || r.endUnverified) flags.push('dogrulanmadi');
+      if (gec(r.startAt, r.startSentAt) || gec(r.endAt, r.endSentAt)) flags.push('gec');
       if (r.startNote || r.endNote) flags.push('not');
     }
     return { ...r, diff, gap, flags };
@@ -156,16 +133,22 @@ export async function savePhoto(key: string, dataUrl: string) {
   const d = await db();
   await new Promise<void>((res, rej) => { const t = d.transaction(STORE, 'readwrite'); t.objectStore(STORE).put(dataUrl, key); t.oncomplete = () => res(); t.onerror = () => rej(t.error); });
 }
+/** Fotoğrafın adresi: sunucudaki kayıtta bağlantı, telefondaki kayıtta görüntünün kendisi */
 export async function loadPhoto(key: string): Promise<string | undefined> {
+  if (key.startsWith('/km/')) return apiUrl(key);
   const d = await db();
   return new Promise((res) => { const q = d.transaction(STORE).objectStore(STORE).get(key); q.onsuccess = () => res(q.result as string | undefined); q.onerror = () => res(undefined); });
+}
+export async function deletePhoto(key: string) {
+  const d = await db();
+  d.transaction(STORE, 'readwrite').objectStore(STORE).delete(key);
 }
 async function clearPhotos() {
   try { const d = await db(); d.transaction(STORE, 'readwrite').objectStore(STORE).clear(); } catch { /* yok */ }
 }
 
 /** Fotoğrafı küçültüp JPEG'e çevirir (en uzun kenar 900 px) */
-export async function compressImage(file: File, max = 900): Promise<string> {
+export async function compressImage(file: Blob, max = 900): Promise<string> {
   const url = URL.createObjectURL(file);
   try {
     const img = await new Promise<HTMLImageElement>((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
@@ -178,6 +161,8 @@ export async function compressImage(file: File, max = 900): Promise<string> {
 }
 
 /* ---------- Excel'e aktar ---------- */
+const konumHucre = (k: Konum | undefined) => (typeof k === 'object' ? haritaUrl(k) : konumYazi(k));
+
 export async function exportXlsx(rows: Row[], meta: (r: Row) => { shift: string; region: string }, fileLabel: string) {
   const XLSX = await import('xlsx');
   const data = rows.map((r) => {
@@ -196,12 +181,14 @@ export async function exportXlsx(rows: Row[], meta: (r: Row) => { shift: string;
       'Önceki bitişe göre': r.gap ?? '',
       'Uyarı': r.flags.filter((f) => f !== 'not').map((f) => FLAG_LABEL[f]).join(', '),
       'Açıklama': [r.startNote && `Başlangıç: ${r.startNote}`, r.endNote && `Bitiş: ${r.endNote}`].filter(Boolean).join(' · '),
+      'Başlangıç konumu': konumHucre(r.startPlace),
+      'Bitiş konumu': konumHucre(r.endPlace),
       'Onay': r.review === 'onay' ? 'Onaylandı' : r.review === 'itiraz' ? 'İtiraz' : '',
       'Kaynak': r.source === 'excel' ? 'Excel' : 'Uygulama',
     };
   });
   const ws = XLSX.utils.json_to_sheet(data, { cellDates: true, dateNF: 'dd.mm.yyyy' });
-  ws['!cols'] = [24, 11, 11, 13, 13, 8, 9, 22, 10, 10, 12, 28, 40, 11, 10].map((w) => ({ wch: w }));
+  ws['!cols'] = [24, 11, 11, 13, 13, 8, 9, 22, 10, 10, 12, 28, 40, 24, 24, 11, 10].map((w) => ({ wch: w }));
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, 'KM Takip');
   XLSX.writeFile(wb, `BT-KM-TAKIP-${fileLabel}.xlsx`);

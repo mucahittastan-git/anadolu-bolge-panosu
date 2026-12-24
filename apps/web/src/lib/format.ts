@@ -8,4 +8,4 @@ export const relTime = (iso: string) => {
   if (s < 86400) return `${Math.floor(s / 3600)} sa önce`;
   return new Date(iso).toLocaleDateString('tr-TR');
 };
-export const PALETTE = ['#ff6000', '#562898', '#00a862', '#0b7bd6', '#e0533d', '#e9b824', '#35b8b0', '#e46fa5', '#8b7fd6', '#b89b5e', '#7048e8', '#f08a4b'];
+export const PALETTE = ['#0b7a83', '#2f6fde', '#2b8a3e', '#d6336c', '#c2410c', '#b7791f', '#35b8b0', '#e46fa5', '#8b7fd6', '#7d6b3f', '#364fc7', '#5c940d'];

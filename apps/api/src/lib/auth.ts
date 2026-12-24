@@ -22,7 +22,7 @@ export async function verifyPassword(pw: string, stored: string) {
   return timingSafeEqual(key, test);
 }
 
-const sha = (t: string) => createHash('sha256').update(t).digest('hex');
+export const sha = (t: string) => createHash('sha256').update(t).digest('hex');
 
 export const toUser = (u: typeof s.users.$inferSelect): User => ({
   id: u.id, username: u.username, displayName: u.displayName, role: u.role as Role, active: u.active,
@@ -59,9 +59,9 @@ export async function ensureAdmin(db: Db, username = process.env.ADMIN_USERNAME,
 
 /** Basit giriş denemesi sınırı: 15 dakikada en fazla 10 hatalı deneme */
 const attempts = new Map<string, { n: number; until: number }>();
-export function loginBlocked(key: string) {
+export function loginBlocked(key: string, max = 10) {
   const a = attempts.get(key);
-  return !!a && a.n >= 10 && a.until > Date.now();
+  return !!a && a.n >= max && a.until > Date.now();
 }
 export function loginFailed(key: string) {
   const a = attempts.get(key);
@@ -69,3 +69,19 @@ export function loginFailed(key: string) {
   else a.n++;
 }
 export const loginOk = (key: string) => attempts.delete(key);
+
+/* ---------- Taşımacı oturumu (yalnızca kendi KM girişi) ---------- */
+export const KURYE_COOKIE = 'kontak_oturum';
+export const KURYE_DAYS = 180;
+
+export async function createCarrierSession(db: Db, carrierId: number) {
+  const token = randomBytes(32).toString('base64url');
+  await db.insert(s.carrierSessions).values({ tokenHash: sha(token), carrierId, expiresAt: new Date(Date.now() + KURYE_DAYS * 864e5) });
+  return token;
+}
+export async function carrierFromToken(db: Db, token: string | undefined): Promise<number | null> {
+  if (!token) return null;
+  const [row] = await db.select({ id: s.carriers.id }).from(s.carrierSessions).innerJoin(s.carriers, eq(s.carriers.id, s.carrierSessions.carrierId))
+    .where(and(eq(s.carrierSessions.tokenHash, sha(token)), gt(s.carrierSessions.expiresAt, new Date()), eq(s.carriers.active, true)));
+  return row?.id ?? null;
+}

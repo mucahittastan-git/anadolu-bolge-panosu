@@ -7,8 +7,11 @@ interface UiState {
   districtFilter: number | null;
   showEmptyRegions: boolean;
   onlyFilteredRegions: boolean;
+  /** Dağıtım panosunun görünümü */
+  boardView: 'harita' | 'kartlar';
   setShift: (s: Shift) => void;
   setDistrictFilter: (d: number | null) => void;
+  setBoardView: (v: 'harita' | 'kartlar') => void;
   toggleEmpty: () => void;
   toggleOnlyFiltered: () => void;
 }
@@ -18,8 +21,10 @@ export const useUi = create<UiState>()(persist((set) => ({
   districtFilter: null,
   showEmptyRegions: false,
   onlyFilteredRegions: true,
+  boardView: 'harita',
   setShift: (shift) => set({ shift }),
   setDistrictFilter: (districtFilter) => set({ districtFilter }),
+  setBoardView: (boardView) => set({ boardView }),
   toggleEmpty: () => set((s) => ({ showEmptyRegions: !s.showEmptyRegions })),
   toggleOnlyFiltered: () => set((s) => ({ onlyFilteredRegions: !s.onlyFilteredRegions })),
 }), { name: 'tms-ui' }));

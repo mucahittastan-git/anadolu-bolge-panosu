@@ -1,4 +1,4 @@
-# Anadolu TMS · Bölge dağılım paneli
+# Kontak · Bölge dağılım ve KM takip paneli
 
 İstanbul Anadolu Yakası'ndaki 12 ilçe ve 299 mahalle için kurye bölge planlama paneli. Bölgeler, Sabah/Akşam ekipleri, sürükle bırak taşımacı kartları, mahalle atamaları, harita ve coğrafi listeler.
 
@@ -7,7 +7,7 @@
 | Katman | Teknoloji | Neden |
 |---|---|---|
 | Arayüz | React 19, TypeScript, Vite | Bileşen tabanlı, hızlı geliştirme, tip güvenliği |
-| Stil | Tailwind CSS 4 | HepsiJET renkleri (#ff6000, #562898) tema değişkeni olarak |
+| Stil | Tailwind CSS 4 | Kontak renkleri (petrol #0b5c63, siyah #11201f, sarı #ffc629) `src/index.css` içinde tema değişkeni olarak |
 | Sunucu durumu | TanStack Query | Önbellek, iyimser güncelleme, otomatik tazeleme |
 | Sürükle bırak | dnd-kit | Erişilebilir (klavye desteği), kartlar ve mahalleler için |
 | Harita | MapLibre GL | Vektör harita, harici harita servisine ihtiyaç duymaz |
@@ -58,7 +58,7 @@ apps/
     src/routes/   reference (coğrafya), board (bölge, taşımacı, atama), export (CSV)
     test/         Uçtan uca API testleri
   web/            React arayüzü
-    src/pages/    Genel bakış, Pano, Taşımacılar, Harita, İlçeler, Mahalleler, Caddeler, Sokaklar, Komşuluk, Etkinlik
+    src/pages/    Genel bakış, Pano, Harita, KM takibi, Taşımacılar, Araç indirme, Canlı trafik, Mahalleler, Cadde ve sokaklar, Etkinlik, Kullanıcılar
 packages/shared/  Ortak tipler ve istek şemaları (API ve arayüz birlikte kullanır)
 scripts/          Coğrafi veriyi Overture Maps'ten üreten Python scriptleri
 veri/, docs/      CSV çıktılar ve mahalle listeleri
@@ -92,6 +92,16 @@ legacy/           İlk tek dosyalık sürüm (arşiv)
 ## Veri kaynağı
 
 Overture Maps (release 2026-11-18.0): `divisions/division_area` (mahalle ve ilçe sınırları), `transportation/segment` (yollar), `base/water` (su). Mahalle sayıları İçişleri Bakanlığı envanteri ile doğrulandı: Beykoz 45, Üsküdar 33, Kadıköy 21, Ümraniye 37, Ataşehir 17, Çekmeköy 21, Sancaktepe 19, Sultanbeyli 15, Maltepe 18, Kartal 20, Pendik 36, Tuzla 17.
+
+### Harita zemini
+
+`/harita`, harici servise bağlı olmayan kendi zeminini kullanır: `scripts/build_zemin.py` Overture verisinden tek bir `apps/web/src/data/zemin.pmtiles` dosyası (kara, yeşil alan, su, sokaklar, raylı hatlar, binalar, önemli yerler) ve mahalle başına yer sayılarını (`yer_ozet.json`) üretir. Dosyayı sunan sunucunun HTTP Range isteklerini desteklemesi gerekir. Seçim adreste durur: `/harita?m=<mahalle>` ya da `?d=<ilçe>`. Mor-mavi çizgiler Panoramax'taki açık lisanslı sokak fotoğraflarının geçtiği yollardır; bu katman internetten gelir.
+
+### Mahalle dosyaları ve net sınırlar
+
+`scripts/build_3d.py`, Overture verisinden mahalle başına yol ve bina dosyası (`apps/web/src/data/mahalle3d/`; yollar haritadaki trafik renginde, binalar zemin üretiminde kullanılır) ve ortak kenarları çakışan sınırları (`net_sinirlar.json`) üretir. Kaynakta kat sayısı olmayan binaların yüksekliği tahmindir.
+
+Sokak fotoğrafları (`components/StreetPhotos.tsx`) Panoramax'tan anahtarsız gelir; derlemede `VITE_MAPILLARY_TOKEN` verilirse Mapillary de aranır. Google ve Yandex sokak görüntüleri anahtarsız dış bağlantıyla yeni sekmede açılır (`components/StreetLinks.tsx`).
 
 ## Sıradaki adımlar
 
