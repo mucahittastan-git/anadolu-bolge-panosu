@@ -118,7 +118,9 @@ export const kmGonderi = z.object({
 });
 export type KmGonderi = z.infer<typeof kmGonderi>;
 
-export const kuryeGiris = z.object({ plate: z.string().trim().min(1).max(20), pin: z.string().regex(/^\d{6}$/, 'PIN 6 rakamdır') });
+/** Kişisel bağlantıdaki kod */
+export const KURYE_KOD = /^[\w-]{43}$/;
+export const kuryeGiris = z.object({ kod: z.string().regex(KURYE_KOD, 'Bağlantı eksik kopyalanmış'), kurulum: z.boolean().optional() });
 
 /** Giriş yapan taşımacının telefonda gördüğü her şey */
 export interface KuryeDurum {
@@ -126,6 +128,8 @@ export interface KuryeDurum {
   /** Kendi kayıtları ve aynı aracın son KM'si için gereken kayıtlar */
   records: KmRecord[];
   pushKey: string;
+  /** iPhone'da ana ekrana eklenecek uygulamanın kodu; yalnızca istenince üretilir */
+  kurulum?: string;
 }
 
 /** Hatırlatma saatleri (İstanbul). Bitiş saati başlangıçtan küçükse ertesi gündür. */
@@ -148,5 +152,5 @@ export const pushAbonelik = z.object({
 /** at: bir sonraki istekte "sonra" olarak verilir, yalnızca değişenler gelir */
 export interface KmListe { at: string; records: KmRecord[] }
 
-/** Yöneticinin gördüğü giriş durumu; PIN yalnızca üretildiği an görünür */
-export interface KuryeErisim { carrierId: number; pin: boolean; lastSeen: string | null; bildirim: boolean }
+/** Yöneticinin gördüğü giriş durumu */
+export interface KuryeErisim { carrierId: number; oturum: number; lastSeen: string | null; davet: boolean; bildirim: boolean }

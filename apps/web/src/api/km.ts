@@ -53,13 +53,15 @@ export function useKmList(hepsi: boolean) {
 }
 
 export const useKuryeErisim = (enabled: boolean) => useQuery({ queryKey: ['km-erisim'], queryFn: () => api<KuryeErisim[]>('/km/erisim'), enabled });
-export function usePinUret() {
+/** Kişisel giriş bağlantısını üretme ve bütün girişleri kapatma */
+export function useErisimIslemleri() {
   const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (carrierIds: number[]) => api<{ carrierId: number; pin: string }[]>('/km/pin', { method: 'POST', json: { carrierIds } }),
-    onSuccess: () => void qc.invalidateQueries({ queryKey: ['km-erisim'] }),
-    onError: (e: Error) => toast.error(e.message),
-  });
+  const onSettled = () => void qc.invalidateQueries({ queryKey: ['km-erisim'] });
+  const onError = (e: Error) => toast.error(e.message);
+  return {
+    davet: useMutation({ mutationFn: (id: number) => api<{ kod: string }>(`/km/erisim/${id}`, { method: 'POST' }), onSettled, onError }),
+    kapat: useMutation({ mutationFn: (id: number) => api(`/km/erisim/${id}`, { method: 'DELETE' }), onSettled, onError }),
+  };
 }
 export const useHatirlatmaAyar = (enabled: boolean) => useQuery({ queryKey: ['km-hatirlatma'], queryFn: () => api<HatirlatmaAyar>('/km/hatirlatma'), enabled });
 export function useHatirlatmaKaydet() {

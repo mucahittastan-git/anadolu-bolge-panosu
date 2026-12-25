@@ -1,6 +1,6 @@
 # Kontak'ı ücretsiz yayınlama (Render + Neon)
 
-Sonuç: `https://kontak-panel.onrender.com` gibi bir adres. Pano yönetici hesabıyla, taşımacı ekranı (`/kurye`) plaka ve PIN ile açılır; telefondan girilen KM, fotoğrafı ve konumuyla KM takibi sayfasına düşer.
+Sonuç: `https://kontak-panel.onrender.com` gibi bir adres. Pano yönetici hesabıyla, taşımacı ekranı (`/kurye`) kişiye özel bağlantıyla açılır; telefondan girilen KM, fotoğrafı ve konumuyla KM takibi sayfasına düşer.
 
 Maliyet: 0 TL. Hesap açarken kredi kartı istenirse eklemeyin; kart eklenmezse ücret çıkmaz, sınır aşılırsa servis ay sonuna kadar durur.
 
@@ -36,18 +36,18 @@ Gece kapalı kalması bilinçlidir: Render ücretsiz planda ayda 750 saat verir,
 
 ## 4. Taşımacılara giriş verme
 
-1. **KM takibi → Taşımacı girişleri** penceresini açın, **PIN üret** deyin.
-2. Her kişinin yanındaki **Kopyala** ya da **WhatsApp** düğmesiyle adresi ve PIN'i kendisine gönderin. PIN'ler pencere kapanınca bir daha gösterilmez; kaybolursa **Yeni PIN** verin.
-3. Taşımacı adresi telefonda açar, plakası ve PIN'iyle girer, **Ana ekrana ekle** der. iPhone'da hatırlatma yalnızca ana ekrana eklenmiş uygulamada çalışır; ekledikten sonra oradan girmesi gerekir.
+1. **KM takibi → Taşımacı girişleri** penceresini açın.
+2. Her kişinin yanındaki **WhatsApp** düğmesine dokunun; kişiye özel bağlantı hazır mesajla açılır. Bağlantı 7 gün içinde açılmalıdır.
+3. Taşımacı bağlantıya bir kez dokunur, telefonu onu hatırlar. Sonra **Ana ekrana ekle** der. iPhone'da hatırlatma yalnızca ana ekrana eklenmiş uygulamada çalışır.
 4. Aynı pencerenin altından hatırlatma saatlerini kendi vardiyalarınıza göre ayarlayın.
 
-Telefonu çalınan ya da ayrılan taşımacıya **Yeni PIN** üretin; açık telefon oturumu hemen kapanır.
+Telefonu kaybolan, ayrılan ya da bağlantısı başkasına giden taşımacıda **Girişi kapat** deyin; bütün oturumları ve bağlantıları hemen geçersiz olur. Yeniden girmesi için yeni bağlantı gönderin.
 
 ## 5. Panoya kişi ekleme
 
 **Kullanıcılar → Kullanıcı ekle**. Her kişiye bir rol verin:
 
-- **Yönetici**: her şeyi yapar, kullanıcı ekler, taşımacılara PIN verir
+- **Yönetici**: her şeyi yapar, kullanıcı ekler, taşımacılara giriş bağlantısı gönderir
 - **Düzenleyici**: panoda değişiklik yapar, KM kayıtlarını onaylar
 - **Görüntüleyici**: yalnızca görüntüler
 

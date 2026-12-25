@@ -59,9 +59,9 @@ export async function ensureAdmin(db: Db, username = process.env.ADMIN_USERNAME,
 
 /** Basit giriş denemesi sınırı: 15 dakikada en fazla 10 hatalı deneme */
 const attempts = new Map<string, { n: number; until: number }>();
-export function loginBlocked(key: string, max = 10) {
+export function loginBlocked(key: string) {
   const a = attempts.get(key);
-  return !!a && a.n >= max && a.until > Date.now();
+  return !!a && a.n >= 10 && a.until > Date.now();
 }
 export function loginFailed(key: string) {
   const a = attempts.get(key);
@@ -74,14 +74,34 @@ export const loginOk = (key: string) => attempts.delete(key);
 export const KURYE_COOKIE = 'kontak_oturum';
 export const KURYE_DAYS = 180;
 
+/** WhatsApp'tan gönderilen bağlantı bu süre içinde açılmalı; açılan telefon oturumunu korur */
+export const DAVET_GUN = 7;
+const gunSonra = (gun: number) => new Date(Date.now() + gun * 864e5);
+
 export async function createCarrierSession(db: Db, carrierId: number) {
   const token = randomBytes(32).toString('base64url');
-  await db.insert(s.carrierSessions).values({ tokenHash: sha(token), carrierId, expiresAt: new Date(Date.now() + KURYE_DAYS * 864e5) });
+  await db.insert(s.carrierSessions).values({ tokenHash: sha(token), carrierId, expiresAt: gunSonra(KURYE_DAYS) });
   return token;
 }
 export async function carrierFromToken(db: Db, token: string | undefined): Promise<number | null> {
   if (!token) return null;
   const [row] = await db.select({ id: s.carriers.id }).from(s.carrierSessions).innerJoin(s.carriers, eq(s.carriers.id, s.carrierSessions.carrierId))
     .where(and(eq(s.carrierSessions.tokenHash, sha(token)), gt(s.carrierSessions.expiresAt, new Date()), eq(s.carriers.active, true)));
+  return row?.id ?? null;
+}
+/** Uygulamayı kullanan taşımacının oturumu hiç düşmesin: kullandıkça uzar */
+export const extendCarrierSession = (db: Db, token: string) =>
+  db.update(s.carrierSessions).set({ expiresAt: gunSonra(KURYE_DAYS) }).where(eq(s.carrierSessions.tokenHash, sha(token)));
+
+export async function createCarrierLink(db: Db, carrierId: number, kind: 'davet' | 'kurulum') {
+  const kod = randomBytes(32).toString('base64url');
+  await db.insert(s.carrierLinks).values({ tokenHash: sha(kod), carrierId, kind, expiresAt: gunSonra(kind === 'davet' ? DAVET_GUN : KURYE_DAYS) });
+  return kod;
+}
+/** Bağlantının sahibi; ana ekran uygulamasının kodu kullanıldıkça uzar */
+export async function carrierFromLink(db: Db, kod: string): Promise<number | null> {
+  const [row] = await db.select({ id: s.carriers.id, kind: s.carrierLinks.kind }).from(s.carrierLinks).innerJoin(s.carriers, eq(s.carriers.id, s.carrierLinks.carrierId))
+    .where(and(eq(s.carrierLinks.tokenHash, sha(kod)), gt(s.carrierLinks.expiresAt, new Date()), eq(s.carriers.active, true)));
+  if (row?.kind === 'kurulum') await db.update(s.carrierLinks).set({ expiresAt: gunSonra(KURYE_DAYS) }).where(eq(s.carrierLinks.tokenHash, sha(kod)));
   return row?.id ?? null;
 }

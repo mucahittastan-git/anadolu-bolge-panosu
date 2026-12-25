@@ -115,4 +115,5 @@ export async function tur(db: Db, now = new Date()) {
 export async function bakim(db: Db) {
   await db.delete(s.kmPhotos).where(lt(s.kmPhotos.at, sql`now() - make_interval(days => ${FOTO_GUN})`));
   await db.delete(s.carrierSessions).where(lt(s.carrierSessions.expiresAt, sql`now()`));
+  await db.delete(s.carrierLinks).where(lt(s.carrierLinks.expiresAt, sql`now()`));
 }

@@ -1,17 +1,16 @@
 import type { FastifyPluginAsync } from 'fastify';
-import { randomInt } from 'node:crypto';
-import { and, eq, gte, inArray, sql } from 'drizzle-orm';
+import { and, eq, gte, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { hatirlatmaAyar, shiftDay, todayIst, type KmListe, type KuryeErisim } from '@tms/shared';
 import { schema as s } from '../db/client.js';
-import { hashPassword } from '../lib/auth.js';
+import { createCarrierLink } from '../lib/auth.js';
 import { HttpError, notFound } from '../lib/errors.js';
 import { ayarOku, ayarYaz } from '../lib/hatirlat.js';
 import { readKm } from '../lib/km.js';
 
 const idParam = z.object({ id: z.coerce.number().int().positive() });
 
-/** Yönetim tarafı: KM listesi, fotoğraflar, onay ve taşımacı PIN'leri */
+/** Yönetim tarafı: KM listesi, fotoğraflar, onay ve taşımacı bağlantıları */
 export const kmRoutes: FastifyPluginAsync = async (app) => {
   const db = app.db;
   const yonetici = (role?: string) => { if (role !== 'admin') throw new HttpError(403, 'Bu işlem için yönetici yetkisi gerekiyor'); };
@@ -48,30 +47,34 @@ export const kmRoutes: FastifyPluginAsync = async (app) => {
   /* ---------- Taşımacı girişleri ---------- */
   app.get('/km/erisim', async (req): Promise<KuryeErisim[]> => {
     yonetici(req.user?.role);
-    return (await db.execute<{ carrierId: number; pin: boolean; lastSeen: string | null; bildirim: boolean }>(sql`
-      SELECT c.id AS "carrierId", p.carrier_id IS NOT NULL AS pin,
+    return (await db.execute<{ carrierId: number; oturum: number; lastSeen: string | null; davet: boolean; bildirim: boolean }>(sql`
+      SELECT c.id AS "carrierId",
+        (SELECT count(*)::int FROM carrier_sessions x WHERE x.carrier_id = c.id AND x.expires_at > now()) AS oturum,
         (SELECT to_char(max(x.created_at) AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') FROM carrier_sessions x WHERE x.carrier_id = c.id) AS "lastSeen",
+        EXISTS (SELECT 1 FROM carrier_links l WHERE l.carrier_id = c.id AND l.kind = 'davet' AND l.expires_at > now()) AS davet,
         EXISTS (SELECT 1 FROM push_subscriptions b WHERE b.carrier_id = c.id) AS bildirim
-      FROM carriers c LEFT JOIN carrier_pins p ON p.carrier_id = c.id WHERE c.active ORDER BY c.full_name`)).rows;
+      FROM carriers c WHERE c.active ORDER BY c.full_name`)).rows;
   });
 
-  /** Yeni PIN üretir; eski PIN ve açık telefon oturumları geçersiz olur. PIN'ler yalnızca bu yanıtta görünür. */
-  app.post('/km/pin', async (req) => {
+  /** Kişisel giriş bağlantısı üretir. Kod yalnızca bu yanıtta görünür; önce gönderilen bağlantı da çalışmaya devam eder. */
+  app.post('/km/erisim/:id', async (req) => {
     yonetici(req.user?.role);
-    const { carrierIds } = z.object({ carrierIds: z.array(z.number().int().positive()).min(1).max(300) }).parse(req.body);
-    const var_ = await db.select({ id: s.carriers.id }).from(s.carriers).where(inArray(s.carriers.id, carrierIds));
-    const pinler = await Promise.all(var_.map(async ({ id }) => {
-      const pin = String(randomInt(0, 1_000_000)).padStart(6, '0');
-      return { carrierId: id, pin, pinHash: await hashPassword(pin) };
-    }));
-    if (!pinler.length) throw notFound('Taşımacı');
+    const { id } = idParam.parse(req.params);
+    const [c] = await db.select({ id: s.carriers.id }).from(s.carriers).where(and(eq(s.carriers.id, id), eq(s.carriers.active, true)));
+    if (!c) throw notFound('Taşımacı');
+    return { kod: await createCarrierLink(db, id, 'davet') };
+  });
+
+  /** Kayıp telefon ya da yanlış kişiye giden bağlantı: bütün bağlantılar, oturumlar ve bildirimler kapanır */
+  app.delete('/km/erisim/:id', async (req, reply) => {
+    yonetici(req.user?.role);
+    const { id } = idParam.parse(req.params);
     await db.transaction(async (tx) => {
-      for (const { carrierId, pinHash } of pinler) {
-        await tx.insert(s.carrierPins).values({ carrierId, pinHash }).onConflictDoUpdate({ target: s.carrierPins.carrierId, set: { pinHash, createdAt: new Date() } });
-      }
-      await tx.delete(s.carrierSessions).where(inArray(s.carrierSessions.carrierId, pinler.map((p) => p.carrierId)));
+      await tx.delete(s.carrierLinks).where(eq(s.carrierLinks.carrierId, id));
+      await tx.delete(s.carrierSessions).where(eq(s.carrierSessions.carrierId, id));
+      await tx.delete(s.pushSubscriptions).where(eq(s.pushSubscriptions.carrierId, id));
     });
-    return pinler.map(({ carrierId, pin }) => ({ carrierId, pin }));
+    return reply.status(204).send();
   });
 
   app.get('/km/hatirlatma', () => ayarOku(db));
