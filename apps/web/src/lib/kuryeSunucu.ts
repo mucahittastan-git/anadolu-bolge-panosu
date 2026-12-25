@@ -5,9 +5,10 @@
 import { useEffect } from 'react';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import type { KmGonderi, KmRecord, KuryeDurum, Phase } from '@tms/shared';
+import type { KmGonderi, KmRecord, KuryeDurum, KvkkOnay, Phase, VeriSorumlusu } from '@tms/shared';
 import { api, ApiError } from './api';
 import { DEMO } from './demo';
+import { IS_IOS, KURYE_APP } from './kuryeApp';
 import { deletePhoto, loadPhoto, useKmStore } from './km';
 
 export const SUNUCU = !DEMO;
@@ -16,15 +17,18 @@ interface Bekleyen { key: string; phase: Phase; v: number }
 interface Baglanti {
   person: KuryeDurum['person'] | null;
   pushKey: string;
+  sorumlu: VeriSorumlusu | null;
+  /** Sunucuya henüz ulaşmamış KVKK yanıtları */
+  onaylar: KvkkOnay[];
   kuyruk: Bekleyen[];
   /** Sunucunun kabul etmediği son giriş; taşımacı görüp kapatana kadar durur */
   ret: { phase: Phase; error: string } | null;
-  /** Oturum düştü (yeni PIN verildi ya da süresi doldu); bekleyen kayıtlar silinmez */
+  /** Oturum düştü (yönetici kapattı ya da süresi doldu); bekleyen kayıtlar silinmez */
   oturumYok: boolean;
 }
 
 export const useBaglanti = create<Baglanti>()(persist(
-  () => ({ person: null, pushKey: '', kuyruk: [], ret: null, oturumYok: false }) as Baglanti,
+  () => ({ person: null, pushKey: '', sorumlu: null, onaylar: [], kuyruk: [], ret: null, oturumYok: false }) as Baglanti,
   { name: 'kontak-baglanti' },
 ));
 /** Gönderim şu an sürüyor mu / bağlantı yok mu; kalıcı değildir */
@@ -48,28 +52,57 @@ function durumYaz(d: KuryeDurum) {
     if (r) yeni[key] = { ...(yeni[key] ?? { ...r, startKm: null, endKm: null }), ...alanlar(r, phase) };
   }
   useKmStore.setState({ records: yeni });
-  useBaglanti.setState({ person: d.person, pushKey: d.pushKey, oturumYok: false });
+  useBaglanti.setState({ person: d.person, pushKey: d.pushKey, sorumlu: d.sorumlu, oturumYok: false });
 }
 
-export async function kuryeGir(plate: string, pin: string) {
-  const d = await istek<KuryeDurum>('giris', { plate, pin });
+/** Mesajın tamamı ya da yalnızca bağlantı yapıştırılabilir */
+export const kodAyikla = (metin: string) => /[#?&]g=([\w-]{43})(?![\w-])/.exec(metin)?.[1] ?? null;
+/** Ana ekrandaki iPhone uygulamasının açılış adresindeki kod */
+const kurulumKodu = () => new URLSearchParams(window.location.search).get('k');
+
+/** iPhone ana ekran uygulaması Safari'nin oturumunu göremez; kod sayfa adresinde ve uygulama bildiriminde durursa simge onunla açılır */
+const kurulumAdresi = (k: string) => `${window.location.pathname}?k=${k}`;
+
+export async function kuryeGir(kod: string) {
+  const d = await istek<KuryeDurum>('giris', { kod, kurulum: IS_IOS && !KURYE_APP });
   // Aynı telefonda başka taşımacının bekleyen kaydı varsa üstüne geçilmez; kayıt sahibinin oturumuyla gitmeli
   const { kuyruk, person } = useBaglanti.getState();
   if (kuyruk.length && person && person.id !== d.person.id) {
     await istek('cikis', {}).catch(() => {});
-    throw new Error(`Bu telefonda ${person.plate} plakalı aracın gönderilmemiş kaydı var. Önce o plakayla giriş yapıp gönder.`);
+    throw new Error(`Bu telefonda ${person.fullName} adına gönderilmemiş kayıt var. Önce o kişinin bağlantısıyla girip gönder.`);
   }
   durumYaz(d);
-  void esitle();
+  // iPhone uygulama bildirimini sayfa açılırken okur: kodlu adresle baştan açılır
+  if (d.kurulum) window.location.replace(kurulumAdresi(d.kurulum));
+  else void esitle();
+}
+
+/** Bağlantıya dokununca ya da ana ekrandaki uygulama ilk açılınca kendiliğinden giriş için kod */
+export function bekleyenKod(): string | null {
+  const g = kodAyikla(window.location.hash);
+  if (g) return g;
+  const { person, oturumYok } = useBaglanti.getState();
+  return !person || oturumYok ? kurulumKodu() : null;
+}
+/** Kullanılan bağlantı adres çubuğunda ve geçmişte kalmasın */
+export const koduSil = () => { if (window.location.hash) window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search); };
+
+/** iPhone'da ana ekrana ekleme adımlarından önce: adreste kod yoksa alıp sayfayı kodlu açar */
+export async function kurulumaHazirla(): Promise<boolean> {
+  if (!SUNUCU || !IS_IOS || KURYE_APP || kurulumKodu() || !useBaglanti.getState().person) return true;
+  const { kurulum } = await istek<{ kurulum: string }>('kurulum', {});
+  window.location.replace(`${kurulumAdresi(kurulum)}&ekle=1`);
+  return false;
 }
 
 /** Bekleyen kayıt varken çıkış yapılmaz: kayıtlar yalnızca bu telefondadır */
 export async function kuryeCik() {
   const sub = await (await navigator.serviceWorker?.getRegistration(`${import.meta.env.BASE_URL}kurye`))?.pushManager?.getSubscription().catch(() => null);
-  await istek('cikis', { endpoint: sub?.endpoint });
+  await istek('cikis', { endpoint: sub?.endpoint, kod: kurulumKodu() ?? undefined });
   await sub?.unsubscribe().catch(() => {});
   useKmStore.setState({ records: {} });
-  useBaglanti.setState({ person: null, ret: null, oturumYok: false });
+  useBaglanti.setState({ person: null, onaylar: [], ret: null, oturumYok: false });
+  window.history.replaceState(null, '', window.location.pathname);
 }
 
 export function kuyrugaEkle(key: string, phase: Phase) {
@@ -78,6 +111,13 @@ export function kuyrugaEkle(key: string, phase: Phase) {
   // Bekleyen giriş düzeltildiyse sırası değişmez, yeni hâli gider
   const var_ = kuyruk.some((k) => k.key === key && k.phase === phase);
   useBaglanti.setState({ ret: null, kuyruk: var_ ? kuyruk.map((k) => (k.key === key && k.phase === phase ? { ...k, v } : k)) : [...kuyruk, { key, phase, v }] });
+  void esitle();
+}
+
+/** Aydınlatmanın okunması ya da konum rızası; internet yoksa bekler, KM'den önce gider */
+export function onayGonder(o: KvkkOnay) {
+  if (!SUNUCU) return;
+  useBaglanti.setState((s) => ({ onaylar: [...s.onaylar, o] }));
   void esitle();
 }
 
@@ -116,6 +156,10 @@ export function esitle(): Promise<void> {
     useGonderim.setState({ suruyor: true });
     let tamam = false;
     try {
+      for (let o = useBaglanti.getState().onaylar[0]; o; o = useBaglanti.getState().onaylar[0]) {
+        await istek('onay', o);
+        useBaglanti.setState((s) => ({ onaylar: s.onaylar.slice(1) }));
+      }
       for (let ilk = useBaglanti.getState().kuyruk[0]; ilk; ilk = useBaglanti.getState().kuyruk[0]) await gonder(ilk);
       durumYaz(await istek<KuryeDurum>('durum'));
       useGonderim.setState({ cevrimdisi: false });
@@ -127,7 +171,7 @@ export function esitle(): Promise<void> {
       calisan = null;
       useGonderim.setState({ suruyor: false });
       // Son hâl alınırken yeni giriş yapıldıysa beklemeden o da gitsin
-      if (tamam && useBaglanti.getState().kuyruk.length) void esitle();
+      if (tamam && (useBaglanti.getState().kuyruk.length || useBaglanti.getState().onaylar.length)) void esitle();
     }
   })();
   return calisan;

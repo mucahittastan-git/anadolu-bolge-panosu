@@ -2,17 +2,22 @@
 import type { Konum, Nokta } from '@tms/shared';
 export type { Konum, Nokta };
 
-/** Aydınlatma metni değişirse artırılır, rıza yeniden sorulur */
-export const METIN_SURUMU = 1;
-interface Riza { v: number; izin: boolean; at: string }
-const key = (who: string) => `kontak.konum|${who}`;
+/** Aydınlatma ya da rıza metni değişirse artırılır, ikisi de yeniden gösterilir */
+const METIN_SURUMU = 2;
+/** Veri sorumlusu değişirse metin de değişmiş sayılır */
+export const metinSurumu = (unvan?: string) => (unvan ? `${METIN_SURUMU}|${unvan}` : String(METIN_SURUMU));
 
-export function rizaOku(who: string): Riza | null {
-  try { const r = JSON.parse(localStorage.getItem(key(who)) ?? 'null') as Riza | null; return r?.v === METIN_SURUMU ? r : null; } catch { return null; }
+export type OnayTuru = 'aydinlatma' | 'konum';
+interface Onay { v: string; izin: boolean; at: string }
+const key = (tur: OnayTuru, who: string) => `kontak.${tur}|${who}`;
+
+/** Bu telefonda, metnin bu sürümü için verilen yanıt */
+export function onayOku(tur: OnayTuru, who: string, surum: string): Onay | null {
+  try { const r = JSON.parse(localStorage.getItem(key(tur, who)) ?? 'null') as Onay | null; return r?.v === surum ? r : null; } catch { return null; }
 }
-export function rizaYaz(who: string, izin: boolean): Riza {
-  const r = { v: METIN_SURUMU, izin, at: new Date().toISOString() };
-  localStorage.setItem(key(who), JSON.stringify(r));
+export function onayYaz(tur: OnayTuru, who: string, surum: string, izin: boolean): Onay {
+  const r = { v: surum, izin, at: new Date().toISOString() };
+  localStorage.setItem(key(tur, who), JSON.stringify(r));
   return r;
 }
 

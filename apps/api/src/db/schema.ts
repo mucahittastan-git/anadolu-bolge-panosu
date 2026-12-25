@@ -126,9 +126,11 @@ export const kmPhotos = pgTable('km_photos', {
   at: timestamp('at', { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [primaryKey({ columns: [t.recordId, t.phase] })]);
 
-export const carrierPins = pgTable('carrier_pins', {
-  carrierId: integer('carrier_id').primaryKey().references(() => carriers.id, { onDelete: 'cascade' }),
-  pinHash: text('pin_hash').notNull(),
+export const carrierLinks = pgTable('carrier_links', {
+  tokenHash: text('token_hash').primaryKey(),
+  carrierId: integer('carrier_id').notNull().references(() => carriers.id, { onDelete: 'cascade' }),
+  kind: text('kind', { enum: ['davet', 'kurulum'] }).notNull(),
+  expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 });
 
@@ -152,5 +154,16 @@ export const remindersSent = pgTable('reminders_sent', {
   phase: text('phase', { enum: PHASES }).notNull(),
   at: timestamp('at', { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [primaryKey({ columns: [t.carrierId, t.date, t.phase] })]);
+
+export const carrierConsents = pgTable('carrier_consents', {
+  id: bigserial('id', { mode: 'number' }).primaryKey(),
+  carrierId: integer('carrier_id').references(() => carriers.id, { onDelete: 'set null' }),
+  who: text('who').notNull(),
+  kind: text('kind', { enum: ['aydinlatma', 'konum'] }).notNull(),
+  granted: boolean('granted').notNull(),
+  version: text('version').notNull(),
+  at: timestamp('at', { withTimezone: true }).notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+});
 
 export const appSettings = pgTable('app_settings', { key: text('key').primaryKey(), value: jsonb('value').notNull() });

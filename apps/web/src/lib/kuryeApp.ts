@@ -31,8 +31,13 @@ export function useInstallPrompt() {
   return e && (() => { void e.prompt(); setInstallEvent(null); });
 }
 
+/** Adreste kişisel kod varsa ana ekrandaki simge de o kodla açılır */
+const manifest = () => {
+  const k = new URLSearchParams(window.location.search).get('k');
+  return k && import.meta.env.VITE_DEMO !== '1' ? `/api/kurye/manifest?k=${encodeURIComponent(k)}` : `${BASE}kurye-manifest.json`;
+};
 const HEAD: [string, Record<string, string>][] = [
-  ['link', { rel: 'manifest', href: `${BASE}kurye-manifest.json` }],
+  ['link', { rel: 'manifest', href: manifest() }],
   ['link', { rel: 'apple-touch-icon', href: `${BASE}kurye-icon-180.png` }],
   ['meta', { name: 'apple-mobile-web-app-title', content: APP_NAME }],
   ['meta', { name: 'apple-mobile-web-app-capable', content: 'yes' }],

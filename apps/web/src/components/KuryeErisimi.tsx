@@ -1,62 +1,125 @@
 import { useEffect, useState } from 'react';
-import { Bell, Copy, KeyRound, MessageCircle } from 'lucide-react';
+import { Bell, Check, Copy, LockKeyhole, MessageCircle } from 'lucide-react';
 import { toast } from 'sonner';
-import { phoneKey, type HatirlatmaAyar } from '@tms/shared';
-import { useHatirlatmaAyar, useHatirlatmaKaydet, useKuryeErisim, usePinUret, type KmPerson } from '../api/km';
+import { phoneKey, SAKLAMA, veriSorumlusu, type HatirlatmaAyar, type VeriSorumlusu } from '@tms/shared';
+import { useErisimIslemleri, useHatirlatmaAyar, useHatirlatmaKaydet, useKuryeErisim, useVeriSorumlusu, useVeriSorumlusuKaydet, type KmPerson } from '../api/km';
 import { APP_NAME } from '../lib/kuryeApp';
 import { relTime } from '../lib/format';
 import { Field, Loading, Modal, Plate } from './ui';
 
-const adres = () => new URL(`${import.meta.env.BASE_URL}kurye`, window.location.href).href;
-const mesaj = (p: KmPerson, pin: string) => `Merhaba ${p.fullName}, KM girişini artık ${APP_NAME} uygulamasından yapacaksın.\nAdres: ${adres()}\nPlaka: ${p.plate}\nPIN: ${pin}\nPIN'ini kimseyle paylaşma.`;
+const mesaj = (p: KmPerson, kod: string) => `Merhaba ${p.fullName}, KM girişini artık ${APP_NAME} uygulamasından yapacaksın. Bu bağlantı sana özel, bir kez dokunman yeterli:\n${new URL(`${import.meta.env.BASE_URL}kurye`, window.location.href).href}#g=${kod}\n7 gün içinde aç, kimseyle paylaşma.`;
 
-/** Taşımacılara PIN verme ve hatırlatma saatleri; yalnızca yöneticiye açılır */
+/** Taşımacılara kişisel giriş bağlantısı gönderme ve hatırlatma saatleri; yalnızca yöneticiye açılır */
 export function KuryeErisimi({ open, onClose, people }: { open: boolean; onClose: () => void; people: KmPerson[] }) {
   const erisim = useKuryeErisim(open);
-  const uret = usePinUret();
-  /** Üretilen PIN'ler sunucuda okunamaz biçimde durur, yalnızca bu pencere açıkken görünür */
-  const [pinler, setPinler] = useState<Record<number, string>>({});
-  useEffect(() => { if (!open) setPinler({}); }, [open]);
+  const { davet, kapat } = useErisimIslemleri();
+  /** Pencere açıkken aynı kişiye ikinci dokunuş aynı bağlantıyı gönderir */
+  const [kodlar, setKodlar] = useState<Record<number, string>>({});
+  const [gonderilen, setGonderilen] = useState<ReadonlySet<number>>(new Set());
+  useEffect(() => { if (!open) { setKodlar({}); setGonderilen(new Set()); } }, [open]);
   const durum = new Map(erisim.data?.map((e) => [e.carrierId, e]));
-  const plakali = people.filter((p) => p.plate && durum.has(p.id));
-  const pinsiz = plakali.filter((p) => !durum.get(p.id)!.pin).map((p) => p.id);
-  const plakasiz = people.filter((p) => !p.plate);
-  const ver = async (ids: number[]) => {
-    const yeni = await uret.mutateAsync(ids).catch(() => null);
-    if (yeni) setPinler((eski) => ({ ...eski, ...Object.fromEntries(yeni.map((x) => [x.carrierId, x.pin])) }));
+  const liste = people.filter((p) => durum.has(p.id));
+  const giren = liste.filter((p) => durum.get(p.id)!.oturum > 0).length;
+
+  const kodAl = async (id: number) => {
+    if (kodlar[id]) return kodlar[id];
+    const { kod } = await davet.mutateAsync(id);
+    setKodlar((k) => ({ ...k, [id]: kod }));
+    return kod;
   };
-  const yenile = (p: KmPerson) => { if (confirm(`${p.fullName} için yeni PIN üretilsin mi? Eski PIN geçersiz olur, telefonunda yeniden giriş yapması gerekir.`)) void ver([p.id]); };
-  const kapat = () => { if (!Object.keys(pinler).length || confirm("PIN'ler bir daha gösterilmez. İlettiysen kapat.")) onClose(); };
+  const gonderildi = (id: number) => setGonderilen((g) => new Set(g).add(id));
+  const whatsapp = async (p: KmPerson) => {
+    // Pencere dokunuşla aynı anda açılmalı, yoksa tarayıcı engeller; adresi kod gelince yazılır
+    const w = window.open('', '_blank');
+    if (w) w.opener = null;
+    try {
+      const tel = phoneKey(p.phone);
+      const url = `https://wa.me/${tel.length === 10 ? `90${tel}` : ''}?text=${encodeURIComponent(mesaj(p, await kodAl(p.id)))}`;
+      if (w) w.location.replace(url); else window.location.assign(url);
+      gonderildi(p.id);
+    } catch { w?.close(); }
+  };
+  const kopyala = async (p: KmPerson) => {
+    let kod: string;
+    try { kod = await kodAl(p.id); } catch { return; }
+    try { await navigator.clipboard.writeText(mesaj(p, kod)); toast.success('Mesaj kopyalandı'); gonderildi(p.id); } catch { toast.error('Kopyalanamadı, yeniden dokunun'); }
+  };
+  const girisiKapat = (p: KmPerson) => {
+    if (!confirm(`${p.fullName} için bütün girişler kapatılsın mı? Telefonundaki oturum ve gönderilen bağlantılar geçersiz olur. Yeniden girmesi için yeni bağlantı gönderirsiniz.`)) return;
+    setKodlar(({ [p.id]: _, ...kalan }) => kalan);
+    setGonderilen((g) => new Set([...g].filter((x) => x !== p.id)));
+    kapat.mutate(p.id, { onSuccess: () => toast.success(`${p.fullName}: girişler kapatıldı`) });
+  };
 
   return (
-    <Modal open={open} onClose={kapat} title="Taşımacı girişleri" wide>
+    <Modal open={open} onClose={onClose} title="Taşımacı girişleri" wide>
       {!erisim.data ? <Loading /> : <>
-        <div className="flex flex-wrap items-center gap-2">
-          <p className="mr-auto max-w-[52ch] text-sm text-mute">Taşımacı, plakası ve PIN'iyle yalnızca kendi KM ekranına girer. PIN üretildiği an görünür, sonra gösterilmez; kaybolursa yenisi verilir.</p>
-          {pinsiz.length > 0 && <button className="btn-primary h-10" disabled={uret.isPending} onClick={() => void ver(pinsiz)}><KeyRound size={15} />{uret.isPending ? 'Üretiliyor…' : `PIN'i olmayan ${pinsiz.length} kişiye PIN üret`}</button>}
-        </div>
+        <KvkkBilgileri open={open} />
+        <p className="max-w-[60ch] text-sm text-mute">Her taşımacıya kendi bağlantısını gönderin. Bir kez dokunur, telefonu onu hatırlar; plaka ya da şifre girmez ve yalnızca kendi KM ekranını görür.</p>
+        <p className="mt-2 text-sm font-medium">{liste.length} taşımacıdan {giren} kişi girdi.</p>
         <ul className="mt-3 divide-y divide-line border-y border-line">
-          {plakali.map((p) => {
-            const d = durum.get(p.id)!, pin = pinler[p.id], tel = phoneKey(p.phone);
+          {liste.map((p) => {
+            const d = durum.get(p.id)!;
+            const acik = d.oturum > 0;
             return (
-              <li key={p.id} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 py-2">
+              <li key={p.id} className="flex flex-wrap items-center gap-x-2 gap-y-1.5 py-2">
                 <div className="mr-auto min-w-44">
-                  <div className="flex items-center gap-2 font-medium">{p.fullName}<Plate plate={p.plate} /></div>
-                  <div className="flex items-center gap-1 text-xs text-mute">{d.lastSeen ? `son giriş ${relTime(d.lastSeen)}` : d.pin ? 'PIN verildi, henüz girmedi' : 'PIN yok'}{d.bildirim && <><Bell size={12} className="ml-1" />hatırlatma açık</>}</div>
+                  <div className="flex items-center gap-2 font-medium">{p.fullName}{p.plate && <Plate plate={p.plate} />}</div>
+                  <div className="flex items-center gap-1 text-xs text-mute">
+                    {acik ? <><Check size={12} className="text-green-700" />girdi{d.lastSeen && `, ${relTime(d.lastSeen)}`}</> : d.davet ? 'Bağlantı gönderildi, henüz girmedi' : 'Bağlantı gönderilmedi'}
+                    {d.oturum > 2 && <b className="ml-1 font-medium text-amber-800">{d.oturum} yerde açık</b>}
+                    {d.bildirim && <><Bell size={12} className="ml-1" />hatırlatma açık</>}
+                    {acik && !d.kvkk && <span className="ml-1">KVKK metnini henüz okumadı</span>}
+                  </div>
                 </div>
-                {pin ? <>
-                  <b className="font-display text-xl tabular-nums tracking-wider">{pin}</b>
-                  <button className="btn-outline h-9 max-md:h-11" onClick={() => void navigator.clipboard.writeText(mesaj(p, pin)).then(() => toast.success('Mesaj kopyalandı'), () => toast.error('Kopyalanamadı'))}><Copy size={14} />Kopyala</button>
-                  {tel.length === 10 && <a className="btn-outline h-9 max-md:h-11" target="_blank" rel="noreferrer" href={`https://wa.me/90${tel}?text=${encodeURIComponent(mesaj(p, pin))}`}><MessageCircle size={14} />WhatsApp</a>}
-                </> : <button className="btn-ghost h-9 max-md:h-11" disabled={uret.isPending} onClick={() => (d.pin ? yenile(p) : void ver([p.id]))}><KeyRound size={14} />{d.pin ? 'Yeni PIN' : 'PIN üret'}</button>}
+                {(acik || d.davet) && <button className="btn-ghost h-9 max-md:h-11" onClick={() => girisiKapat(p)}><LockKeyhole size={14} />Girişi kapat</button>}
+                <button className="btn-outline h-9 max-md:h-11" onClick={() => void kopyala(p)} aria-label={`${p.fullName} için mesajı kopyala`}><Copy size={14} /></button>
+                <button className={`${acik || gonderilen.has(p.id) ? 'btn-outline' : 'btn-primary'} h-9 max-md:h-11`} onClick={() => void whatsapp(p)}><MessageCircle size={14} />{gonderilen.has(p.id) ? 'Yeniden gönder' : 'WhatsApp'}</button>
               </li>
             );
           })}
         </ul>
-        {plakasiz.length > 0 && <p className="mt-2 text-sm text-mute">Plakası olmadığı için giremeyenler: {plakasiz.map((p) => p.fullName).join(', ')}. Plakayı Taşımacılar sayfasından ekleyin.</p>}
+        <p className="mt-2 text-xs text-mute">Taşımacının telefonu kayıtlıysa sohbeti doğrudan açılır, değilse kişiyi WhatsApp'ta siz seçersiniz. iPhone'da tarayıcı ve ana ekran uygulaması iki ayrı giriş sayılır.</p>
         <Hatirlatmalar open={open} />
       </>}
     </Modal>
+  );
+}
+
+/** Taşımacının okuduğu aydınlatma metnindeki firma bilgisi; girilene kadar açık durur */
+function KvkkBilgileri({ open }: { open: boolean }) {
+  const kayitli = useVeriSorumlusu(open);
+  const kaydet = useVeriSorumlusuKaydet();
+  const [v, setV] = useState<VeriSorumlusu>({ unvan: '', iletisim: '', adres: '' });
+  const [hata, setHata] = useState<Partial<Record<keyof VeriSorumlusu, string>>>({});
+  const deger = kayitli.data?.deger;
+  useEffect(() => { if (deger) setV(deger); }, [deger]);
+  if (!kayitli.data) return null;
+  const alan = (k: keyof VeriSorumlusu, label: string, hint: string, placeholder: string) => (
+    <Field label={label} hint={hint} error={hata[k]}><input className="input w-full" placeholder={placeholder} value={v[k]} onChange={(e) => setV({ ...v, [k]: e.target.value })} /></Field>
+  );
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const r = veriSorumlusu.safeParse(v);
+    setHata(r.success ? {} : Object.fromEntries(r.error.issues.map((x) => [x.path[0], x.message])));
+    if (r.success) kaydet.mutate(r.data);
+  };
+  return (
+    <details open={!deger} className={`mb-4 rounded-xl border px-4 py-3 ${deger ? 'border-line' : 'border-amber-300 bg-amber-50'}`}>
+      <summary className="cursor-pointer font-medium">{deger ? `KVKK bilgileri: ${deger.unvan}` : 'KVKK metni için firma bilgisi eksik'}</summary>
+      <form onSubmit={submit} className="mt-2 grid gap-3" noValidate>
+        <p className="text-sm text-mute">Taşımacı bu bilgileri uygulamadaki aydınlatma metninde görür. {deger ? 'Unvanı değiştirirseniz metin herkese yeniden gösterilir.' : 'Girilene kadar uygulama konum istemez.'}</p>
+        {alan('unvan', 'Firma unvanı', 'Şirketse vergi levhasındaki tam ticaret unvanı, şahıs firmasıysa sahibinin adı soyadı.', '')}
+        <div className="grid gap-3 md:grid-cols-2">
+          {alan('iletisim', 'Başvuru e-postası ya da telefonu', 'Taşımacı verileri için buraya yazar.', '')}
+          {alan('adres', 'Adres (isteğe bağlı)', 'Yazılı başvuru için.', '')}
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <p className="mr-auto max-w-[48ch] text-xs text-mute">Fotoğraf {SAKLAMA.fotoGun} gün, konum {SAKLAMA.konumGun} gün, KM kaydı {SAKLAMA.kayitYil} yıl sonra kendiliğinden silinir.</p>
+          <button className="btn-primary h-10" disabled={kaydet.isPending}>Kaydet</button>
+        </div>
+      </form>
+    </details>
   );
 }
 

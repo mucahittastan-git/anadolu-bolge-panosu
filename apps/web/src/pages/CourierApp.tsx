@@ -1,21 +1,21 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import clsx from 'clsx';
-import { AlertTriangle, Camera, Check, Clock, CloudUpload, Gauge, Keyboard, LoaderCircle, LogOut, Pencil, Play, ScanLine, Square, SquarePlus, X } from 'lucide-react';
+import { AlertTriangle, Camera, Check, Clock, CloudUpload, Gauge, Keyboard, Link, LoaderCircle, LogOut, Pencil, Play, ScanLine, Square, SquarePlus, X } from 'lucide-react';
 import { plateKey, SHIFT_LABEL, type KuryeDurum } from '@tms/shared';
 import { useKmPeople } from '../api/km';
 import {
   checkEnd, checkStart, compressImage, fmtDate, fmtKm, fmtTime, lastKm, matchPhoto, maxGap, RULES, savePhoto, todayIst, useKmStore,
   type Check as KmCheck, type KmRecord, type Phase,
 } from '../lib/km';
-import { kuryeCik, kuryeGir, kuyrugaEkle, SUNUCU, useBaglanti, useGonderim, useKuryeEsitle } from '../lib/kuryeSunucu';
+import { bekleyenKod, kodAyikla, koduSil, kurulumaHazirla, kuryeCik, kuryeGir, kuyrugaEkle, SUNUCU, useBaglanti, useGonderim, useKuryeEsitle } from '../lib/kuryeSunucu';
 import type { OdoPick } from '../lib/odoPick';
 import { APP_NAME, IS_IOS, KURYE_APP, useInstallPrompt, useKmResume, useKuryeInstallable, workerReady } from '../lib/kuryeApp';
 import { Loading, Modal } from '../components/ui';
 import { Sayac, Wordmark } from '../components/Tambur';
 import { Acilis } from '../components/Acilis';
-import { KonumIzni } from '../components/KonumIzni';
+import { Kvkk } from '../components/Kvkk';
 import { Hatirlatma } from '../components/Hatirlatma';
-import { damgala, konumAl, konumYazi, rizaOku, type Konum } from '../lib/konum';
+import { damgala, konumAl, konumYazi, metinSurumu, onayOku, type Konum } from '../lib/konum';
 import '../kurye.css';
 
 /** OCR yalnızca bu ekranda, ayrı parça olarak yüklenir */
@@ -39,18 +39,57 @@ export function CourierApp() {
   );
 }
 
-/** Sunuculu sürüm: plaka ve kişisel PIN ile giriş, kayıtlar sunucuya gider */
+/** Sunuculu sürüm: taşımacı kendisine gönderilen bağlantıyla bir kez girer, telefon onu hatırlar */
 function SunucuGovde() {
   useKuryeInstallable(true);
   const { person, kuyruk, oturumYok } = useBaglanti();
   const [error, setError] = useState('');
-  if (!person || oturumYok) return <Login pin ilkPlaka={person?.plate} bilgi={person && oturumYok ? `Yeniden giriş yapman gerekiyor.${kuyruk.length ? ' Bekleyen kaydın duruyor, girince gönderilir.' : ''}` : undefined} onSubmit={kuryeGir} />;
+  const [girisHatasi, setGirisHatasi] = useState('');
+  const [kod, setKod] = useState(bekleyenKod);
+  const giris = async (k: string) => {
+    setKod(k); setGirisHatasi('');
+    try { await kuryeGir(k); koduSil(); } catch (e) { setGirisHatasi(girisHataMetni(e)); } finally { setKod(null); }
+  };
+  const ilk = useRef(false);
+  useEffect(() => { if (kod && !ilk.current) { ilk.current = true; void giris(kod); } });
+  // Oturum düşmüşse ana ekran uygulaması kendi koduyla bir kez daha dener
+  useEffect(() => { const k = oturumYok && !ilk.current ? bekleyenKod() : null; if (k) { ilk.current = true; void giris(k); } }, [oturumYok]);
+  // Uygulama açıkken başka bir bağlantıya dokunulursa sayfa yenilenmez, yalnızca adres değişir
+  useEffect(() => {
+    const on = () => { const k = kodAyikla(window.location.hash); if (k) void giris(k); };
+    window.addEventListener('hashchange', on);
+    return () => window.removeEventListener('hashchange', on);
+  }, []);
+  if (kod && (!person || oturumYok)) return <><Top /><Loading label="Giriş yapılıyor… İlk açılış bir dakika kadar sürebilir." /></>;
+  if (!person || oturumYok) return <BaglantiBekle hata={girisHatasi} bilgi={person && oturumYok ? `Girişin kapatılmış. Sorumlundan yeni bağlantı iste.${kuyruk.length ? ' Bekleyen kaydın duruyor, girince gönderilir.' : ''}` : undefined}
+    onKod={(k) => void giris(k)} yeniden={bekleyenKod() ? () => void giris(bekleyenKod()!) : undefined} />;
   const cik = async () => {
     if (kuyruk.length) { setError('Gönderilmemiş kaydın var. İnternet gelip gönderilince çıkış yapabilirsin.'); return; }
-    if (!window.confirm('Çıkış yapılsın mı? Yeniden girmek için PIN gerekir.')) return;
+    if (!window.confirm('Çıkış yapılsın mı? Yeniden girmek için sorumlundan bağlantı istemen gerekir.')) return;
     try { await kuryeCik(); } catch { setError('Çıkış yapılamadı. İnternetini kontrol et.'); }
   };
-  return <Home key={person.who} person={person} onExit={() => void cik()} cikisHatasi={error} />;
+  return <Home key={person.who} person={person} onExit={() => void cik()} uyari={girisHatasi || error} />;
+}
+
+const girisHataMetni = (e: unknown) => (e instanceof TypeError || (e as Error).name === 'TimeoutError' ? 'Bağlanılamadı. İnternetini kontrol edip yeniden dene.' : (e as Error).message);
+
+/** Bağlantısız açılan uygulama: bağlantıya nasıl girileceğini anlatır, kopyalanan mesajı da kabul eder */
+function BaglantiBekle({ hata, bilgi, onKod, yeniden }: { hata: string; bilgi?: string; onKod: (kod: string) => void; yeniden?: () => void }) {
+  const [yanlis, setYanlis] = useState(false);
+  const al = (metin: string) => { const k = kodAyikla(metin); setYanlis(!k && metin.trim() !== ''); if (k) onKod(k); };
+  return (<>
+    <Top><div className="mt-4">
+      <h1 className="text-[32px] font-semibold leading-tight">Kontağı aç, göstergeyi çek.</h1>
+      <p className="mt-1 text-white/85">Girmek için sorumlunun WhatsApp’tan gönderdiği bağlantıya dokun. Bir kez yeterli, telefonun seni hatırlar.</p>
+      {(hata || bilgi) && <Msg tone={hata ? 'error' : 'warn'}>{hata || bilgi}</Msg>}
+      {hata && yeniden && <button onClick={yeniden} className={clsx(CTA, 'mt-3')}>Yeniden dene</button>}
+      <label className="mt-4 block text-sm text-white/85">Bağlantıya dokununca bu uygulama açılmıyorsa mesajı kopyalayıp buraya yapıştır:
+        <input className="mt-1.5 h-14 w-full rounded-xl bg-white px-4 text-base text-ink outline-none placeholder:text-[#5f7371]" placeholder="Mesajı buraya yapıştır" autoComplete="off" autoCapitalize="off" spellCheck={false} value="" onChange={(e) => al(e.target.value)} />
+      </label>
+      {yanlis && <Msg tone="error">Bu metinde giriş bağlantısı yok. WhatsApp mesajının tamamını kopyala.</Msg>}
+    </div></Top>
+    <main className="flex-1 px-4 py-5"><HowTo /></main>
+  </>);
 }
 
 /** Sunucusuz gösterim: panodaki plakayla girilir, kayıt telefonda kalır */
@@ -62,7 +101,7 @@ function DemoGovde() {
   const person = who ? people?.byWho.get(who) : undefined;
   if (!people) return <><Top /><Loading /></>;
   if (person) return <Home key={person.who} person={person} onExit={() => choose(null)} />;
-  return <Login onSubmit={async (plate) => {
+  return <Login onSubmit={(plate) => {
     const p = people.list.find((x) => plateKey(x.plate) !== '' && plateKey(x.plate) === plateKey(plate));
     if (!p) throw new Error('Bu plaka kayıtlı değil. Kontrol et, doğruysa sorumluna haber ver.');
     choose(p.who);
@@ -94,44 +133,29 @@ const Plate = ({ children, big }: { children: React.ReactNode; big?: boolean }) 
 const CTA = 'flex h-14 w-full items-center justify-center gap-2 rounded-xl bg-sari text-lg font-semibold text-ink transition-colors active:brightness-95';
 const OFF = 'disabled:bg-(--kurye-pasif) disabled:text-mute';
 
-/** Yöneticinin gönderdiği mesajın tamamı yapıştırılırsa plakanın rakamları PIN'e karışmasın */
-const pinAyikla = (v: string) => /(?:^|\D)(\d{6})(?!\d)/.exec(v)?.[1] ?? v.replace(/\D/g, '').slice(0, 6);
-
 /** Taşımacı plakasını yazarak girer; başka taşımacıların adı ya da plakası gösterilmez */
-function Login({ pin: pinli, ilkPlaka, bilgi, onSubmit }: { pin?: boolean; ilkPlaka?: string; bilgi?: string; onSubmit: (plate: string, pin: string) => Promise<void> }) {
-  const [q, setQ] = useState(ilkPlaka ?? '');
-  const [pin, setPin] = useState('');
+function Login({ onSubmit }: { onSubmit: (plate: string) => void }) {
+  const [q, setQ] = useState('');
   const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [uzun, setUzun] = useState(false);
-  const submit = async (e: React.FormEvent) => {
+  const submit = (e: React.FormEvent) => {
     e.preventDefault();
-    setBusy(true); setError('');
-    const t = setTimeout(() => setUzun(true), 5000);
-    try { await onSubmit(q, pin); } catch (err) {
-      setError(err instanceof TypeError || (err as Error).name === 'TimeoutError' ? 'Bağlanılamadı. İnternetini kontrol edip yeniden dene.' : (err as Error).message);
-      setPin('');
-    } finally { clearTimeout(t); setUzun(false); setBusy(false); }
+    try { onSubmit(q); } catch (err) { setError((err as Error).message); }
   };
   return (<>
     <Top><form onSubmit={submit} className="mt-4">
       <h1 className="text-[32px] font-semibold leading-tight">Kontağı aç, göstergeyi çek.</h1>
-      <p className="mb-4 mt-1 text-white/85">{pinli ? 'Aracının plakasını ve sana verilen 6 haneli PIN’i yaz.' : 'Başlamak için aracının plakasını yaz.'}</p>
-      {bilgi && <div className="mb-3"><Msg tone="warn">{bilgi}</Msg></div>}
+      <p className="mb-4 mt-1 text-white/85">Başlamak için aracının plakasını yaz.</p>
       <Plate big><input className="min-w-0 flex-1 bg-transparent text-center text-[30px] tracking-wider outline-none placeholder:text-[#8a9997]" aria-label="Plaka" placeholder="34 ABC 123" autoComplete="off" autoCapitalize="characters" spellCheck={false}
         value={q} onChange={(e) => { setQ(e.target.value.trimStart().toUpperCase().replace(/İ/g, 'I')); setError(''); }} /></Plate>
-      {pinli && <input className="mt-3 h-16 w-full rounded-xl bg-white text-center font-display text-[30px] font-semibold tracking-[0.3em] text-ink outline-none placeholder:tracking-normal placeholder:text-[#8a9997]" aria-label="PIN" placeholder="PIN"
-        inputMode="numeric" pattern="[0-9]*" autoComplete="one-time-code" value={pin} onChange={(e) => { setPin(pinAyikla(e.target.value)); setError(''); }} />}
       {error && <Msg tone="error">{error}</Msg>}
-      {uzun && <p role="status" className="mt-2 text-sm text-white/90">Sunucu uyanıyor, bir dakika kadar sürebilir.</p>}
-      <button disabled={busy || !q.trim() || (pinli && pin.length < 6)} className={clsx(CTA, 'mt-3 disabled:bg-white/20 disabled:text-white/80')}>{busy ? 'Giriş yapılıyor…' : 'Devam et'}</button>
+      <button disabled={!q.trim()} className={clsx(CTA, 'mt-3 disabled:bg-white/20 disabled:text-white/80')}>Devam et</button>
     </form></Top>
     <main className="flex-1 px-4 py-5"><HowTo /></main>
   </>);
 }
 
 const STEPS = [
-  SUNUCU ? { icon: Keyboard, title: 'Plakanı ve PIN’ini yaz', text: 'PIN’i sorumlun verir. Bir kez girmen yeterli.' }
+  SUNUCU ? { icon: Link, title: 'Bağlantına dokun', text: 'WhatsApp’tan gelen bağlantı seni içeri alır. Bir kez yeterli.' }
     : { icon: Keyboard, title: 'Plakanı yaz', text: 'Aracının plakasıyla giriş yap.' },
   { icon: Camera, title: 'Göstergeyi çek', text: 'Kontağı aç, KM rakamlarını yakından ve net çek.' },
   { icon: Play, title: 'KM’yi kontrol et, slotu başlat', text: 'KM fotoğraftan okunur. Yanlışsa düzelt.' },
@@ -160,12 +184,20 @@ function HowTo() {
 /** Ana ekrana ekleme düğmesi ve adımları */
 function InstallCard() {
   const prompt = useInstallPrompt();
-  const [open, setOpen] = useState(false);
-  return (
+  // iPhone'da kişisel kod alınınca sayfa yeniden açılır ve adımlar kaldığı yerden görünür
+  const [open, setOpen] = useState(() => new URLSearchParams(window.location.search).has('ekle'));
+  const [error, setError] = useState(false);
+  const ekle = async () => {
+    if (prompt) { prompt(); return; }
+    setError(false);
+    try { if (await kurulumaHazirla()) setOpen(true); } catch { setError(true); }
+  };
+  return (<>
+    {error && <Msg tone="error">Hazırlanamadı. İnternetini kontrol edip yeniden dene.</Msg>}
     <div className="flex items-center gap-3 rounded-xl border border-line bg-white p-3">
       <img src={`${import.meta.env.BASE_URL}kurye-icon-192.png`} alt="" className="size-11 shrink-0 rounded-[10px]" />
       <div className="min-w-0 flex-1 text-sm"><b className="block font-semibold">Uygulama gibi kullan</b><span className="text-xs text-mute">Ana ekrandan tam ekran açılır.</span></div>
-      <button className="btn h-11 bg-brand text-white hover:bg-brand-600" onClick={() => (prompt ? prompt() : setOpen(true))}><SquarePlus size={16} />Ekle</button>
+      <button className="btn h-11 bg-brand text-white hover:bg-brand-600" onClick={() => void ekle()}><SquarePlus size={16} />Ekle</button>
       <Modal open={open} onClose={() => setOpen(false)} title="Ana ekrana ekle">
         <ol className="list-decimal space-y-2 pl-5 text-sm">
           {IS_IOS ? <>
@@ -180,7 +212,7 @@ function InstallCard() {
         </ol>
       </Modal>
     </div>
-  );
+  </>);
 }
 
 /** Kayıtların sunucuya ulaşıp ulaşmadığı ve kabul edilmeyen giriş */
@@ -204,7 +236,7 @@ function GonderimDurumu() {
   </>;
 }
 
-function Home({ person, onExit, cikisHatasi }: { person: Kisi; onExit: () => void; cikisHatasi?: string }) {
+function Home({ person, onExit, uyari }: { person: Kisi; onExit: () => void; uyari?: string }) {
   const app = useKmStore((s) => s.records);
   // Yalnızca gerçekten girilen KM'ler; gösterim için üretilmiş örnek geçmiş kurallara karışmaz
   const all = useMemo(() => Object.values(app).filter((r) => r.source === 'uygulama'), [app]);
@@ -235,7 +267,7 @@ function Home({ person, onExit, cikisHatasi }: { person: Kisi; onExit: () => voi
       </div>
     </Top>
     <main className="flex-1 px-4 py-5">
-      {cikisHatasi && <div className="mb-3"><Msg tone="warn">{cikisHatasi}</Msg></div>}
+      {uyari && <div className="mb-3"><Msg tone="warn">{uyari}</Msg></div>}
       <GonderimDurumu />
       <section>
         <div className="flex items-baseline gap-2">
@@ -260,7 +292,7 @@ function Home({ person, onExit, cikisHatasi }: { person: Kisi; onExit: () => voi
             <FixButton onClick={() => setFixing('end')}>Bitiş KM yanlış, düzelt</FixButton>
           </>}
         </>}
-        <KonumIzni who={person.who} />
+        <Kvkk who={person.who} />
         <Hatirlatma />
       </section>
     </main>
@@ -349,7 +381,7 @@ function KmForm({ phase, person, all, rec, prev, fix, onDone }: {
 
   const onFile = async (f?: Blob) => {
     if (!f) return;
-    an.current = { at: new Date(), yer: rizaOku(person.who)?.izin ? konumAl() : Promise.resolve('izinsiz') };
+    an.current = { at: new Date(), yer: onayOku('konum', person.who, metinSurumu(useBaglanti.getState().sorumlu?.unvan))?.izin ? konumAl() : Promise.resolve('izinsiz') };
     const n = ++shot.current;   // yeni fotoğraf çekilirse eski okumanın sonucu kullanılmaz
     const url = URL.createObjectURL(f);
     setBusy(true); setRaw(''); setNote(''); typed.current = false;

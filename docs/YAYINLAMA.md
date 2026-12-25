@@ -1,6 +1,6 @@
 # Kontak'ı ücretsiz yayınlama (Render + Neon)
 
-Sonuç: `https://kontak-panel.onrender.com` gibi bir adres. Pano yönetici hesabıyla, taşımacı ekranı (`/kurye`) plaka ve PIN ile açılır; telefondan girilen KM, fotoğrafı ve konumuyla KM takibi sayfasına düşer.
+Sonuç: `https://kontak-panel.onrender.com` gibi bir adres. Pano yönetici hesabıyla, taşımacı ekranı (`/kurye`) kişiye özel bağlantıyla açılır; telefondan girilen KM, fotoğrafı ve konumuyla KM takibi sayfasına düşer.
 
 Maliyet: 0 TL. Hesap açarken kredi kartı istenirse eklemeyin; kart eklenmezse ücret çıkmaz, sınır aşılırsa servis ay sonuna kadar durur.
 
@@ -36,18 +36,18 @@ Gece kapalı kalması bilinçlidir: Render ücretsiz planda ayda 750 saat verir,
 
 ## 4. Taşımacılara giriş verme
 
-1. **KM takibi → Taşımacı girişleri** penceresini açın, **PIN üret** deyin.
-2. Her kişinin yanındaki **Kopyala** ya da **WhatsApp** düğmesiyle adresi ve PIN'i kendisine gönderin. PIN'ler pencere kapanınca bir daha gösterilmez; kaybolursa **Yeni PIN** verin.
-3. Taşımacı adresi telefonda açar, plakası ve PIN'iyle girer, **Ana ekrana ekle** der. iPhone'da hatırlatma yalnızca ana ekrana eklenmiş uygulamada çalışır; ekledikten sonra oradan girmesi gerekir.
+1. **KM takibi → Taşımacı girişleri** penceresini açın.
+2. Her kişinin yanındaki **WhatsApp** düğmesine dokunun; kişiye özel bağlantı hazır mesajla açılır. Bağlantı 7 gün içinde açılmalıdır.
+3. Taşımacı bağlantıya bir kez dokunur, telefonu onu hatırlar. Sonra **Ana ekrana ekle** der. iPhone'da hatırlatma yalnızca ana ekrana eklenmiş uygulamada çalışır.
 4. Aynı pencerenin altından hatırlatma saatlerini kendi vardiyalarınıza göre ayarlayın.
 
-Telefonu çalınan ya da ayrılan taşımacıya **Yeni PIN** üretin; açık telefon oturumu hemen kapanır.
+Telefonu kaybolan, ayrılan ya da bağlantısı başkasına giden taşımacıda **Girişi kapat** deyin; bütün oturumları ve bağlantıları hemen geçersiz olur. Yeniden girmesi için yeni bağlantı gönderin.
 
 ## 5. Panoya kişi ekleme
 
 **Kullanıcılar → Kullanıcı ekle**. Her kişiye bir rol verin:
 
-- **Yönetici**: her şeyi yapar, kullanıcı ekler, taşımacılara PIN verir
+- **Yönetici**: her şeyi yapar, kullanıcı ekler, taşımacılara giriş bağlantısı gönderir
 - **Düzenleyici**: panoda değişiklik yapar, KM kayıtlarını onaylar
 - **Görüntüleyici**: yalnızca görüntüler
 
@@ -55,8 +55,15 @@ Birini çıkarmak için **Aktif** kutusunu kaldırmanız yeterli; açık oturumu
 
 ## Neler saklanır
 
-- KM kayıtları silinmez. Gösterge fotoğrafları 30 gün sonra silinir (`KM_FOTO_GUN` ortam değişkeniyle değişir).
-- Sunucu ve veritabanı Almanya'dadır. Kişisel veri yurt dışına çıktığı için taşımacılara dağıtmadan önce KVKK metnini bir hukukçuya gösterin; firmanın unvanı `apps/web/src/components/KonumIzni.tsx` içindeki `VERI_SORUMLUSU` alanına yazılmalı.
+- Gösterge fotoğrafı 30 gün, konum 90 gün, KM kaydı 1 yıl sonra sunucudan silinir. Süreler `packages/shared/src/km.ts` içindeki `SAKLAMA` değerlerinden gelir; aydınlatma metni de aynı sayıları yazar.
+- Taşımacının aydınlatmayı okuduğu ve konum rızasını verdiği ya da geri aldığı anlar `carrier_consents` tablosunda durur.
+
+## KVKK
+
+1. **KM takibi → Taşımacı girişleri** penceresinde firma unvanını ve başvuru iletişimini girin. Girilene kadar uygulama konum istemez.
+2. Sunucu ve veritabanı Almanya'dadır, yani kişisel veri yurt dışına aktarılır. Sürekli aktarım açık rızayla yapılamaz: Render ve Neon ile Kurumun standart sözleşmesi gerekir ve imzadan sonra 5 iş günü içinde Kuruma bildirilir. Bu adım yazılımla çözülmez.
+3. Metni bir hukukçu görmedi. Dağıtmadan önce gösterin.
+
 - Ücretsiz planda yedek sınırlıdır; ay sonunda KM listesini **Excel'e aktar** ile indirip saklayın.
 
 ## Güncellemeler

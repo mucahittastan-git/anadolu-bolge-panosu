@@ -118,7 +118,30 @@ export const kmGonderi = z.object({
 });
 export type KmGonderi = z.infer<typeof kmGonderi>;
 
-export const kuryeGiris = z.object({ plate: z.string().trim().min(1).max(20), pin: z.string().regex(/^\d{6}$/, 'PIN 6 rakamdır') });
+/** Kişisel bağlantıdaki kod */
+export const KURYE_KOD = /^[\w-]{43}$/;
+export const kuryeGiris = z.object({ kod: z.string().regex(KURYE_KOD, 'Bağlantı eksik kopyalanmış'), kurulum: z.boolean().optional() });
+
+/* ---------- KVKK ---------- */
+/** Saklama süreleri: sunucu bu sürelerle siler, aydınlatma metni aynı sayıları yazar */
+export const SAKLAMA = { fotoGun: 30, konumGun: 90, kayitYil: 1 };
+
+/** Aydınlatma metnindeki veri sorumlusu; panelden girilir */
+export const veriSorumlusu = z.object({
+  unvan: z.string().trim().min(3, 'Unvanı yazın').max(200),
+  iletisim: z.string().trim().max(200).refine((v) => z.email().safeParse(v).success || v.replace(/\D/g, '').length >= 10, 'Geçerli bir e-posta ya da telefon yazın'),
+  adres: z.string().trim().max(300).default(''),
+});
+export type VeriSorumlusu = z.infer<typeof veriSorumlusu>;
+
+/** Metnin okunduğu ya da konum rızasının değiştiği an */
+export const kvkkOnay = z.object({
+  tur: z.enum(['aydinlatma', 'konum']),
+  izin: z.boolean(),
+  surum: z.string().min(1).max(260),
+  at: z.iso.datetime(),
+});
+export type KvkkOnay = z.infer<typeof kvkkOnay>;
 
 /** Giriş yapan taşımacının telefonda gördüğü her şey */
 export interface KuryeDurum {
@@ -126,6 +149,10 @@ export interface KuryeDurum {
   /** Kendi kayıtları ve aynı aracın son KM'si için gereken kayıtlar */
   records: KmRecord[];
   pushKey: string;
+  /** Aydınlatma metninde görünen firma; yönetici girene kadar boştur ve konum sorulmaz */
+  sorumlu: VeriSorumlusu | null;
+  /** iPhone'da ana ekrana eklenecek uygulamanın kodu; yalnızca istenince üretilir */
+  kurulum?: string;
 }
 
 /** Hatırlatma saatleri (İstanbul). Bitiş saati başlangıçtan küçükse ertesi gündür. */
@@ -148,5 +175,5 @@ export const pushAbonelik = z.object({
 /** at: bir sonraki istekte "sonra" olarak verilir, yalnızca değişenler gelir */
 export interface KmListe { at: string; records: KmRecord[] }
 
-/** Yöneticinin gördüğü giriş durumu; PIN yalnızca üretildiği an görünür */
-export interface KuryeErisim { carrierId: number; pin: boolean; lastSeen: string | null; bildirim: boolean }
+/** Yöneticinin gördüğü giriş durumu */
+export interface KuryeErisim { carrierId: number; oturum: number; lastSeen: string | null; davet: boolean; bildirim: boolean; kvkk: boolean }
