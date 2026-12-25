@@ -18,28 +18,28 @@ export function CarriersPage() {
     if (!m) return [];
     return m.board.carriers.map((c) => {
       const places = m.carrierPlaces(c.id);
-      const by = Object.fromEntries(SHIFTS.map((s) => [s, places.find((p) => p.assignment.shift === s)]));
+      const by = Object.fromEntries(SHIFTS.map((s) => [s, places.filter((p) => p.assignment.shift === s)]));
       return { c, sabah: by.sabah, aksam: by.aksam };
     }).filter((r) => {
       if (q && !trLower(`${r.c.fullName} ${r.c.plate ?? ''} ${r.c.phone ?? ''}`).includes(trLower(q))) return false;
-      if (shiftF === 'sabah' && !r.sabah) return false;
-      if (shiftF === 'aksam' && !r.aksam) return false;
-      if (shiftF === 'none' && (r.sabah || r.aksam)) return false;
+      if (shiftF === 'sabah' && !r.sabah?.length) return false;
+      if (shiftF === 'aksam' && !r.aksam?.length) return false;
+      if (shiftF === 'none' && (r.sabah?.length || r.aksam?.length)) return false;
       return true;
     });
   }, [m, q, shiftF]);
   if (!m) return <Loading />;
 
   type Row = (typeof rows)[number];
-  const place = (p: Row['sabah']) => p ? (
-    <span className="inline-flex items-center gap-1.5"><Dot color={p.region.color} />{p.region.name}<span className="text-xs text-mute">· {p.assignment.neighborhoodIds.length} mh</span></span>
+  const place = (ps: Row['sabah']) => ps?.length ? (
+    <span className="grid gap-0.5">{ps.map((p) => <span key={p.assignment.id} className="inline-flex items-center gap-1.5"><Dot color={p.region.color} />{p.region.name}<span className="text-xs text-mute">· {p.assignment.neighborhoodIds.length} mh</span></span>)}</span>
   ) : <span className="text-mute">—</span>;
   const cols: Col<Row>[] = [
     { key: 'ad', header: 'Taşımacı', sort: (r) => r.c.fullName, cell: (r) => <span className="flex items-center gap-2"><Avatar name={r.c.fullName} color={r.c.color} size={28} /><b className="whitespace-nowrap font-medium">{r.c.fullName}</b></span> },
     { key: 'plaka', header: 'Plaka', sort: (r) => r.c.plate ?? '', cell: (r) => <Plate plate={r.c.plate} /> },
     { key: 'tel', header: 'Telefon', className: 'whitespace-nowrap', cell: (r) => r.c.phone ?? <span className="text-mute">—</span> },
-    { key: 'sabah', header: 'Sabah bölgesi', className: 'whitespace-nowrap', sort: (r) => r.sabah?.region.name ?? 'ö', cell: (r) => place(r.sabah) },
-    { key: 'aksam', header: 'Akşam bölgesi', className: 'whitespace-nowrap', sort: (r) => r.aksam?.region.name ?? 'ö', cell: (r) => place(r.aksam) },
+    { key: 'sabah', header: 'Sabah bölgesi', className: 'whitespace-nowrap', sort: (r) => r.sabah?.[0]?.region.name ?? 'ö', cell: (r) => place(r.sabah) },
+    { key: 'aksam', header: 'Akşam bölgesi', className: 'whitespace-nowrap', sort: (r) => r.aksam?.[0]?.region.name ?? 'ö', cell: (r) => place(r.aksam) },
   ];
 
   return (

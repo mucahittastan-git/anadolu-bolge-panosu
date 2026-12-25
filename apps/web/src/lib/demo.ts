@@ -3,7 +3,7 @@
  * Referans veri statik JSON dosyalarından gelir; pano ve etkinlik localStorage'da tutulur.
  */
 import type { Adjacency, Assignment, Board, District, Neighborhood, Road, RoadType, Shift, User } from '@tms/shared';
-import { findCarrierConflicts, findRegionConflict, findShiftConflict, formatPlate, SHIFT_LABEL } from '@tms/shared';
+import { findCarrierConflicts, findMoveConflict, findRegionConflict, findShiftConflict, formatPlate, SHIFT_LABEL } from '@tms/shared';
 import { ApiError } from './api';
 
 export const DEMO = import.meta.env.VITE_DEMO === '1';
@@ -164,6 +164,8 @@ export async function demoApi<T>(path: string, method = 'GET', body?: unknown): 
     if (method === 'PATCH') {
       const regionId = Number(b!.regionId), position = Number(b!.position);
       const from = a.regionId;
+      const dup = findMoveConflict(bd, id, regionId);
+      if (dup) fail(409, dup);
       const others = bd.assignments.filter((x) => x.regionId === regionId && x.shift === a.shift && x.id !== id).sort((x, y) => x.position - y.position).map((x) => x.id);
       others.splice(Math.min(position, others.length), 0, id);
       a.regionId = regionId; renumber(bd, regionId, a.shift, others);

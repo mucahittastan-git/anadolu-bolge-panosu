@@ -114,10 +114,10 @@ export function CarrierDialog({ carrier, open, onClose, defaults }: {
       {carrier && (
         <fieldset disabled={!edit} className="mt-5 grid gap-2">
           <h3 className="text-sm font-semibold">Vardiyalar</h3>
-          {SHIFTS.map((s) => {
-            const p = places.find((x) => x.assignment.shift === s);
-            return (
-              <div key={s} className="flex items-center gap-2 rounded-lg border border-line p-2">
+          {SHIFTS.flatMap((s) => {
+            const mine = places.filter((x) => x.assignment.shift === s);
+            return (mine.length ? mine : [undefined]).map((p) => (
+              <div key={p?.assignment.id ?? s} className="flex items-center gap-2 rounded-lg border border-line p-2">
                 <ShiftIcon shift={s} /><span className="w-14 text-sm font-medium">{SHIFT_LABEL[s]}</span>
                 {p ? (
                   <>
@@ -138,7 +138,7 @@ export function CarrierDialog({ carrier, open, onClose, defaults }: {
                   </>
                 )}
               </div>
-            );
+            ));
           })}
         </fieldset>
       )}

@@ -1,5 +1,5 @@
 import { and, eq, gte, or, sql, type SQL } from 'drizzle-orm';
-import { plateKey, shiftDay, todayIst, upperTr, type Board, type KmRecord, type KuryeDurum } from '@tms/shared';
+import { plateKey, regionNames, shiftDay, todayIst, upperTr, type Board, type KmRecord, type KuryeDurum } from '@tms/shared';
 import { schema as s, type Db, type Tx } from '../db/client.js';
 
 /** Telefon ile sunucu aynı geçmişe bakar; ortalama ve son KM iki tarafta da aynı çıkar */
@@ -24,10 +24,11 @@ export async function readKm(db: Db | Tx, where?: SQL): Promise<(KmRecord & { id
 export function personOf(board: Board, carrierId: number): KuryeDurum['person'] | null {
   const c = board.carriers.find((x) => x.id === carrierId);
   if (!c) return null;
-  const a = board.assignments.find((x) => x.carrierId === carrierId);
+  const places = board.assignments.filter((x) => x.carrierId === carrierId);
+  const shift = places[0]?.shift ?? null;
   return {
-    id: c.id, who: upperTr(c.fullName), fullName: c.fullName, plate: c.plate ?? '', color: c.color, shift: a?.shift ?? null,
-    region: board.regions.find((r) => r.id === a?.regionId)?.name ?? '',
+    id: c.id, who: upperTr(c.fullName), fullName: c.fullName, plate: c.plate ?? '', color: c.color, shift,
+    region: regionNames(board.regions.filter((r) => places.some((a) => a.shift === shift && a.regionId === r.id))),
   };
 }
 

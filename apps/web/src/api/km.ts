@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { SHIFT_LABEL, type HatirlatmaAyar, type KmListe, type KmRecord, type KuryeErisim, type Review, type Shift } from '@tms/shared';
+import { regionNames, SHIFT_LABEL, type HatirlatmaAyar, type KmListe, type KmRecord, type KuryeErisim, type Review, type Shift } from '@tms/shared';
 import { api } from '../lib/api';
 import { DEMO } from '../lib/demo';
 import { useBoard } from './hooks';
@@ -15,10 +15,11 @@ export function useKmPeople() {
   return useMemo(() => {
     const b = board.data;
     if (!b) return null;
-    const regions = new Map(b.regions.map((r) => [r.id, r.name]));
     const list: KmPerson[] = b.carriers.map((c) => {
-      const a = b.assignments.find((x) => x.carrierId === c.id);
-      return { id: c.id, phone: c.phone, who: upperTr(c.fullName), fullName: c.fullName, plate: c.plate ?? '', color: c.color, shift: a?.shift ?? null, region: a ? regions.get(a.regionId) ?? '' : '' };
+      const places = b.assignments.filter((x) => x.carrierId === c.id);
+      const shift = places[0]?.shift ?? null;
+      const region = regionNames(b.regions.filter((r) => places.some((a) => a.shift === shift && a.regionId === r.id)));
+      return { id: c.id, phone: c.phone, who: upperTr(c.fullName), fullName: c.fullName, plate: c.plate ?? '', color: c.color, shift, region };
     }).sort((x, y) => x.fullName.localeCompare(y.fullName, 'tr'));
     const byWho = new Map(list.map((p) => [p.who, p]));
     const meta = (who: string) => { const p = byWho.get(who); return { shift: p?.shift ? SHIFT_LABEL[p.shift] : '', region: p?.region.replace(/ Bölgesi$/, '') ?? '' }; };
