@@ -4,7 +4,7 @@ import { CalendarDays, Download, Info } from 'lucide-react';
 import { SHIFTS, SHIFT_LABEL, type Shift } from '@tms/shared';
 import { useBoard } from '../api/hooks';
 import { Avatar, Loading, ShiftIcon } from '../components/ui';
-import { DAYS, EXEMPT, OFF_DAYS, PINS, currentPlan, daysPerPerson, todayIndexIstanbul } from '../lib/unload';
+import { DAYS, EXEMPT, OFF_DAYS, todayIndexIstanbul, weekPlan, type Member } from '../lib/unload';
 
 interface Person { name: string; color: string; region: string }
 
@@ -16,22 +16,20 @@ export function UnloadPage() {
     const b = board.data;
     if (!b) return null;
     const regions = new Map(b.regions.map((r) => [r.id, r.name.replace(/ Bölgesi$/, '')]));
-    const out = {} as Record<Shift, { people: Map<string, Person>; list: string[][]; twice: string[]; none: string[] }>;
+    const out = {} as Record<Shift, { people: Map<string, Person>; list: string[][] }>;
     for (const s of SHIFTS) {
       const people = new Map<string, Person>();
+      const team: Member[] = [];
       for (const a of b.assignments) {
         if (a.shift !== s) continue;
         const c = b.carriers.find((x) => x.id === a.carrierId);
         if (!c || !c.active) continue;
         const seen = people.get(c.fullName);
         if (seen) { seen.region += `, ${regions.get(a.regionId) ?? ''}`; continue; }
+        team.push(c);
         people.set(c.fullName, { name: c.fullName, color: c.color, region: regions.get(a.regionId) ?? '' });
       }
-      const list = currentPlan([...people.keys()], s);
-      const per = daysPerPerson(list);
-      const twice = [...per].filter(([, n]) => n > 1).map(([n]) => n);
-      const none = [...people.keys()].filter((n) => !per.has(n) && !EXEMPT[s].includes(n));
-      out[s] = { people, list, twice, none };
+      out[s] = { people, list: weekPlan(team, s) };
     }
     return out;
   }, [board.data]);
@@ -41,13 +39,14 @@ export function UnloadPage() {
   const exportXlsx = async () => {
     const XLSX = await import('xlsx');
     const cell = (s: Shift, i: number, k: number) => (OFF_DAYS[s].includes(i) ? (k === 0 ? 'İzinli' : '') : data[s].list[i]?.[k] ?? '');
+    const most = Math.max(4, ...SHIFTS.flatMap((s) => data[s].list.map((l) => l.length)));
     const rows = DAYS.map((d, i) => {
       const row: Record<string, string> = { 'Gün': d };
-      for (const s of SHIFTS) for (let k = 0; k < 4; k++) row[`${SHIFT_LABEL[s]} ${k + 1}`] = cell(s, i, k);
+      for (const s of SHIFTS) for (let k = 0; k < most; k++) row[`${SHIFT_LABEL[s]} ${k + 1}`] = cell(s, i, k);
       return row;
     });
     const ws = XLSX.utils.json_to_sheet(rows);
-    ws['!cols'] = [{ wch: 12 }, ...Array.from({ length: 8 }, () => ({ wch: 22 }))];
+    ws['!cols'] = [{ wch: 12 }, ...Array.from({ length: most * 2 }, () => ({ wch: 22 }))];
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, 'Araç indirme');
     XLSX.writeFile(wb, 'arac-indirme-listesi.xlsx');
@@ -74,7 +73,7 @@ export function UnloadPage() {
         <span className="grid size-10 place-items-center rounded-xl bg-brand-50 text-brand"><CalendarDays size={20} /></span>
         <div className="mr-auto min-w-0 leading-tight">
           <b className="font-display text-lg">Haftalık araç indirme listesi</b>
-          <p className="text-[13px] text-mute">Her gün sabah ve akşam ekibinden 3'er kişi (kalabalık ekipte bazı günler 4). Liste her hafta aynıdır, aynı günlerde aynı isimler çıkar.</p>
+          <p className="text-[13px] text-mute">Herkesin günü sabittir: her hafta aynı günlerde aynı isimler çıkar.</p>
         </div>
         <button className="btn-primary" onClick={() => void exportXlsx()}><Download size={16} />Excel'e aktar</button>
       </section>
@@ -126,27 +125,14 @@ export function UnloadPage() {
 
       <section className="card grid gap-2 p-4 text-[13px] text-mute">
         <div className="flex items-center gap-1.5 font-semibold text-ink"><Info size={16} className="text-brand" />Liste nasıl hazırlandı?</div>
-        <p>İsimler Dağıtım panosundaki sabah ve akşam vardiyalarından alındı ({data.sabah.people.size} sabah, {data.aksam.people.size} akşam) ve bir kez rastgele karıldı. İsimler sırayla dağıtıldığı için kimse aynı gün iki kez yazılmaz ve görevler olabildiğince eşit dağılır.</p>
-        {SHIFTS.map((s) => data[s].twice.length > 0 && (
-          <p key={s}>{SHIFT_LABEL[s]} ekibinde haftada iki gün indirenler: <b className="text-ink">{data[s].twice.join(', ')}</b>.</p>
-        ))}
-        {SHIFTS.map((s) => data[s].none.length > 0 && (
-          <p key={s + 'n'}>{SHIFT_LABEL[s]} ekibinde kişi sayısı 21'den fazla olduğu için listeye girmeyenler: <b className="text-ink">{data[s].none.join(', ')}</b>.</p>
-        ))}
-        {SHIFTS.flatMap((s) => Object.entries(PINS[s]).map(([d, ns]) => (
-          <p key={s + d}>{SHIFT_LABEL[s]} ekibinde {DAYS[+d]} günü sabit: <b className="text-ink">{ns.join(', ')}</b>.</p>
-        )))}
-        {SHIFTS.map((s) => {
-          const four = data[s].list.map((l, i) => (l.length > 3 ? DAYS[i] : null)).filter(Boolean);
-          return four.length > 0 && <p key={s + '4'}>{SHIFT_LABEL[s]} ekibinde {four.join(', ')} günü 4 kişi indirir, böylece kimse dışarıda kalmaz.</p>;
-        })}
+        <p>Ekipte {data.sabah.people.size} sabah, {data.aksam.people.size} akşam taşımacısı var. Herkesin günü sabittir; ekibe biri eklenince, çıkınca ya da bölgesi değişince diğerlerinin günü değişmez.</p>
         {SHIFTS.map((s) => OFF_DAYS[s].length > 0 && (
-          <p key={s + 'off'}>{SHIFT_LABEL[s]} ekibi {OFF_DAYS[s].map((d) => DAYS[d]).join(', ')} günü izinli; o günün isimleri diğer günlere dağıtıldı.</p>
+          <p key={s + 'off'}>{SHIFT_LABEL[s]} ekibi {OFF_DAYS[s].map((d) => DAYS[d]).join(', ')} günü izinli.</p>
         ))}
         {SHIFTS.map((s) => EXEMPT[s].length > 0 && (
           <p key={s + 'ex'}>{SHIFT_LABEL[s]} ekibinde araç indirmeden muaf: <b className="text-ink">{EXEMPT[s].join(', ')}</b>.</p>
         ))}
-        <p>Ekip değişirse liste yeniden karılmaz: yeni gelen, ayrılanın gününü alır, diğerlerinin günü aynı kalır.</p>
+        <p>Biri çıkınca yeri boş kalır, yeni eklenen kişi kendi gününe yazılır ve o günde kalır.</p>
       </section>
     </div>
   );
