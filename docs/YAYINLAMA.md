@@ -55,8 +55,15 @@ Birini çıkarmak için **Aktif** kutusunu kaldırmanız yeterli; açık oturumu
 
 ## Neler saklanır
 
-- KM kayıtları silinmez. Gösterge fotoğrafları 30 gün sonra silinir (`KM_FOTO_GUN` ortam değişkeniyle değişir).
-- Sunucu ve veritabanı Almanya'dadır. Kişisel veri yurt dışına çıktığı için taşımacılara dağıtmadan önce KVKK metnini bir hukukçuya gösterin; firmanın unvanı `apps/web/src/components/KonumIzni.tsx` içindeki `VERI_SORUMLUSU` alanına yazılmalı.
+- Gösterge fotoğrafı 30 gün, konum 90 gün, KM kaydı 10 yıl sonra sunucudan silinir. Süreler `packages/shared/src/km.ts` içindeki `SAKLAMA` değerlerinden gelir; aydınlatma metni de aynı sayıları yazar.
+- Taşımacının aydınlatmayı okuduğu ve konum rızasını verdiği ya da geri aldığı anlar `carrier_consents` tablosunda durur.
+
+## KVKK
+
+1. **KM takibi → Taşımacı girişleri** penceresinde firma unvanını ve başvuru iletişimini girin. Girilene kadar uygulama konum istemez.
+2. Sunucu ve veritabanı Almanya'dadır, yani kişisel veri yurt dışına aktarılır. Sürekli aktarım açık rızayla yapılamaz: Render ve Neon ile Kurumun standart sözleşmesi gerekir ve imzadan sonra 5 iş günü içinde Kuruma bildirilir. Bu adım yazılımla çözülmez.
+3. Metni bir hukukçu görmedi. Dağıtmadan önce gösterin.
+
 - Ücretsiz planda yedek sınırlıdır; ay sonunda KM listesini **Excel'e aktar** ile indirip saklayın.
 
 ## Güncellemeler

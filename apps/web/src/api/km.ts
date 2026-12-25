@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { regionNames, SHIFT_LABEL, type HatirlatmaAyar, type KmListe, type KmRecord, type KuryeErisim, type Review, type Shift } from '@tms/shared';
+import { regionNames, SHIFT_LABEL, type HatirlatmaAyar, type KmListe, type KmRecord, type KuryeErisim, type Review, type Shift, type VeriSorumlusu } from '@tms/shared';
 import { api } from '../lib/api';
 import { DEMO } from '../lib/demo';
 import { useBoard } from './hooks';
@@ -62,6 +62,15 @@ export function useErisimIslemleri() {
     davet: useMutation({ mutationFn: (id: number) => api<{ kod: string }>(`/km/erisim/${id}`, { method: 'POST' }), onSettled, onError }),
     kapat: useMutation({ mutationFn: (id: number) => api(`/km/erisim/${id}`, { method: 'DELETE' }), onSettled, onError }),
   };
+}
+export const useVeriSorumlusu = (enabled: boolean) => useQuery({ queryKey: ['km-veri-sorumlusu'], queryFn: () => api<{ deger: VeriSorumlusu | null }>('/km/veri-sorumlusu'), enabled });
+export function useVeriSorumlusuKaydet() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: VeriSorumlusu) => api<{ deger: VeriSorumlusu }>('/km/veri-sorumlusu', { method: 'PUT', json: v }),
+    onSuccess: (v) => { qc.setQueryData(['km-veri-sorumlusu'], v); toast.success('KVKK bilgileri kaydedildi'); },
+    onError: (e: Error) => toast.error(e.message),
+  });
 }
 export const useHatirlatmaAyar = (enabled: boolean) => useQuery({ queryKey: ['km-hatirlatma'], queryFn: () => api<HatirlatmaAyar>('/km/hatirlatma'), enabled });
 export function useHatirlatmaKaydet() {

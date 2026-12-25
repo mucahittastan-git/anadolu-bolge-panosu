@@ -13,9 +13,9 @@ import { APP_NAME, IS_IOS, KURYE_APP, useInstallPrompt, useKmResume, useKuryeIns
 import { Loading, Modal } from '../components/ui';
 import { Sayac, Wordmark } from '../components/Tambur';
 import { Acilis } from '../components/Acilis';
-import { KonumIzni } from '../components/KonumIzni';
+import { Kvkk } from '../components/Kvkk';
 import { Hatirlatma } from '../components/Hatirlatma';
-import { damgala, konumAl, konumYazi, rizaOku, type Konum } from '../lib/konum';
+import { damgala, konumAl, konumYazi, metinSurumu, onayOku, type Konum } from '../lib/konum';
 import '../kurye.css';
 
 /** OCR yalnızca bu ekranda, ayrı parça olarak yüklenir */
@@ -292,7 +292,7 @@ function Home({ person, onExit, uyari }: { person: Kisi; onExit: () => void; uya
             <FixButton onClick={() => setFixing('end')}>Bitiş KM yanlış, düzelt</FixButton>
           </>}
         </>}
-        <KonumIzni who={person.who} />
+        <Kvkk who={person.who} />
         <Hatirlatma />
       </section>
     </main>
@@ -381,7 +381,7 @@ function KmForm({ phase, person, all, rec, prev, fix, onDone }: {
 
   const onFile = async (f?: Blob) => {
     if (!f) return;
-    an.current = { at: new Date(), yer: rizaOku(person.who)?.izin ? konumAl() : Promise.resolve('izinsiz') };
+    an.current = { at: new Date(), yer: onayOku('konum', person.who, metinSurumu(useBaglanti.getState().sorumlu?.unvan))?.izin ? konumAl() : Promise.resolve('izinsiz') };
     const n = ++shot.current;   // yeni fotoğraf çekilirse eski okumanın sonucu kullanılmaz
     const url = URL.createObjectURL(f);
     setBusy(true); setRaw(''); setNote(''); typed.current = false;
