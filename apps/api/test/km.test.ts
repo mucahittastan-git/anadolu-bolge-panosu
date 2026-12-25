@@ -278,11 +278,11 @@ describe('KVKK', () => {
     const rows = (await db.select().from(s.carrierConsents).where(eq(s.carrierConsents.carrierId, c.id))).map((x) => x.granted);
     expect(rows).toEqual([true, false]);
   });
-  it('konum 90 gün, kayıt 10 yıl sonra silinir', async () => {
+  it('konum 90 gün, kayıt 1 yıl sonra silinir', async () => {
     await db.execute(sql`TRUNCATE km_records CASCADE`);
     const bugun = dateIst(new Date()), yer = { lat: 41, lng: 29, acc: 5 };
     const ekle = (gun: number) => db.insert(s.kmRecords).values({ who: 'X', plateKey: 'X', date: shiftDay(bugun, -gun), data: { plate: 'X', startKm: 1, endKm: null, source: 'uygulama', startPlace: yer } });
-    await ekle(89); await ekle(91); await ekle(3651);
+    await ekle(89); await ekle(91); await ekle(366);
     await bakim(db);
     const rows = await db.select().from(s.kmRecords).orderBy(s.kmRecords.date);
     expect(rows.map((r) => [r.date, r.data.startPlace, r.data.startKm])).toEqual([[shiftDay(bugun, -91), undefined, 1], [shiftDay(bugun, -89), yer, 1]]);

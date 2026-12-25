@@ -124,7 +124,7 @@ export const kuryeGiris = z.object({ kod: z.string().regex(KURYE_KOD, 'Bağlant�
 
 /* ---------- KVKK ---------- */
 /** Saklama süreleri: sunucu bu sürelerle siler, aydınlatma metni aynı sayıları yazar */
-export const SAKLAMA = { fotoGun: 30, konumGun: 90, kayitYil: 10 };
+export const SAKLAMA = { fotoGun: 30, konumGun: 90, kayitYil: 1 };
 
 /** Aydınlatma metnindeki veri sorumlusu; panelden girilir */
 export const veriSorumlusu = z.object({

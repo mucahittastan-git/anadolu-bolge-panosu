@@ -55,7 +55,7 @@ Birini çıkarmak için **Aktif** kutusunu kaldırmanız yeterli; açık oturumu
 
 ## Neler saklanır
 
-- Gösterge fotoğrafı 30 gün, konum 90 gün, KM kaydı 10 yıl sonra sunucudan silinir. Süreler `packages/shared/src/km.ts` içindeki `SAKLAMA` değerlerinden gelir; aydınlatma metni de aynı sayıları yazar.
+- Gösterge fotoğrafı 30 gün, konum 90 gün, KM kaydı 1 yıl sonra sunucudan silinir. Süreler `packages/shared/src/km.ts` içindeki `SAKLAMA` değerlerinden gelir; aydınlatma metni de aynı sayıları yazar.
 - Taşımacının aydınlatmayı okuduğu ve konum rızasını verdiği ya da geri aldığı anlar `carrier_consents` tablosunda durur.
 
 ## KVKK
