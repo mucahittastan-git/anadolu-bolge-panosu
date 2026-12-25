@@ -4,7 +4,7 @@ import { CalendarDays, Download, Info } from 'lucide-react';
 import { SHIFTS, SHIFT_LABEL, type Shift } from '@tms/shared';
 import { useBoard } from '../api/hooks';
 import { Avatar, Loading, ShiftIcon } from '../components/ui';
-import { DAYS, EXEMPT, OFF_DAYS, PINS, daysPerPerson, todayIndexIstanbul, weeklyPlan } from '../lib/unload';
+import { DAYS, EXEMPT, OFF_DAYS, PINS, currentPlan, daysPerPerson, todayIndexIstanbul } from '../lib/unload';
 
 interface Person { name: string; color: string; region: string }
 
@@ -25,7 +25,7 @@ export function UnloadPage() {
         if (!c || !c.active || people.has(c.fullName)) continue;
         people.set(c.fullName, { name: c.fullName, color: c.color, region: regions.get(a.regionId) ?? '' });
       }
-      const list = weeklyPlan([...people.keys()], s);
+      const list = currentPlan([...people.keys()], s);
       const per = daysPerPerson(list);
       const twice = [...per].filter(([, n]) => n > 1).map(([n]) => n);
       const none = [...people.keys()].filter((n) => !per.has(n) && !EXEMPT[s].includes(n));
@@ -144,7 +144,7 @@ export function UnloadPage() {
         {SHIFTS.map((s) => EXEMPT[s].length > 0 && (
           <p key={s + 'ex'}>{SHIFT_LABEL[s]} ekibinde araç indirmeden muaf: <b className="text-ink">{EXEMPT[s].join(', ')}</b>.</p>
         ))}
-        <p>Panoda ekibe kişi eklenir ya da çıkarılırsa liste yeniden karılır.</p>
+        <p>Ekip değişirse liste yeniden karılmaz: yeni gelen, ayrılanın gününü alır, diğerlerinin günü aynı kalır.</p>
       </section>
     </div>
   );

@@ -47,15 +47,7 @@
      "plaka": "34 HJS 394"
     }
    ],
-   "aksam": [
-    {
-     "id": "jzd835m",
-     "ad": "İsa İnan",
-     "renk": "#562898",
-     "mah": [],
-     "plaka": "34 BRE 565"
-    }
-   ]
+   "aksam": []
   },
   {
    "id": "e5jwwzm",
@@ -78,13 +70,6 @@
     }
    ],
    "aksam": [
-    {
-     "id": "07gwthg",
-     "ad": "Ali Kaya",
-     "renk": "#00a862",
-     "mah": [],
-     "plaka": "34 GLN 952"
-    },
     {
      "id": "ieb6rvn",
      "ad": "Kerem Taşdemir",
@@ -412,7 +397,26 @@
      "plaka": "67 FC 441"
     }
    ],
-   "aksam": []
+   "aksam": [
+    {
+     "id": "yeni25a1",
+     "ad": "Barış",
+     "renk": "#562898",
+     "mah": []
+    },
+    {
+     "id": "yeni25a2",
+     "ad": "Ünsal",
+     "renk": "#00a862",
+     "mah": []
+    },
+    {
+     "id": "yeni25a3",
+     "ad": "Çağrı",
+     "renk": "#e67700",
+     "mah": []
+    }
+   ]
   }
  ]
 }

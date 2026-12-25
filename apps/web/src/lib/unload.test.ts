@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DAYS, daysPerPerson, weeklyList, weeklyPlan } from './unload';
+import { DAYS, ROSTER, currentPlan, daysPerPerson, weeklyList, weeklyPlan } from './unload';
 
 const twenty = Array.from({ length: 20 }, (_, i) => `Kişi ${i + 1}`);
 
@@ -45,4 +45,29 @@ describe('izin günü ve muaf', () => {
     expect(m.size).toBe(20);
     for (const d of l.slice(0, 6)) { expect(d.length).toBeGreaterThanOrEqual(3); expect(new Set(d).size).toBe(d.length); }
   });
+});
+
+describe('ekip değişikliği', () => {
+  const before = weeklyPlan(ROSTER.aksam, 'aksam');
+  const sizes = (l: string[][]) => l.map((d) => d.length);
+  it('ekip aynıysa liste aynı', () => {
+    expect(currentPlan(ROSTER.aksam, 'aksam')).toEqual(before);
+    expect(currentPlan(ROSTER.sabah, 'sabah')).toEqual(weeklyPlan(ROSTER.sabah, 'sabah'));
+  });
+  it('2 kişi ayrılıp 3 kişi gelince diğerlerinin günü değişmez, herkes tam bir gün', () => {
+    const gone = ['Kerem Taşdemir', 'Oğuz Kara'];
+    const l = currentPlan([...ROSTER.aksam.filter((n) => !gone.includes(n)), 'Yeni A', 'Yeni B', 'Yeni C'], 'aksam');
+    before.forEach((d, i) => expect(l[i]).toEqual(expect.arrayContaining(d.filter((n) => !gone.includes(n)))));
+    expect(l.flat()).not.toEqual(expect.arrayContaining([gone[0]]));
+    expect([...daysPerPerson(l).values()].every((n) => n === 1)).toBe(true);
+    expect(l.flat()).toHaveLength(20);
+    expect(l[6]).toEqual([]);
+  });
+  it('yerine kimse gelmezse günler 3 kişiye tamamlanır', () => {
+    const l = currentPlan(ROSTER.aksam.slice(4), 'aksam');
+    expect(sizes(l)).toEqual([3, 3, 3, 3, 3, 3, 0]);
+    for (const d of l) expect(new Set(d).size).toBe(d.length);
+    expect(Math.max(...daysPerPerson(l).values())).toBeLessThanOrEqual(2);
+  });
+  it('boş ekip', () => expect(currentPlan([], 'aksam').flat()).toEqual([]));
 });
