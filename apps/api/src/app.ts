@@ -24,7 +24,7 @@ declare module 'fastify' {
   interface FastifyRequest { user: User | null; carrierId: number | null }
 }
 
-const PUBLIC = new Set(['/api/health', '/api/auth/login', '/api/auth/logout', '/api/kurye/giris']);
+const PUBLIC = new Set(['/api/health', '/api/auth/login', '/api/auth/logout', '/api/kurye/giris', '/api/kurye/manifest']);
 const WRITE = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
 export async function buildApp(db: Db, opts: FastifyServerOptions = {}) {

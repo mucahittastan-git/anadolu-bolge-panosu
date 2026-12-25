@@ -1,12 +1,14 @@
-import type { FastifyPluginAsync } from 'fastify';
-import { eq, sql } from 'drizzle-orm';
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
+import type { FastifyPluginAsync, FastifyReply } from 'fastify';
+import { and, eq, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import {
-  checkEnd, checkStart, dateIst, fmtKm, kmGonderi, kuryeGiris, plateKey, pushAbonelik, shiftDay, type KmRecord, type KuryeDurum,
+  checkEnd, checkStart, dateIst, fmtKm, kmGonderi, KURYE_KOD, kuryeGiris, plateKey, pushAbonelik, shiftDay, type KmRecord, type KuryeDurum,
 } from '@tms/shared';
 import { schema as s, type Db } from '../db/client.js';
 import {
-  createCarrierSession, KURYE_COOKIE, KURYE_DAYS, loginBlocked, loginFailed, loginOk, sha, verifyPassword,
+  carrierFromLink, carrierFromToken, createCarrierLink, createCarrierSession, extendCarrierSession, KURYE_COOKIE, KURYE_DAYS, sha,
 } from '../lib/auth.js';
 import { HttpError } from '../lib/errors.js';
 import { vapid } from '../lib/hatirlat.js';
@@ -28,33 +30,50 @@ export const kuryeRoutes: FastifyPluginAsync = async (app) => {
   const db = app.db;
   const secure = process.env.COOKIE_SECURE === 'true';
 
-  app.post('/giris', async (req, reply) => {
-    const { plate, pin } = kuryeGiris.parse(req.body);
-    const p = plateKey(plate);
-    // Adres değiştirerek denemeye karşı plaka başına da sınır var
-    const ipKey = `kurye|${req.ip}|${p}`, plakaKey = `kurye|${p}`;
-    if (loginBlocked(ipKey) || loginBlocked(plakaKey, 40)) throw new HttpError(429, 'Çok fazla hatalı deneme. 15 dakika sonra tekrar dene.');
-    const rows = await db.select({ id: s.carriers.id, plate: s.carriers.plate, hash: s.carrierPins.pinHash })
-      .from(s.carriers).innerJoin(s.carrierPins, eq(s.carrierPins.carrierId, s.carriers.id)).where(eq(s.carriers.active, true));
-    const c = p ? rows.find((r) => plateKey(r.plate) === p) : undefined;
-    if (!c || !(await verifyPassword(pin, c.hash))) {
-      loginFailed(ipKey); loginFailed(plakaKey);
-      throw new HttpError(401, 'Plaka ya da PIN hatalı. Doğruysa sorumluna haber ver.');
+  const oturumYaz = (reply: FastifyReply, token: string) =>
+    reply.setCookie(KURYE_COOKIE, token, { path: '/api/kurye', httpOnly: true, sameSite: 'strict', secure, maxAge: KURYE_DAYS * 86400 });
+
+  /** Kişisel bağlantıyla giriş. Aynı telefon bağlantıya yeniden dokunursa yeni oturum açılmaz. */
+  app.post('/giris', async (req, reply): Promise<KuryeDurum> => {
+    const { kod, kurulum } = kuryeGiris.parse(req.body);
+    const id = await carrierFromLink(db, kod);
+    if (!id) throw new HttpError(401, 'Bu bağlantının süresi dolmuş ya da kapatılmış. Sorumlundan yenisini iste.');
+    const eski = req.cookies[KURYE_COOKIE];
+    const eskiId = await carrierFromToken(db, eski);
+    if (eskiId !== id) {
+      if (eski) await db.delete(s.carrierSessions).where(eq(s.carrierSessions.tokenHash, sha(eski)));
+      oturumYaz(reply, await createCarrierSession(db, id));
     }
-    loginOk(ipKey); loginOk(plakaKey);
-    reply.setCookie(KURYE_COOKIE, await createCarrierSession(db, c.id), { path: '/api/kurye', httpOnly: true, sameSite: 'strict', secure, maxAge: KURYE_DAYS * 86400 });
-    return durum(db, c.id);
+    return { ...await durum(db, id), kurulum: kurulum ? await createCarrierLink(db, id, 'kurulum') : undefined };
+  });
+
+  /** iPhone'da ana ekrana eklemeden hemen önce istenir */
+  app.post('/kurulum', async (req) => ({ kurulum: await createCarrierLink(db, req.carrierId!, 'kurulum') }));
+
+  /** Ana ekran uygulamasının bildirimi, açılış adresinde kişisel kodla; iPhone uygulamayı bu adresle açar */
+  app.get('/manifest', async (req, reply) => {
+    const { k } = z.object({ k: z.string().regex(KURYE_KOD) }).parse(req.query);
+    const m = JSON.parse(await readFile(path.resolve(process.env.STATIC_DIR ?? '../web/public', 'kurye-manifest.json'), 'utf8')) as { icons: { src: string }[] };
+    return reply.type('application/manifest+json').header('cache-control', 'no-store')
+      .send({ ...m, id: '/kurye', scope: '/kurye', start_url: `/kurye?k=${k}`, icons: m.icons.map((i) => ({ ...i, src: `/${i.src}` })) });
   });
 
   app.post('/cikis', async (req, reply) => {
-    const { endpoint } = z.object({ endpoint: z.string().optional() }).parse(req.body ?? {});
+    const { endpoint, kod } = z.object({ endpoint: z.string().optional(), kod: z.string().regex(KURYE_KOD).optional() }).parse(req.body ?? {});
     await db.delete(s.carrierSessions).where(eq(s.carrierSessions.tokenHash, sha(req.cookies[KURYE_COOKIE]!)));
+    // Kod kalırsa ana ekrandaki simge çıkıştan sonra yeniden giriş yapar
+    if (kod) await db.delete(s.carrierLinks).where(and(eq(s.carrierLinks.tokenHash, sha(kod)), eq(s.carrierLinks.carrierId, req.carrierId!)));
     if (endpoint) await db.delete(s.pushSubscriptions).where(sql`${s.pushSubscriptions.endpoint} = ${endpoint} AND ${s.pushSubscriptions.carrierId} = ${req.carrierId}`);
     reply.clearCookie(KURYE_COOKIE, { path: '/api/kurye' });
     return { ok: true };
   });
 
-  app.get('/durum', (req) => durum(db, req.carrierId!));
+  app.get('/durum', async (req, reply) => {
+    const token = req.cookies[KURYE_COOKIE]!;
+    await extendCarrierSession(db, token);
+    oturumYaz(reply, token);
+    return durum(db, req.carrierId!);
+  });
 
   /** Tek KM girişi. Aynı giriş iki kez gelirse (yanıt telefona ulaşmadıysa) ikincisi bir şey değiştirmez. */
   app.post('/kayit', { bodyLimit: 2_200_000 }, async (req): Promise<KuryeDurum> => {

@@ -126,9 +126,11 @@ export const kmPhotos = pgTable('km_photos', {
   at: timestamp('at', { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [primaryKey({ columns: [t.recordId, t.phase] })]);
 
-export const carrierPins = pgTable('carrier_pins', {
-  carrierId: integer('carrier_id').primaryKey().references(() => carriers.id, { onDelete: 'cascade' }),
-  pinHash: text('pin_hash').notNull(),
+export const carrierLinks = pgTable('carrier_links', {
+  tokenHash: text('token_hash').primaryKey(),
+  carrierId: integer('carrier_id').notNull().references(() => carriers.id, { onDelete: 'cascade' }),
+  kind: text('kind', { enum: ['davet', 'kurulum'] }).notNull(),
+  expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 });
 

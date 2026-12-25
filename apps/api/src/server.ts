@@ -8,7 +8,11 @@ const port = Number(process.env.PORT ?? 3001);
 await migrate();
 const { db } = createDb();
 await ensureAdmin(db);
-const app = await buildApp(db, { logger: { level: process.env.LOG_LEVEL ?? 'info' }, trustProxy: true });
+const app = await buildApp(db, {
+  // Ana ekran uygulamasının adresindeki kişisel kod günlüğe yazılmaz
+  logger: { level: process.env.LOG_LEVEL ?? 'info', serializers: { req: (r: { method: string; url: string; ip: string }) => ({ method: r.method, url: r.url.replace(/([?&]k=)[^&]*/, '$1***'), ip: r.ip }) } },
+  trustProxy: true,
+});
 await app.listen({ port, host: '0.0.0.0' });
 
 /* Ücretsiz sunucu uyurken bunlar çalışmaz; uyanınca ilk turda yetişir */
