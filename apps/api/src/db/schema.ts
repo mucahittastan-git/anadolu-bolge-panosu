@@ -70,7 +70,7 @@ export const assignments = pgTable('assignments', {
   regionId: integer('region_id').notNull().references(() => regions.id, { onDelete: 'cascade' }),
   shift: text('shift', { enum: ['sabah', 'aksam'] }).notNull(),
   position: integer('position').notNull().default(0),
-}, (t) => [unique().on(t.carrierId, t.shift)]);
+}, (t) => [unique().on(t.carrierId, t.regionId, t.shift)]);
 
 export const assignmentNeighborhoods = pgTable('assignment_neighborhoods', {
   assignmentId: integer('assignment_id').notNull().references(() => assignments.id, { onDelete: 'cascade' }),

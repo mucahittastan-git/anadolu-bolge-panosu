@@ -2,7 +2,7 @@ import type { FastifyPluginAsync } from 'fastify';
 import { and, asc, eq, inArray, ne, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import {
-  assignmentCreate, assignmentMove, carrierInput, findCarrierConflicts, findRegionConflict, findShiftConflict, formatPlate,
+  assignmentCreate, assignmentMove, carrierInput, findCarrierConflicts, findMoveConflict, findRegionConflict, findShiftConflict, formatPlate,
   neighborhoodAssign, regionInput, SHIFT_LABEL,
   type Assignment, type Board, type Shift,
 } from '@tms/shared';
@@ -176,6 +176,8 @@ export const boardRoutes: FastifyPluginAsync = async (app) => {
       if (!a) throw notFound('Görev');
       const [target] = await tx.select().from(s.regions).where(eq(s.regions.id, body.regionId));
       if (!target) throw notFound('Bölge');
+      const dup = findMoveConflict(await lockedBoard(tx), id, body.regionId);
+      if (dup) throw conflict(dup);
       const others = (await tx.select({ id: s.assignments.id }).from(s.assignments)
         .where(and(eq(s.assignments.regionId, body.regionId), eq(s.assignments.shift, a.shift), ne(s.assignments.id, id)))
         .orderBy(asc(s.assignments.position), asc(s.assignments.id))).map((r) => r.id);

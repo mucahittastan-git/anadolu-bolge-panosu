@@ -22,7 +22,9 @@ export function UnloadPage() {
       for (const a of b.assignments) {
         if (a.shift !== s) continue;
         const c = b.carriers.find((x) => x.id === a.carrierId);
-        if (!c || !c.active || people.has(c.fullName)) continue;
+        if (!c || !c.active) continue;
+        const seen = people.get(c.fullName);
+        if (seen) { seen.region += `, ${regions.get(a.regionId) ?? ''}`; continue; }
         people.set(c.fullName, { name: c.fullName, color: c.color, region: regions.get(a.regionId) ?? '' });
       }
       const list = currentPlan([...people.keys()], s);

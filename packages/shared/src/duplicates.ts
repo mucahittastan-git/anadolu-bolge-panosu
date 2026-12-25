@@ -58,6 +58,10 @@ export function findCarrierConflicts(
   return out;
 }
 
+/** Bölge adları tek metin: "Kadıköy Bölgesi", iki bölgede "Kadıköy, Maltepe" */
+export const regionNames = (regions: { name: string }[]) =>
+  regions.length > 1 ? regions.map((r) => r.name.replace(/ Bölgesi$/, '')).join(', ') : regions[0]?.name ?? '';
+
 /** Aynı adlı başka bir bölge varsa uyarı metni döndürür. */
 export function findRegionConflict(board: Pick<Board, 'regions'>, name: string | undefined, selfId?: number): string | null {
   const key = nameKey(name);
@@ -65,6 +69,14 @@ export function findRegionConflict(board: Pick<Board, 'regions'>, name: string |
   if (!key || (self && nameKey(self.name) === key)) return null;
   const same = board.regions.find((r) => r.id !== selfId && nameKey(r.name) === key);
   return same ? `"${same.name}" adında bir bölge zaten kayıtlı` : null;
+}
+
+/** Taşınan görevin taşımacısı hedef bölgede aynı vardiyada zaten varsa uyarı metni döndürür. */
+export function findMoveConflict(board: Board, assignmentId: number, regionId: number): string | null {
+  const a = board.assignments.find((x) => x.id === assignmentId);
+  if (!a || !board.assignments.some((x) => x.id !== a.id && x.carrierId === a.carrierId && x.shift === a.shift && x.regionId === regionId)) return null;
+  const name = board.carriers.find((c) => c.id === a.carrierId)?.fullName ?? 'Taşımacı';
+  return `${name} ${SHIFT_LABEL[a.shift]} vardiyasında bu bölgede zaten var: ${board.regions.find((r) => r.id === regionId)?.name ?? ''}`;
 }
 
 /** Taşımacı bu vardiyada zaten bir bölgedeyse uyarı metni döndürür. */

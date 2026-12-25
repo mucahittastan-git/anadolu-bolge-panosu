@@ -65,11 +65,17 @@ describe('referans veri', () => {
 });
 
 describe('pano', () => {
-  it('başlangıç panosu: 13 bölge, 22 sabah + 21 akşam', async () => {
+  it('başlangıç panosu: 13 bölge, 22 sabah + 21 akşam (Alirıza iki bölgede)', async () => {
     const b = await board();
     expect(b.regions).toHaveLength(13);
     expect(b.assignments.filter((a) => a.shift === 'sabah')).toHaveLength(22);
-    expect(b.assignments.filter((a) => a.shift === 'aksam')).toHaveLength(21);
+    expect(b.assignments.filter((a) => a.shift === 'aksam')).toHaveLength(22);
+    const iki = b.carriers.find((c) => c.fullName === 'Alirıza Canyürek')!;
+    const yer = b.assignments.filter((a) => a.carrierId === iki.id);
+    expect(yer.map((a) => b.regions.find((r) => r.id === a.regionId)!.name).sort()).toEqual(['Kadıköy Bölgesi', 'Maltepe Bölgesi']);
+    // aynı bölgede iki kez yer alamaz
+    const res = await call({ method: 'PATCH', url: `/api/assignments/${yer[0]!.id}`, payload: { regionId: yer[1]!.regionId, position: 0 } });
+    expect(res.statusCode).toBe(409);
   });
 
   it('kart başka bölgeye taşınır ve sıralar yeniden yazılır', async () => {
