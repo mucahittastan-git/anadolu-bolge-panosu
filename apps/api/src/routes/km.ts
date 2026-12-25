@@ -1,11 +1,11 @@
 import type { FastifyPluginAsync } from 'fastify';
 import { and, eq, gte, sql } from 'drizzle-orm';
 import { z } from 'zod';
-import { hatirlatmaAyar, shiftDay, todayIst, type KmListe, type KuryeErisim } from '@tms/shared';
+import { hatirlatmaAyar, shiftDay, todayIst, veriSorumlusu, type KmListe, type KuryeErisim } from '@tms/shared';
 import { schema as s } from '../db/client.js';
 import { createCarrierLink } from '../lib/auth.js';
 import { HttpError, notFound } from '../lib/errors.js';
-import { ayarOku, ayarYaz } from '../lib/hatirlat.js';
+import { ayarOku, ayarYaz, sorumluOku, sorumluYaz } from '../lib/hatirlat.js';
 import { readKm } from '../lib/km.js';
 
 const idParam = z.object({ id: z.coerce.number().int().positive() });
@@ -47,12 +47,13 @@ export const kmRoutes: FastifyPluginAsync = async (app) => {
   /* ---------- Taşımacı girişleri ---------- */
   app.get('/km/erisim', async (req): Promise<KuryeErisim[]> => {
     yonetici(req.user?.role);
-    return (await db.execute<{ carrierId: number; oturum: number; lastSeen: string | null; davet: boolean; bildirim: boolean }>(sql`
+    return (await db.execute<{ carrierId: number; oturum: number; lastSeen: string | null; davet: boolean; bildirim: boolean; kvkk: boolean }>(sql`
       SELECT c.id AS "carrierId",
         (SELECT count(*)::int FROM carrier_sessions x WHERE x.carrier_id = c.id AND x.expires_at > now()) AS oturum,
         (SELECT to_char(max(x.created_at) AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') FROM carrier_sessions x WHERE x.carrier_id = c.id) AS "lastSeen",
         EXISTS (SELECT 1 FROM carrier_links l WHERE l.carrier_id = c.id AND l.kind = 'davet' AND l.expires_at > now()) AS davet,
-        EXISTS (SELECT 1 FROM push_subscriptions b WHERE b.carrier_id = c.id) AS bildirim
+        EXISTS (SELECT 1 FROM push_subscriptions b WHERE b.carrier_id = c.id) AS bildirim,
+        EXISTS (SELECT 1 FROM carrier_consents o WHERE o.carrier_id = c.id AND o.kind = 'aydinlatma') AS kvkk
       FROM carriers c WHERE c.active ORDER BY c.full_name`)).rows;
   });
 
@@ -75,6 +76,14 @@ export const kmRoutes: FastifyPluginAsync = async (app) => {
       await tx.delete(s.pushSubscriptions).where(eq(s.pushSubscriptions.carrierId, id));
     });
     return reply.status(204).send();
+  });
+
+  app.get('/km/veri-sorumlusu', async () => ({ deger: await sorumluOku(db) }));
+  app.put('/km/veri-sorumlusu', async (req) => {
+    yonetici(req.user?.role);
+    const deger = veriSorumlusu.parse(req.body);
+    await sorumluYaz(db, deger);
+    return { deger };
   });
 
   app.get('/km/hatirlatma', () => ayarOku(db));

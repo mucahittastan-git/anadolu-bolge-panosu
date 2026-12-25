@@ -1,11 +1,10 @@
 import * as webpush from 'web-push';
 import { and, eq, gte, lt, sql } from 'drizzle-orm';
-import { dateIst, HATIRLATMA_VARSAYILAN, hatirlatmaAyar, shiftDay, type HatirlatmaAyar, type Phase } from '@tms/shared';
+import { dateIst, HATIRLATMA_VARSAYILAN, hatirlatmaAyar, SAKLAMA, shiftDay, veriSorumlusu, type HatirlatmaAyar, type Phase, type VeriSorumlusu } from '@tms/shared';
 import { schema as s, type Db } from '../db/client.js';
 import { readBoard } from '../routes/board.js';
 import { personOf } from './km.js';
 
-const FOTO_GUN = Number(process.env.KM_FOTO_GUN) || 30;
 /** Sunucu geç uyanırsa bu süreden eski hatırlatma artık gönderilmez */
 const GEC_DK = 120;
 
@@ -15,6 +14,13 @@ let bilinen: HatirlatmaAyar | null = null;
 export async function ayarOku(db: Db): Promise<HatirlatmaAyar> {
   const [row] = await db.select().from(s.appSettings).where(eq(s.appSettings.key, 'hatirlatma'));
   return (bilinen = hatirlatmaAyar.safeParse(row?.value).data ?? HATIRLATMA_VARSAYILAN);
+}
+export async function sorumluOku(db: Db): Promise<VeriSorumlusu | null> {
+  const [row] = await db.select().from(s.appSettings).where(eq(s.appSettings.key, 'veriSorumlusu'));
+  return veriSorumlusu.safeParse(row?.value).data ?? null;
+}
+export async function sorumluYaz(db: Db, value: VeriSorumlusu) {
+  await db.insert(s.appSettings).values({ key: 'veriSorumlusu', value }).onConflictDoUpdate({ target: s.appSettings.key, set: { value } });
 }
 export async function ayarYaz(db: Db, value: HatirlatmaAyar) {
   bilinen = value;
@@ -111,9 +117,13 @@ export async function tur(db: Db, now = new Date()) {
   if (saatiGeldi(bilinen ?? await ayarOku(db), now)) await hatirlat(db, now);
 }
 
-/** Süresi dolan fotoğraflar ve oturumlar */
+/** Süresi dolan fotoğraflar, konumlar, kayıtlar ve oturumlar; süreler aydınlatma metninde yazanlardır */
 export async function bakim(db: Db) {
-  await db.delete(s.kmPhotos).where(lt(s.kmPhotos.at, sql`now() - make_interval(days => ${FOTO_GUN})`));
+  await db.delete(s.kmPhotos).where(lt(s.kmPhotos.at, sql`now() - make_interval(days => ${SAKLAMA.fotoGun})`));
+  const bugun = dateIst(new Date());
+  await db.update(s.kmRecords).set({ data: sql`${s.kmRecords.data} - 'startPlace' - 'endPlace'` })
+    .where(and(lt(s.kmRecords.date, shiftDay(bugun, -SAKLAMA.konumGun)), sql`${s.kmRecords.data} ?| ARRAY['startPlace', 'endPlace']`));
+  await db.delete(s.kmRecords).where(lt(s.kmRecords.date, shiftDay(bugun, -365 * SAKLAMA.kayitYil)));
   await db.delete(s.carrierSessions).where(lt(s.carrierSessions.expiresAt, sql`now()`));
   await db.delete(s.carrierLinks).where(lt(s.carrierLinks.expiresAt, sql`now()`));
 }

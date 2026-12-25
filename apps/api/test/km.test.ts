@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { FastifyInstance, InjectOptions } from 'fastify';
 import { eq, sql } from 'drizzle-orm';
@@ -253,5 +254,60 @@ describe('hatırlatma', () => {
     expect(await hatirlat(db, saat('2026-12-25', '19:15'), send)).toBe(1);
     expect(await hatirlat(db, saat('2026-12-26', '19:15'), async () => 'yok')).toBe(0);
     expect(await db.select().from(s.pushSubscriptions)).toHaveLength(0);
+  });
+});
+
+describe('KVKK', () => {
+  const firma = { unvan: 'Örnek Lojistik Ltd. Şti.', iletisim: 'kvkk@ornek.com', adres: '' };
+  it('firma bilgisi yöneticiden gelir, taşımacının metnine düşer; yarım bilgi kaydedilmez', async () => {
+    const { cookie } = await gir(tasimaci('sabah', 7).id);
+    const durum = async () => (await call({ url: '/api/kurye/durum' }, cookie)).json<KuryeDurum>().sorumlu;
+    expect(await durum()).toBeNull();
+    const yaz = (payload: object) => call({ method: 'PUT', url: '/api/km/veri-sorumlusu', payload }, admin);
+    expect((await yaz({ ...firma, iletisim: 'yok' })).statusCode).toBe(400);
+    expect((await yaz(firma)).statusCode).toBe(200);
+    expect(await durum()).toEqual(firma);
+    await db.execute(sql`DELETE FROM app_settings WHERE key = 'veriSorumlusu'`);
+  });
+  it('okuma ve rıza kaydı bir kez yazılır, geri alma ayrı satırdır', async () => {
+    const c = tasimaci('sabah', 7);
+    const { cookie } = await gir(c.id);
+    const onay = (tur: string, izin: boolean, at: string) => call({ method: 'POST', url: '/api/kurye/onay', payload: { tur, izin, surum: '2|X', at } }, cookie);
+    for (let i = 0; i < 2; i++) expect((await onay('konum', true, '2026-12-25T10:00:00.000Z')).statusCode).toBe(200);
+    await onay('konum', false, '2026-12-25T11:00:00.000Z');
+    const rows = (await db.select().from(s.carrierConsents).where(eq(s.carrierConsents.carrierId, c.id))).map((x) => x.granted);
+    expect(rows).toEqual([true, false]);
+  });
+  it('konum 90 gün, kayıt 1 yıl sonra silinir', async () => {
+    await db.execute(sql`TRUNCATE km_records CASCADE`);
+    const bugun = dateIst(new Date()), yer = { lat: 41, lng: 29, acc: 5 };
+    const ekle = (gun: number) => db.insert(s.kmRecords).values({ who: 'X', plateKey: 'X', date: shiftDay(bugun, -gun), data: { plate: 'X', startKm: 1, endKm: null, source: 'uygulama', startPlace: yer } });
+    await ekle(89); await ekle(91); await ekle(366);
+    await bakim(db);
+    const rows = await db.select().from(s.kmRecords).orderBy(s.kmRecords.date);
+    expect(rows.map((r) => [r.date, r.data.startPlace, r.data.startKm])).toEqual([[shiftDay(bugun, -91), undefined, 1], [shiftDay(bugun, -89), yer, 1]]);
+  });
+});
+
+describe('Akşam ekibi geçişi', () => {
+  it('eski ekiple kurulmuş panoyu yeni başlangıç verisine getirir, ikinci kez ve elle değişmiş panoda bir şey yapmaz', async () => {
+    const gecis = await readFile(new globalThis.URL('../migrations/0006_aksam_ekibi.sql', import.meta.url), 'utf8');
+    const aksam = async () => (await db.execute<{ x: string }>(sql`
+      SELECT r.name || '|' || c.full_name || '|' || c.plate || '|' || c.color || '|' || coalesce((SELECT string_agg(n.name, ',') FROM assignment_neighborhoods an JOIN neighborhoods n ON n.id = an.neighborhood_id WHERE an.assignment_id = a.id), '') AS x
+      FROM assignments a JOIN carriers c ON c.id = a.carrier_id JOIN regions r ON r.id = a.region_id WHERE a.shift = 'aksam' ORDER BY r.position, a.position`)).rows.map((r) => r.x);
+    const yeni = await aksam();
+    // Eski ekip: gidenler geri gelir, yer değiştirenler eski bölgesine döner
+    await db.execute(sql.raw(`
+      DELETE FROM carriers WHERE plate IN ('06 CMD 556', '34 ETH 604', '34 GAD 071');
+      DELETE FROM assignments a USING carriers c, regions r WHERE c.id = a.carrier_id AND r.id = a.region_id AND c.plate = '35 CSZ 699' AND r.name = 'Maltepe Bölgesi';
+      DELETE FROM assignment_neighborhoods an USING assignments a, carriers c WHERE a.id = an.assignment_id AND c.id = a.carrier_id AND c.plate = '34 KOE 626';
+      UPDATE assignments a SET region_id = r.id FROM carriers c, regions r WHERE c.id = a.carrier_id AND (c.plate, r.name) IN (('35 CSZ 699','Ümraniye Bölgesi'), ('34 DNZ 494','Kartal Bölgesi'), ('34 SV 4062','Kadıköy Bölgesi'), ('34 KOE 626','Sancaktepe Bölgesi'));
+      WITH y AS (INSERT INTO carriers (full_name, plate, color) VALUES ('İsa İnan','34 BRE 565','#562898'), ('Ali Kaya','34 GLN 952','#00a862') RETURNING id, plate)
+      INSERT INTO assignments (carrier_id, region_id, shift) SELECT y.id, r.id, 'aksam' FROM y JOIN regions r ON r.name = CASE y.plate WHEN '34 BRE 565' THEN 'Üsküdar Bölgesi' ELSE 'Kadıköy Bölgesi' END;`));
+    expect((await aksam()).sort()).not.toEqual([...yeni].sort());
+    await db.execute(sql.raw(gecis));
+    expect((await aksam()).sort()).toEqual([...yeni].sort());
+    await db.execute(sql.raw(gecis));
+    expect((await aksam()).sort()).toEqual([...yeni].sort());
   });
 });

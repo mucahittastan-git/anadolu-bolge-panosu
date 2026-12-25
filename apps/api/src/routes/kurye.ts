@@ -4,14 +4,14 @@ import type { FastifyPluginAsync, FastifyReply } from 'fastify';
 import { and, eq, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import {
-  checkEnd, checkStart, dateIst, fmtKm, kmGonderi, KURYE_KOD, kuryeGiris, plateKey, pushAbonelik, shiftDay, type KmRecord, type KuryeDurum,
+  checkEnd, checkStart, dateIst, fmtKm, kmGonderi, KURYE_KOD, kuryeGiris, kvkkOnay, plateKey, pushAbonelik, shiftDay, type KmRecord, type KuryeDurum,
 } from '@tms/shared';
 import { schema as s, type Db } from '../db/client.js';
 import {
   carrierFromLink, carrierFromToken, createCarrierLink, createCarrierSession, extendCarrierSession, KURYE_COOKIE, KURYE_DAYS, sha,
 } from '../lib/auth.js';
 import { HttpError } from '../lib/errors.js';
-import { vapid } from '../lib/hatirlat.js';
+import { sorumluOku, vapid } from '../lib/hatirlat.js';
 import { carrierHistory, personOf } from '../lib/km.js';
 import { readBoard } from './board.js';
 
@@ -22,7 +22,7 @@ const GUN = 864e5;
 async function durum(db: Db, carrierId: number): Promise<KuryeDurum> {
   const person = personOf(await readBoard(db), carrierId);
   if (!person) throw new HttpError(401, 'Yeniden giriş yapman gerekiyor');
-  return { person, records: await carrierHistory(db, carrierId, person.plate), pushKey: (await vapid(db)).publicKey };
+  return { person, records: await carrierHistory(db, carrierId, person.plate), pushKey: (await vapid(db)).publicKey, sorumlu: await sorumluOku(db) };
 }
 
 /** Taşımacının telefonu: yalnızca kendi KM girişi. Oturum denetimi app.ts içindedir. */
@@ -115,6 +115,14 @@ export const kuryeRoutes: FastifyPluginAsync = async (app) => {
     });
     if (degisti) app.bus.emitChange('km', `${person.fullName} ${g.phase === 'start' ? 'slotu başlattı' : 'slotu bitirdi'}`);
     return durum(db, carrierId);
+  });
+
+  /** Aydınlatmanın okunması ve konum rızası; yeniden gönderilen aynı kayıt bir kez yazılır */
+  app.post('/onay', async (req) => {
+    const o = kvkkOnay.parse(req.body);
+    const [c] = await db.select({ ad: s.carriers.fullName }).from(s.carriers).where(eq(s.carriers.id, req.carrierId!));
+    await db.insert(s.carrierConsents).values({ carrierId: req.carrierId!, who: c!.ad, kind: o.tur, granted: o.izin, version: o.surum, at: new Date(o.at) }).onConflictDoNothing();
+    return { ok: true };
   });
 
   app.post('/bildirim', async (req) => {
