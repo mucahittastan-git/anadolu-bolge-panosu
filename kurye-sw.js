@@ -55,3 +55,18 @@ self.addEventListener('message', (e) => {
   e.waitUntil(Promise.all([PAGE, ...e.data.urls].filter((u) => u.startsWith(BASE.href) && !u.startsWith(BASE.href + 'api/'))
     .map(async (u) => { if (!(await caches.match(u))) await put(u, await fetch(u)); })));
 });
+
+/* Hatırlatma bildirimi: sunucu gönderir, dokununca uygulama açılır */
+self.addEventListener('push', (e) => {
+  const b = e.data?.json() ?? {};
+  e.waitUntil(self.registration.showNotification(b.title ?? 'Kontak', {
+    body: b.body, tag: b.tag, lang: 'tr', icon: new URL('kurye-icon-192.png', BASE).href, badge: new URL('kurye-icon-192.png', BASE).href,
+  }));
+});
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  e.waitUntil((async () => {
+    const acik = (await self.clients.matchAll({ type: 'window' })).find((c) => c.url.startsWith(PAGE));
+    return acik ? acik.focus() : self.clients.openWindow(PAGE);
+  })());
+});
