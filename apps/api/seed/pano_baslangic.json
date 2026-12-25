@@ -400,21 +400,17 @@
    "aksam": [
     {
      "id": "yeni25a1",
-     "ad": "Barış",
+     "ad": "Barış Ünsal",
      "renk": "#562898",
-     "mah": []
-    },
-    {
-     "id": "yeni25a2",
-     "ad": "Ünsal",
-     "renk": "#00a862",
-     "mah": []
+     "mah": [],
+     "plaka": "34 ETH 604"
     },
     {
      "id": "yeni25a3",
      "ad": "Çağrı",
      "renk": "#e67700",
-     "mah": []
+     "mah": [],
+     "plaka": "34 GAD 071"
     }
    ]
   }
