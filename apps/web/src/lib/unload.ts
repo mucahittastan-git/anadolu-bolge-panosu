@@ -7,7 +7,9 @@
  * çalıştığında aynı kişiler iki gün üst üste indirmesin diye ilk grup o hafta perşembe
  * grubuyla yer değiştirir. Gruplar kendiliğinden değişmez, yalnızca LIST'ten değiştirilir.
  */
-import { nameKey, plateKey, type Shift } from '@tms/shared';
+import { addDays, nameKey, offDay, plateKey, type Shift } from '@tms/shared';
+
+export { addDays, mondayOf, offDay } from '@tms/shared';
 
 export const DAYS = ['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi', 'Pazar'] as const;
 
@@ -48,21 +50,6 @@ const ESKI_SABAH: Group[] = [
 export const EXEMPT: Record<Shift, string[]> = { sabah: [], aksam: ['Cuma Sezikli'] };
 
 export interface Member { id: number; fullName: string; plate: string | null }
-
-const DAY_MS = 86_400_000;
-export const addDays = (iso: string, n: number) => new Date(Date.parse(iso) + n * DAY_MS).toISOString().slice(0, 10);
-/** Günün haftadaki sırası (Pazartesi = 0) */
-export const weekday = (iso: string) => (new Date(iso).getUTCDay() + 6) % 7;
-export const mondayOf = (iso: string) => addDays(iso, -weekday(iso));
-
-/** 30 Kasım 2026'dan bu yana geçen hafta; izin tablosu o hafta başlar. */
-const weekNo = (monday: string) => Math.round((Date.parse(monday) - Date.parse('2026-11-30')) / (7 * DAY_MS));
-
-/** O hafta ekibin izin günü: 0 = Pazartesi, 6 = Pazar. İki haftada bir değişir. */
-export function offDay(shift: Shift, monday: string): 0 | 6 {
-  const first = Math.floor(weekNo(monday) / 2) % 2 === 0;
-  return first === (shift === 'aksam') ? 0 : 6;
-}
 
 /** Ekibi gruplara yerleştirir. Grupta yazılı olmayan yeni kişinin grubu yalnızca kendi kaydından (id) çıkar. */
 function place(team: readonly Member[], shift: Shift, groups: Group[], addNew = true): string[][] {

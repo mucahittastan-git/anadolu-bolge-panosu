@@ -185,3 +185,4 @@ export * from './duplicates';
 
 /* ---------- KM takibi ---------- */
 export * from './km';
+export * from './izin';
