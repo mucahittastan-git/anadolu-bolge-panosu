@@ -245,6 +245,10 @@ describe('hatırlatma', () => {
     expect(await hatirlat(db, saat('2026-12-23', '00:35'), send)).toBe(1);
     expect(gelen.map((x) => x.title)).toEqual(['Slotun hâlâ açık']);
   });
+  it('izinli pazartesi slot başlatma hatırlatması gitmez', async () => {
+    expect(await hatirlat(db, saat('2026-12-28', '19:10'), send)).toBe(0);
+    expect(await hatirlat(db, saat('2027-01-11', '19:10'), send)).toBe(1);
+  });
   it('pazar günü ve kapalıyken gitmez; geçici hatada yeniden denenir, düşen abonelik silinir', async () => {
     expect(await hatirlat(db, saat('2026-12-20', '19:10'), send)).toBe(0);
     await ayarYaz(db, { ...HATIRLATMA_VARSAYILAN, acik: false });

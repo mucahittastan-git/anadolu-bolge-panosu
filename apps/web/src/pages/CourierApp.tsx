@@ -14,6 +14,7 @@ import { Loading, Modal } from '../components/ui';
 import { Sayac, Wordmark } from '../components/Tambur';
 import { Acilis } from '../components/Acilis';
 import { Kvkk } from '../components/Kvkk';
+import { IzinTakvimi } from '../components/IzinTakvimi';
 import { Hatirlatma } from '../components/Hatirlatma';
 import { damgala, konumAl, konumYazi, metinSurumu, onayOku, type Konum } from '../lib/konum';
 import '../kurye.css';
@@ -269,6 +270,7 @@ function Home({ person, onExit, uyari }: { person: Kisi; onExit: () => void; uya
     <main className="flex-1 px-4 py-5">
       {uyari && <div className="mb-3"><Msg tone="warn">{uyari}</Msg></div>}
       <GonderimDurumu />
+      {person.shift && <IzinTakvimi shift={person.shift} today={today} />}
       <section>
         <div className="flex items-baseline gap-2">
           <h2 className="mr-auto text-xl font-semibold">Bugünkü slot</h2>

@@ -1,6 +1,6 @@
 import * as webpush from 'web-push';
 import { and, eq, gte, lt, sql } from 'drizzle-orm';
-import { dateIst, HATIRLATMA_VARSAYILAN, hatirlatmaAyar, SAKLAMA, shiftDay, veriSorumlusu, type HatirlatmaAyar, type Phase, type VeriSorumlusu } from '@tms/shared';
+import { dateIst, HATIRLATMA_VARSAYILAN, hatirlatmaAyar, izinli, SAKLAMA, shiftDay, veriSorumlusu, type HatirlatmaAyar, type Phase, type VeriSorumlusu } from '@tms/shared';
 import { schema as s, type Db } from '../db/client.js';
 import { readBoard } from '../routes/board.js';
 import { personOf } from './km.js';
@@ -90,7 +90,7 @@ export async function hatirlat(db: Db, now = new Date(), gonder?: Gonder): Promi
       if (rec?.izin) continue;
       const bitDk = dakika(bit) + (dakika(bit) <= dakika(bas) ? 1440 : 0);
       const eksik: [Phase, number, boolean][] = [
-        ['start', an(date, dakika(bas)), rec?.startKm == null],
+        ['start', an(date, dakika(bas)), rec?.startKm == null && !izinli(p.shift, date)],
         ['end', an(date, bitDk), rec?.startKm != null && rec.endKm == null],
       ];
       for (const [phase, saat, gerek] of eksik) {
